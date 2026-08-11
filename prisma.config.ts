@@ -9,6 +9,10 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: process.env["DATABASE_URL"],
+    // Vercel Prisma Postgres may expose DATABASE_URL / PRISMA_DATABASE_URL / POSTGRES_URL
+    url:
+      process.env["DATABASE_URL"] ||
+      process.env["PRISMA_DATABASE_URL"] ||
+      process.env["POSTGRES_URL"],
   },
 });

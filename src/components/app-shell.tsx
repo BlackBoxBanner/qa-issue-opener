@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
+import { PrefetchRoutes } from "@/components/hover-prefetch-link";
 import { NotificationBell } from "@/components/notification-bell";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -94,8 +95,18 @@ export function AppShell({
     (link) => !link.roles || link.roles.includes(user.role),
   );
 
+  const warmHrefs = [
+    ...new Set(
+      nav.flatMap((link) => [
+        link.href,
+        ...(link.children?.map((c) => c.href) ?? []),
+      ]),
+    ),
+  ];
+
   return (
     <div className="min-h-screen bg-[var(--bg)]">
+      <PrefetchRoutes hrefs={warmHrefs} />
       <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
           <div className="flex items-center gap-3">
@@ -111,6 +122,7 @@ export function AppShell({
             </Button>
             <Link
               href="/dashboard"
+              prefetch
               className="flex items-center gap-2 font-semibold text-[var(--ink)]"
             >
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--primary)] text-white">
@@ -161,6 +173,7 @@ export function AppShell({
                 <div key={link.href}>
                   <Link
                     href={link.href}
+                    prefetch
                     onClick={() => setOpen(false)}
                     className={cn(
                       "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150",
@@ -184,6 +197,7 @@ export function AppShell({
                           <Link
                             key={child.href}
                             href={child.href}
+                            prefetch
                             onClick={() => setOpen(false)}
                             className={cn(
                               "flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm transition-colors duration-150",

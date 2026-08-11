@@ -46,7 +46,7 @@ async function main() {
   if (isProduction) {
     const username = (process.env.SEED_ADMIN_USERNAME ?? "admin").toLowerCase();
     const name = process.env.SEED_ADMIN_NAME ?? "Admin";
-    const password = process.env.SEED_ADMIN_PASSWORD ?? "P@ssword";
+    const password = process.env.SEED_ADMIN_PASSWORD ?? "P@ssw0rd";
 
     if (password.length < 8) {
       throw new Error("Production admin password must be at least 8 characters.");

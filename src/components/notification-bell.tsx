@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Bell } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -99,7 +99,7 @@ export function NotificationBell() {
               </p>
             ) : (
               items.map((n) => (
-                <Link
+                <HoverPrefetchLink
                   key={n.id}
                   href={n.issue ? `/issues/${n.issue.id}` : "/dashboard"}
                   className={cn(
@@ -120,7 +120,7 @@ export function NotificationBell() {
                       addSuffix: true,
                     })}
                   </p>
-                </Link>
+                </HoverPrefetchLink>
               ))
             )}
           </div>

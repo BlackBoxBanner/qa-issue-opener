@@ -1,16 +1,33 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { StatusBadge } from "@/components/status-badge";
 import { ScopeBadge } from "@/components/scope-badge";
+import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
+import { PageLoading } from "@/components/page-loading";
 import { formatDistanceToNow } from "date-fns";
 import { ISSUE_SCOPES, isIssueScope } from "@/lib/types";
 
-export default async function IssuesPage({
+type SearchParams = Promise<{
+  scope?: string;
+  status?: string;
+  area?: string;
+}>;
+
+export default function IssuesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ scope?: string; status?: string; area?: string }>;
+  searchParams: SearchParams;
 }) {
+  return (
+    <Suspense fallback={<PageLoading label="Loading issues" />}>
+      <IssuesContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
   const session = await auth();
   const user = session!.user;
   const sp = await searchParams;
@@ -102,6 +119,7 @@ export default async function IssuesPage({
         {user.role === "QA" && (
           <Link
             href="/issues/new"
+            prefetch
             className="inline-flex h-10 items-center rounded-md bg-[var(--primary)] px-4 text-sm font-medium text-white hover:bg-[var(--primary-hover)]"
           >
             New issue
@@ -117,6 +135,7 @@ export default async function IssuesPage({
               <Link
                 key={f.href}
                 href={f.href}
+                prefetch
                 className={`rounded-md border px-3 py-1.5 text-xs font-medium ${
                   f.active
                     ? "border-[var(--primary)] bg-[var(--primary)] text-white"
@@ -132,6 +151,7 @@ export default async function IssuesPage({
             <Link
               key={f.href}
               href={f.href}
+              prefetch
               className={`rounded-md border px-3 py-1.5 text-xs font-medium ${
                 f.active
                   ? "border-[var(--primary)] bg-[var(--primary)] text-white"
@@ -158,7 +178,7 @@ export default async function IssuesPage({
           </p>
         ) : (
           issues.map((issue) => (
-            <Link
+            <HoverPrefetchLink
               key={issue.id}
               href={`/issues/${issue.id}`}
               className="grid gap-2 border-b border-[var(--border)] px-4 py-3 last:border-b-0 hover:bg-[var(--surface)] md:grid-cols-[1fr_100px_110px_140px_100px] md:items-center md:gap-3"
@@ -177,7 +197,7 @@ export default async function IssuesPage({
               <p className="text-xs text-[var(--muted)]">
                 {formatDistanceToNow(issue.updatedAt, { addSuffix: true })}
               </p>
-            </Link>
+            </HoverPrefetchLink>
           ))
         )}
       </div>

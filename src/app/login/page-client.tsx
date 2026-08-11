@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Bug } from "lucide-react";
@@ -22,6 +22,11 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const destination = params.get("callbackUrl") || "/dashboard";
+
+  useEffect(() => {
+    router.prefetch(destination);
+  }, [destination, router]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -37,7 +42,7 @@ export default function LoginPage() {
       setError("Invalid username or password");
       return;
     }
-    router.push(params.get("callbackUrl") || "/dashboard");
+    router.push(destination);
     router.refresh();
   }
 

@@ -8,12 +8,13 @@ export default async function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await auth();
+  const [session, orgName] = await Promise.all([
+    auth(),
+    getSettingValue("org_name", "QA Issue Opener"),
+  ]);
   if (!session?.user) {
     redirect("/login");
   }
-
-  const orgName = await getSettingValue("org_name", "QA Issue Opener");
 
   return (
     <AppShell

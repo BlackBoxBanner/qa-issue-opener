@@ -66,7 +66,7 @@ Open [http://localhost:3000](http://localhost:3000).
 | `dev` | `P@ssw0rd` | Developer |
 | `admin` | `P@ssw0rd` | Admin |
 
-Production seed creates only `admin` with password `P@ssword` (override via `SEED_ADMIN_PASSWORD`).
+Production seed creates only `admin` with password `P@ssw0rd` (override via `SEED_ADMIN_PASSWORD`).
 
 ## Project structure
 

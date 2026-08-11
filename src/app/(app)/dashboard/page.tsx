@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { StatusBadge } from "@/components/status-badge";
+import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
+import { PageLoading } from "@/components/page-loading";
 import {
   Card,
   CardContent,
@@ -11,7 +14,15 @@ import {
 } from "@/components/ui/card";
 import { formatDistanceToNow } from "date-fns";
 
-export default async function DashboardPage() {
+export default function DashboardPage() {
+  return (
+    <Suspense fallback={<PageLoading label="Loading dashboard" rows={4} />}>
+      <DashboardContent />
+    </Suspense>
+  );
+}
+
+async function DashboardContent() {
   const session = await auth();
   const user = session!.user;
 
@@ -67,6 +78,7 @@ export default async function DashboardPage() {
         {user.role === "QA" && (
           <Link
             href="/issues/new"
+            prefetch
             className="inline-flex h-10 items-center rounded-md bg-[var(--primary)] px-4 text-sm font-medium text-white hover:bg-[var(--primary-hover)]"
           >
             New issue
@@ -95,7 +107,7 @@ export default async function DashboardPage() {
             <p className="text-sm text-slate-500">No issues yet.</p>
           ) : (
             recent.map((issue) => (
-              <Link
+              <HoverPrefetchLink
                 key={issue.id}
                 href={`/issues/${issue.id}`}
                 className="flex flex-col gap-2 rounded-lg border border-slate-100 px-3 py-3 hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between"
@@ -109,7 +121,7 @@ export default async function DashboardPage() {
                   </p>
                 </div>
                 <StatusBadge status={issue.status} />
-              </Link>
+              </HoverPrefetchLink>
             ))
           )}
         </CardContent>

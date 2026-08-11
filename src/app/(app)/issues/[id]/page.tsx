@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
@@ -8,9 +9,22 @@ import {
   canUpdateStatus,
   developerStatusOptions,
 } from "@/lib/permissions";
+import { DetailLoading } from "@/components/page-loading";
 import { IssueDetailClient } from "./issue-detail-client";
 
-export default async function IssuePage({
+export default function IssuePage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  return (
+    <Suspense fallback={<DetailLoading />}>
+      <IssueContent params={params} />
+    </Suspense>
+  );
+}
+
+async function IssueContent({
   params,
 }: {
   params: Promise<{ id: string }>;
