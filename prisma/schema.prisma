@@ -1,0 +1,139 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  QA
+  DEVELOPER
+  ADMIN
+}
+
+enum IssueStatus {
+  OPEN
+  IN_PROGRESS
+  DEPLOY_PENDING
+  READY_TO_SHIP
+  RESOLVED
+  CLOSED
+  REOPENED
+}
+
+enum IssueScope {
+  BACKEND
+  STOREFRONT
+  VENDOR
+  ADMIN
+  OTHER
+}
+
+enum NotificationType {
+  ISSUE_CREATED
+  ISSUE_ACKNOWLEDGED
+  ISSUE_STATUS_CHANGED
+  ISSUE_REOPENED
+  ISSUE_ASSIGNED
+  CHAT_MESSAGE
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  name         String
+  passwordHash String
+  role         Role
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  issuesCreated   Issue[]              @relation("IssueCreator")
+  issuesAssigned  Issue[]              @relation("IssueAssignee")
+  messages        Message[]
+  notifications   Notification[]
+  statusChanges   IssueStatusHistory[]
+  settingsUpdated AppSetting[]         @relation("SettingUpdater")
+}
+
+model Issue {
+  id             String      @id @default(cuid())
+  title          String
+  description    String
+  mediaUrls     String[]    @default([])
+  scope          IssueScope  @default(OTHER)
+  status         IssueStatus @default(OPEN)
+  createdById    String
+  assigneeId     String?
+  acknowledgedAt DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  createdBy     User                 @relation("IssueCreator", fields: [createdById], references: [id])
+  assignee      User?                @relation("IssueAssignee", fields: [assigneeId], references: [id])
+  messages      Message[]
+  notifications Notification[]
+  statusHistory IssueStatusHistory[]
+
+  @@index([status])
+  @@index([scope])
+  @@index([createdById])
+  @@index([assigneeId])
+  @@index([createdAt])
+}
+
+model IssueStatusHistory {
+  id          String       @id @default(cuid())
+  issueId     String
+  fromStatus  IssueStatus?
+  toStatus    IssueStatus
+  changedById String
+  note        String?
+  createdAt   DateTime     @default(now())
+
+  issue     Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  changedBy User  @relation(fields: [changedById], references: [id])
+
+  @@index([issueId])
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  issueId   String
+  authorId  String
+  body      String
+  createdAt DateTime @default(now())
+
+  issue  Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  author User  @relation(fields: [authorId], references: [id])
+
+  @@index([issueId, createdAt])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  issueId   String?
+  type      NotificationType
+  title     String
+  body      String
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  issue Issue? @relation(fields: [issueId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read, createdAt])
+}
+
+model AppSetting {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       String
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  updatedBy User? @relation("SettingUpdater", fields: [updatedById], references: [id])
+}

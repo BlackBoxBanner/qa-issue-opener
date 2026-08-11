@@ -1,0 +1,131 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { Bell } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+type NotificationItem = {
+  id: string;
+  title: string;
+  body: string;
+  read: boolean;
+  createdAt: string;
+  issue?: { id: string; title: string } | null;
+};
+
+export function NotificationBell() {
+  const [open, setOpen] = useState(false);
+  const [items, setItems] = useState<NotificationItem[]>([]);
+  const [unread, setUnread] = useState(0);
+
+  const load = useCallback(async () => {
+    const res = await fetch("/api/notifications");
+    if (!res.ok) return;
+    const data = await res.json();
+    setItems(data.notifications);
+    setUnread(data.unreadCount);
+  }, []);
+
+  useEffect(() => {
+    load();
+    const id = setInterval(load, 15_000);
+    return () => clearInterval(id);
+  }, [load]);
+
+  async function markAllRead() {
+    await fetch("/api/notifications", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    await load();
+  }
+
+  async function markOneRead(id: string) {
+    const target = items.find((n) => n.id === id);
+    if (!target || target.read) return;
+
+    setItems((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, read: true } : n)),
+    );
+    setUnread((count) => Math.max(0, count - 1));
+
+    await fetch("/api/notifications", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: [id] }),
+    });
+  }
+
+  return (
+    <div className="relative">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="relative"
+        onClick={() => {
+          setOpen((v) => !v);
+        }}
+        aria-label="Notifications"
+      >
+        <Bell className="h-5 w-5" />
+        {unread > 0 ? (
+          <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-semibold text-white">
+            {unread > 9 ? "9+" : unread}
+          </span>
+        ) : null}
+      </Button>
+
+      {open ? (
+        <div className="absolute right-0 z-50 mt-2 w-[min(100vw-2rem,22rem)] overflow-hidden rounded-xl border border-[var(--border)] bg-white shadow-lg">
+          <div className="flex items-center justify-between border-b border-[var(--border)] px-3 py-2">
+            <p className="text-sm font-semibold text-[var(--ink)]">Notifications</p>
+            <button
+              type="button"
+              className="text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+              onClick={markAllRead}
+            >
+              Mark all read
+            </button>
+          </div>
+          <div className="max-h-80 overflow-y-auto">
+            {items.length === 0 ? (
+              <p className="px-3 py-6 text-center text-sm text-[var(--muted)]">
+                No notifications yet
+              </p>
+            ) : (
+              items.map((n) => (
+                <Link
+                  key={n.id}
+                  href={n.issue ? `/issues/${n.issue.id}` : "/dashboard"}
+                  className={cn(
+                    "block border-b border-[var(--border)] px-3 py-3 transition-colors hover:bg-[var(--surface)]",
+                    !n.read && "bg-[oklch(0.97_0.02_240)]",
+                  )}
+                  onClick={() => {
+                    void markOneRead(n.id);
+                    setOpen(false);
+                  }}
+                >
+                  <p className="text-sm font-medium text-[var(--ink)]">{n.title}</p>
+                  <p className="mt-0.5 line-clamp-2 text-xs text-[var(--muted)]">
+                    {n.body}
+                  </p>
+                  <p className="mt-1 text-[11px] text-[var(--muted)]">
+                    {formatDistanceToNow(new Date(n.createdAt), {
+                      addSuffix: true,
+                    })}
+                  </p>
+                </Link>
+              ))
+            )}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -1,0 +1,3 @@
+-- AlterEnum
+ALTER TYPE "IssueScope" ADD VALUE 'VENDOR';
+ALTER TYPE "IssueScope" ADD VALUE 'ADMIN';

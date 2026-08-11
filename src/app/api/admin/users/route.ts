@@ -1,0 +1,68 @@
+import { NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
+import { prisma } from "@/lib/db";
+import { requireRole } from "@/lib/session";
+import { userCreateSchema } from "@/lib/validators";
+
+export async function GET() {
+  try {
+    await requireRole(["ADMIN"]);
+    const users = await prisma.user.findMany({
+      orderBy: [{ role: "asc" }, { name: "asc" }],
+      select: {
+        id: true,
+        name: true,
+        username: true,
+        role: true,
+        active: true,
+        createdAt: true,
+        _count: { select: { issuesCreated: true, issuesAssigned: true } },
+      },
+    });
+    return NextResponse.json({ users });
+  } catch (error) {
+    if (error instanceof Response) return error;
+    return NextResponse.json({ error: "Failed to list users" }, { status: 500 });
+  }
+}
+
+export async function POST(req: Request) {
+  try {
+    await requireRole(["ADMIN"]);
+    const body = await req.json();
+    const parsed = userCreateSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
+    }
+
+    const existing = await prisma.user.findUnique({
+      where: { username: parsed.data.username },
+    });
+    if (existing) {
+      return NextResponse.json({ error: "Username already in use" }, { status: 409 });
+    }
+
+    const passwordHash = await bcrypt.hash(parsed.data.password, 12);
+    const user = await prisma.user.create({
+      data: {
+        name: parsed.data.name,
+        username: parsed.data.username,
+        role: parsed.data.role,
+        passwordHash,
+      },
+      select: {
+        id: true,
+        name: true,
+        username: true,
+        role: true,
+        active: true,
+        createdAt: true,
+      },
+    });
+
+    return NextResponse.json({ user }, { status: 201 });
+  } catch (error) {
+    if (error instanceof Response) return error;
+    return NextResponse.json({ error: "Failed to create user" }, { status: 500 });
+  }
+}

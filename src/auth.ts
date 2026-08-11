@@ -1,0 +1,65 @@
+import NextAuth from "next-auth";
+import Credentials from "next-auth/providers/credentials";
+import bcrypt from "bcryptjs";
+import { prisma } from "@/lib/db";
+import { loginSchema } from "@/lib/validators";
+import { authConfig } from "@/auth.config";
+import type { AppRole } from "@/lib/types";
+
+declare module "next-auth" {
+  interface User {
+    role: AppRole;
+    username: string;
+  }
+  interface Session {
+    user: {
+      id: string;
+      username: string;
+      name: string;
+      role: AppRole;
+    };
+  }
+}
+
+declare module "@auth/core/jwt" {
+  interface JWT {
+    id: string;
+    role: AppRole;
+    username: string;
+  }
+}
+
+export const { handlers, auth, signIn, signOut } = NextAuth({
+  ...authConfig,
+  providers: [
+    Credentials({
+      name: "Credentials",
+      credentials: {
+        username: { label: "Username", type: "text" },
+        password: { label: "Password", type: "password" },
+      },
+      async authorize(credentials) {
+        const parsed = loginSchema.safeParse(credentials);
+        if (!parsed.success) return null;
+
+        const user = await prisma.user.findUnique({
+          where: { username: parsed.data.username.toLowerCase() },
+        });
+        if (!user || !user.active) return null;
+
+        const valid = await bcrypt.compare(
+          parsed.data.password,
+          user.passwordHash,
+        );
+        if (!valid) return null;
+
+        return {
+          id: user.id,
+          name: user.name,
+          username: user.username,
+          role: user.role,
+        };
+      },
+    }),
+  ],
+});
