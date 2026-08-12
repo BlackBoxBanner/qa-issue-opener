@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/session";
 import { issueUpdateSchema } from "@/lib/validators";
-import { canEditIssue } from "@/lib/permissions";
+import { canEditIssue, canUpdateStatus } from "@/lib/permissions";
+import { createNotification } from "@/lib/notifications";
 import { serializeIssueDetail } from "@/lib/serialize-issue";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -77,7 +78,26 @@ export async function PATCH(req: Request, ctx: Ctx) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
+    const body = await req.json();
+    const parsed = issueUpdateSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
+    }
+
+    const data = parsed.data;
+    const wantsContentEdit =
+      data.title !== undefined ||
+      data.description !== undefined ||
+      data.mediaUrls !== undefined ||
+      data.scope !== undefined;
+    const wantsAssignee = data.assigneeId !== undefined;
+
+    if (!wantsContentEdit && !wantsAssignee) {
+      return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
+    }
+
     if (
+      wantsContentEdit &&
       !canEditIssue(user.role, existing.status, existing.createdById, user.id)
     ) {
       return NextResponse.json(
@@ -86,27 +106,74 @@ export async function PATCH(req: Request, ctx: Ctx) {
       );
     }
 
-    const body = await req.json();
-    const parsed = issueUpdateSchema.safeParse(body);
-    if (!parsed.success) {
-      return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
+    if (wantsAssignee && !canUpdateStatus(user.role)) {
+      return NextResponse.json(
+        { error: "Only developers and admins can assign issues" },
+        { status: 403 },
+      );
+    }
+
+    if (wantsAssignee && data.assigneeId) {
+      const assignee = await prisma.user.findFirst({
+        where: {
+          id: data.assigneeId,
+          active: true,
+          role: { in: ["DEVELOPER", "ADMIN"] },
+        },
+        select: { id: true },
+      });
+      if (!assignee) {
+        return NextResponse.json(
+          { error: "Assignee must be an active developer or admin" },
+          { status: 400 },
+        );
+      }
     }
 
     const issue = await prisma.issue.update({
       where: { id },
       data: {
-        ...(parsed.data.title !== undefined ? { title: parsed.data.title } : {}),
-        ...(parsed.data.description !== undefined
-          ? { description: parsed.data.description }
+        ...(data.title !== undefined ? { title: data.title } : {}),
+        ...(data.description !== undefined
+          ? { description: data.description }
           : {}),
-        ...(parsed.data.mediaUrls !== undefined
-          ? { mediaUrls: parsed.data.mediaUrls }
-          : {}),
-        ...(parsed.data.scope !== undefined ? { scope: parsed.data.scope } : {}),
+        ...(data.mediaUrls !== undefined ? { mediaUrls: data.mediaUrls } : {}),
+        ...(data.scope !== undefined ? { scope: data.scope } : {}),
+        ...(wantsAssignee ? { assigneeId: data.assigneeId } : {}),
+      },
+      include: {
+        createdBy: {
+          select: { id: true, name: true, username: true, role: true },
+        },
+        assignee: {
+          select: { id: true, name: true, username: true, role: true },
+        },
       },
     });
 
-    return NextResponse.json({ issue });
+    if (
+      wantsAssignee &&
+      data.assigneeId &&
+      data.assigneeId !== existing.assigneeId &&
+      data.assigneeId !== user.id
+    ) {
+      await createNotification({
+        userId: data.assigneeId,
+        issueId: id,
+        type: "ISSUE_ASSIGNED",
+        title: "Issue assigned to you",
+        body: `You were assigned “${existing.title}”`,
+      });
+    }
+
+    return NextResponse.json({
+      issue: {
+        ...issue,
+        createdAt: issue.createdAt.toISOString(),
+        updatedAt: issue.updatedAt.toISOString(),
+        acknowledgedAt: issue.acknowledgedAt?.toISOString() ?? null,
+      },
+    });
   } catch (error) {
     if (error instanceof Response) return error;
     return NextResponse.json({ error: "Failed to update issue" }, { status: 500 });

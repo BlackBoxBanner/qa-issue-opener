@@ -43,6 +43,7 @@ export const issueUpdateSchema = issueCreateSchema.partial().extend({
     .max(20)
     .transform((urls) => [...new Set(urls)])
     .optional(),
+  assigneeId: z.string().cuid().nullable().optional(),
 });
 
 export const issueStatusSchema = z.object({

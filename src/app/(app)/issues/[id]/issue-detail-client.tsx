@@ -126,7 +126,6 @@ export function IssueDetailClient({
         body: JSON.stringify({
           status: next,
           note: note || undefined,
-          assigneeId: assigneeId || null,
         }),
       });
       if (!res.ok) {
@@ -144,8 +143,47 @@ export function IssueDetailClient({
     }
   }
 
+  async function saveAssignee() {
+    const nextId = assigneeId || null;
+    if (nextId === (issue.assigneeId ?? null)) {
+      toast.message("Assignee unchanged");
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/issues/${issue.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ assigneeId: nextId }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        toast.error(
+          typeof data.error === "string" ? data.error : "Assignee update failed",
+        );
+        return;
+      }
+      const data = await res.json();
+      setIssue((prev) => ({
+        ...prev,
+        ...data.issue,
+        assigneeId: data.issue.assigneeId ?? null,
+        assignee: data.issue.assignee ?? null,
+      }));
+      toast.success(
+        data.issue.assignee
+          ? `Assigned to ${data.issue.assignee.name}`
+          : "Issue unassigned",
+      );
+      router.refresh();
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const locked = Boolean(issue.acknowledgedAt) && !canEdit;
   const statusMeta = getStatusMeta(issue.status);
+  const assigneeDirty = (assigneeId || null) !== (issue.assigneeId ?? null);
 
   return (
     <div className="space-y-5">
@@ -309,7 +347,7 @@ export function IssueDetailClient({
           {(canUpdateStatus || canReopen) && (
             <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4">
               <div className="mb-3 flex items-start gap-2">
-                <span className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-md bg-[var(--primary)] text-white">
+                <span className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-md bg-[var(--primary)] text-[var(--primary-fg)]">
                   <UserRound className="h-4 w-4" />
                 </span>
                 <div>
@@ -330,29 +368,6 @@ export function IssueDetailClient({
               {canUpdateStatus ? (
                 <div className="space-y-3">
                   <div className="space-y-1.5">
-                    <Label>Next status</Label>
-                    <select
-                      className={selectClass}
-                      value={status}
-                      onChange={(e) =>
-                        setStatus(e.target.value as AppIssueStatus)
-                      }
-                      disabled={statusOptions.length === 0}
-                    >
-                      {statusOptions.length === 0 ? (
-                        <option value={issue.status}>
-                          {formatIssueStatusLabel(issue.status)} — no moves left
-                        </option>
-                      ) : (
-                        statusOptions.map((s) => (
-                          <option key={s} value={s}>
-                            {formatIssueStatusLabel(s)}
-                          </option>
-                        ))
-                      )}
-                    </select>
-                  </div>
-                  <div className="space-y-1.5">
                     <Label>Assignee</Label>
                     <select
                       className={selectClass}
@@ -366,24 +381,66 @@ export function IssueDetailClient({
                         </option>
                       ))}
                     </select>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full"
+                      disabled={saving || !assigneeDirty}
+                      onClick={() => void saveAssignee()}
+                    >
+                      {saving && assigneeDirty
+                        ? "Saving…"
+                        : "Save assignee"}
+                    </Button>
+                    <p className="text-[11px] leading-4 text-[var(--muted)]">
+                      Change who owns this issue without moving status.
+                    </p>
                   </div>
-                  <div className="space-y-1.5">
-                    <Label>Note</Label>
-                    <Textarea
-                      rows={2}
-                      value={note}
-                      onChange={(e) => setNote(e.target.value)}
-                      placeholder="Optional note for this change"
-                    />
+
+                  <div className="border-t border-[var(--border)] pt-3 space-y-3">
+                    <div className="space-y-1.5">
+                      <Label>Next status</Label>
+                      <select
+                        className={selectClass}
+                        value={status}
+                        onChange={(e) =>
+                          setStatus(e.target.value as AppIssueStatus)
+                        }
+                        disabled={statusOptions.length === 0}
+                      >
+                        {statusOptions.length === 0 ? (
+                          <option value={issue.status}>
+                            {formatIssueStatusLabel(issue.status)} — no moves left
+                          </option>
+                        ) : (
+                          statusOptions.map((s) => (
+                            <option key={s} value={s}>
+                              {formatIssueStatusLabel(s)}
+                            </option>
+                          ))
+                        )}
+                      </select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>Note</Label>
+                      <Textarea
+                        rows={2}
+                        value={note}
+                        onChange={(e) => setNote(e.target.value)}
+                        placeholder="Optional note for this status change"
+                      />
+                    </div>
+                    <Button
+                      type="button"
+                      className="w-full"
+                      disabled={saving || statusOptions.length === 0}
+                      onClick={() => updateStatus(status)}
+                    >
+                      {saving && !assigneeDirty
+                        ? "Updating…"
+                        : "Apply status"}
+                    </Button>
                   </div>
-                  <Button
-                    type="button"
-                    className="w-full"
-                    disabled={saving || statusOptions.length === 0}
-                    onClick={() => updateStatus(status)}
-                  >
-                    {saving ? "Updating…" : "Apply status"}
-                  </Button>
                 </div>
               ) : null}
 
