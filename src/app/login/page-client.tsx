@@ -5,6 +5,10 @@ import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Bug } from "lucide-react";
 import { AppearanceToggles } from "@/components/appearance-toggles";
+import {
+  DENSITY_STORAGE_KEY,
+  THEME_STORAGE_KEY,
+} from "@/components/theme-sync";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,7 +19,32 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { LOCALE_STORAGE_KEY } from "@/i18n/locales";
 import { useT } from "@/i18n/locale-provider";
+
+async function persistGuestAppearance() {
+  try {
+    const preferences: Record<string, string> = {};
+    const locale = localStorage.getItem(LOCALE_STORAGE_KEY);
+    const theme = localStorage.getItem(THEME_STORAGE_KEY);
+    const density = localStorage.getItem(DENSITY_STORAGE_KEY);
+    if (locale === "en" || locale === "th") preferences.locale = locale;
+    if (theme === "light" || theme === "dark" || theme === "system") {
+      preferences.theme = theme;
+    }
+    if (density === "compact" || density === "comfortable") {
+      preferences.density = density;
+    }
+    if (Object.keys(preferences).length === 0) return;
+    await fetch("/api/me", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ preferences }),
+    });
+  } catch {
+    /* best-effort; LocaleSync may still apply DB defaults */
+  }
+}
 
 export default function LoginPage() {
   const t = useT();
@@ -40,11 +69,13 @@ export default function LoginPage() {
       password,
       redirect: false,
     });
-    setLoading(false);
     if (res?.error) {
+      setLoading(false);
       setError(t("login.invalidCredentials"));
       return;
     }
+    await persistGuestAppearance();
+    setLoading(false);
     router.replace(destination);
     router.refresh();
   }

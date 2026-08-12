@@ -5,7 +5,7 @@ import { AppShell } from "@/components/app-shell";
 import { DEFAULT_ORG_NAME, OrgName } from "@/components/org-name";
 import { ThemeSync } from "@/components/theme-sync";
 import { LocaleSync } from "@/i18n/locale-sync";
-import { getUserPreferences } from "@/lib/user-preferences-server";
+import { getUserPreferenceState } from "@/lib/user-preferences-server";
 
 export default async function AppLayout({
   children,
@@ -17,7 +17,9 @@ export default async function AppLayout({
     redirect("/login");
   }
 
-  const preferences = await getUserPreferences(session.user.id);
+  const { preferences, persisted } = await getUserPreferenceState(
+    session.user.id,
+  );
 
   return (
     <AppShell
@@ -34,7 +36,7 @@ export default async function AppLayout({
       }
     >
       <ThemeSync theme={preferences.theme} density={preferences.density} />
-      <LocaleSync locale={preferences.locale} />
+      <LocaleSync locale={preferences.locale} persisted={persisted} />
       {children}
     </AppShell>
   );

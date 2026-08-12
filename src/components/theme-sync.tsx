@@ -89,8 +89,15 @@ export function ThemeBootstrap() {
     const onChange = () => {
       const theme = (localStorage.getItem(THEME_STORAGE_KEY) ||
         "system") as ThemePreference;
+      const density = (localStorage.getItem(DENSITY_STORAGE_KEY) ||
+        "comfortable") as DensityPreference;
       if (theme === "system" || !theme) {
-        applyAppearance("system", "comfortable");
+        applyAppearance(
+          "system",
+          density === "compact" || density === "comfortable"
+            ? density
+            : "comfortable",
+        );
       }
     };
     mq.addEventListener("change", onChange);

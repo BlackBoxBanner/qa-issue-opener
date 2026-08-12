@@ -8,11 +8,27 @@ import {
 export async function getUserPreferences(
   userId: string,
 ): Promise<UserPreferences> {
+  const { preferences } = await getUserPreferenceState(userId);
+  return preferences;
+}
+
+export async function getUserPreferenceState(userId: string): Promise<{
+  preferences: UserPreferences;
+  persisted: boolean;
+}> {
   const row = await prisma.userPreference.findUnique({
     where: { userId },
   });
-  if (!row) return { ...DEFAULT_USER_PREFERENCES };
-  return normalizePreferences(row);
+  if (!row) {
+    return {
+      preferences: { ...DEFAULT_USER_PREFERENCES },
+      persisted: false,
+    };
+  }
+  return {
+    preferences: normalizePreferences(row),
+    persisted: true,
+  };
 }
 
 export async function upsertUserPreferences(

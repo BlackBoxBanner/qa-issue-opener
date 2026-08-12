@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { applyLocale, useLocale } from "@/i18n/locale-provider";
 import {
   DEFAULT_LOCALE,
@@ -12,14 +12,42 @@ import {
 /** Inline bootstrap for root layout — sets html lang before paint. */
 export const LOCALE_BOOTSTRAP_SCRIPT = `(function(){try{var l=localStorage.getItem("${LOCALE_STORAGE_KEY}");if(l==="th"||l==="en"){document.documentElement.lang=l;}}catch(e){}})();`;
 
-export function LocaleSync({ locale }: { locale: AppLocale }) {
+export function LocaleSync({
+  locale,
+  persisted = true,
+}: {
+  locale: AppLocale;
+  /** False when the user has no UserPreference row yet — keep guest localStorage. */
+  persisted?: boolean;
+}) {
   const { setLocale } = useLocale();
+  const adoptedGuest = useRef(false);
 
   useEffect(() => {
+    if (!persisted && !adoptedGuest.current) {
+      adoptedGuest.current = true;
+      try {
+        const stored = localStorage.getItem(LOCALE_STORAGE_KEY);
+        const guest = normalizeLocale(stored ?? DEFAULT_LOCALE);
+        applyLocale(guest);
+        setLocale(guest);
+        if (guest !== locale) {
+          void fetch("/api/me", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ preferences: { locale: guest } }),
+          });
+        }
+        return;
+      } catch {
+        /* fall through to DB/default */
+      }
+    }
+
     const next = normalizeLocale(locale);
     applyLocale(next);
     setLocale(next);
-  }, [locale, setLocale]);
+  }, [locale, persisted, setLocale]);
 
   return null;
 }

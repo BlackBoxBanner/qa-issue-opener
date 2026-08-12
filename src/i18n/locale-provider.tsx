@@ -47,6 +47,13 @@ export function applyLocale(locale: AppLocale) {
   } catch {
     /* private mode / blocked storage */
   }
+  try {
+    window.dispatchEvent(
+      new CustomEvent("qa-locale", { detail: { locale: next } }),
+    );
+  } catch {
+    /* ignore */
+  }
   return next;
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useRef, useState, useTransition } from "react";
+import { FormEvent, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { KeyRound, Save, UserRound } from "lucide-react";
@@ -19,6 +19,8 @@ import {
 import type { AppLocale } from "@/i18n/locales";
 import {
   NOTIFICATION_TYPE_VALUES,
+  type DensityPreference,
+  type ThemePreference,
   type UserPreferences,
   type PreferenceNotificationType,
 } from "@/lib/user-preferences";
@@ -40,7 +42,7 @@ export function SettingsClient({
 }) {
   const router = useRouter();
   const { update } = useSession();
-  const { t, setLocale } = useLocale();
+  const { t, locale, setLocale } = useLocale();
   const [user, setUser] = useState(initialUser);
   const [name, setName] = useState(initialUser.name);
   const [preferences, setPreferences] = useState(initialPreferences);
@@ -52,6 +54,29 @@ export function SettingsClient({
   const nameDirty = name.trim() !== user.name;
   const statuses = localizedIssueStatuses(t);
   const scopes = localizedIssueScopes(t);
+
+  // Keep settings form in sync when header toggles change locale/theme.
+  useEffect(() => {
+    setPreferences((prev) =>
+      prev.locale === locale ? prev : { ...prev, locale },
+    );
+  }, [locale]);
+
+  useEffect(() => {
+    const onAppearance = (e: Event) => {
+      const detail = (
+        e as CustomEvent<{ theme?: ThemePreference; density?: DensityPreference }>
+      ).detail;
+      if (!detail) return;
+      setPreferences((prev) => ({
+        ...prev,
+        ...(detail.theme ? { theme: detail.theme } : {}),
+        ...(detail.density ? { density: detail.density } : {}),
+      }));
+    };
+    window.addEventListener("qa-appearance", onAppearance);
+    return () => window.removeEventListener("qa-appearance", onAppearance);
+  }, []);
 
   function onSaveName(e: FormEvent) {
     e.preventDefault();
@@ -123,31 +148,32 @@ export function SettingsClient({
     const next = { ...preferencesRef.current, ...patch };
     preferencesRef.current = next;
     setPreferences(next);
-    applyAppearance(next.theme, next.density);
+    if (patch.theme !== undefined || patch.density !== undefined) {
+      applyAppearance(next.theme, next.density);
+    }
     if (patch.locale) {
       applyLocale(patch.locale);
       setLocale(patch.locale);
     }
 
+    // Send only the changed fields so concurrent header toggles are not overwritten.
+    const patchSnapshot = { ...patch };
     saveChainRef.current = saveChainRef.current
       .catch(() => undefined)
       .then(async () => {
-        const payload = preferencesRef.current;
         try {
           const res = await fetch("/api/me", {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ preferences: payload }),
+            body: JSON.stringify({ preferences: patchSnapshot }),
           });
           if (!res.ok) throw new Error("save failed");
           const data = await res.json();
-          if (preferencesRef.current === payload) {
-            preferencesRef.current = data.preferences;
-            setPreferences(data.preferences);
-            applyAppearance(data.preferences.theme, data.preferences.density);
-            applyLocale(data.preferences.locale);
-            setLocale(data.preferences.locale);
-          }
+          preferencesRef.current = {
+            ...preferencesRef.current,
+            ...data.preferences,
+          };
+          setPreferences(preferencesRef.current);
           router.refresh();
         } catch {
           toast.error(t("errors.couldNotSavePreferences"));
@@ -347,7 +373,7 @@ export function SettingsClient({
                   { value: "th" as AppLocale, label: t("settings.languageTh") },
                 ] as const
               ).map((option) => {
-                const selected = preferences.locale === option.value;
+                const selected = locale === option.value;
                 return (
                   <button
                     key={option.value}

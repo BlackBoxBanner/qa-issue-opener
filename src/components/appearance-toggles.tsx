@@ -2,7 +2,12 @@
 
 import { useSession } from "next-auth/react";
 import { Languages, Monitor, Moon, Sun } from "lucide-react";
-import { applyAppearance, THEME_STORAGE_KEY, DENSITY_STORAGE_KEY } from "@/components/theme-sync";
+import { toast } from "sonner";
+import {
+  applyAppearance,
+  THEME_STORAGE_KEY,
+  DENSITY_STORAGE_KEY,
+} from "@/components/theme-sync";
 import { Button } from "@/components/ui/button";
 import { applyLocale, useLocale } from "@/i18n/locale-provider";
 import type { AppLocale } from "@/i18n/locales";
@@ -34,18 +39,27 @@ function readDensity(): DensityPreference {
   return "comfortable";
 }
 
-async function persistPreferences(patch: {
-  theme?: ThemePreference;
-  locale?: AppLocale;
-}) {
+async function persistPreferences(
+  patch: {
+    theme?: ThemePreference;
+    locale?: AppLocale;
+  },
+  onError?: () => void,
+) {
   try {
-    await fetch("/api/me", {
+    const res = await fetch("/api/me", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ preferences: patch }),
     });
+    if (!res.ok) {
+      onError?.();
+      return false;
+    }
+    return true;
   } catch {
-    /* offline / public */
+    onError?.();
+    return false;
   }
 }
 
@@ -76,21 +90,31 @@ export function AppearanceToggles({
   }, []);
 
   function cycleTheme() {
+    const prev = theme;
     const idx = THEME_VALUES.indexOf(theme);
     const next = THEME_VALUES[(idx + 1) % THEME_VALUES.length];
     setTheme(next);
     applyAppearance(next, readDensity());
     if (status === "authenticated") {
-      void persistPreferences({ theme: next });
+      void persistPreferences({ theme: next }, () => {
+        setTheme(prev);
+        applyAppearance(prev, readDensity());
+        toast.error(t("errors.couldNotSavePreferences"));
+      });
     }
   }
 
   function toggleLocale() {
+    const prev = locale;
     const next: AppLocale = locale === "en" ? "th" : "en";
     applyLocale(next);
     setLocale(next);
     if (status === "authenticated") {
-      void persistPreferences({ locale: next });
+      void persistPreferences({ locale: next }, () => {
+        applyLocale(prev);
+        setLocale(prev);
+        toast.error(t("errors.couldNotSavePreferences"));
+      });
     }
   }
 
