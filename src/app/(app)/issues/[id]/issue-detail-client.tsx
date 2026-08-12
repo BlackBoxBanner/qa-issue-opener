@@ -250,8 +250,8 @@ export function IssueDetailClient({
         </dl>
       </header>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="space-y-6">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(260px,340px)]">
+        <div className="min-w-0 space-y-6">
           {editing && canEdit ? (
             <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-5">
               <h2 className="text-sm font-semibold text-[var(--ink)]">Edit details</h2>
@@ -344,7 +344,7 @@ export function IssueDetailClient({
           {historySlot}
         </div>
 
-        <aside className="space-y-4 xl:sticky xl:top-[4.5rem] xl:self-start">
+        <aside className="min-w-0 space-y-4 lg:sticky lg:top-[4.5rem] lg:self-start">
           {(canAssign || canChangeStatus) && (
             <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4">
               <div className="mb-3 flex items-start gap-2">

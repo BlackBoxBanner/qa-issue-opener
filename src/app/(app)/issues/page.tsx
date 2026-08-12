@@ -173,9 +173,9 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-[var(--ink)]">Issues</h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold text-[var(--ink)] sm:text-2xl">Issues</h1>
           <p className="text-sm text-[var(--muted)]">
             Filter by ownership, status, or product scope
           </p>
@@ -184,7 +184,7 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
           <Link
             href="/issues/new"
             prefetch
-            className="inline-flex h-10 items-center rounded-md bg-[var(--primary)] px-4 text-sm font-medium text-white hover:bg-[var(--primary-hover)]"
+            className="inline-flex h-10 w-full shrink-0 items-center justify-center rounded-md bg-[var(--primary)] px-4 text-sm font-medium text-[var(--primary-fg)] hover:bg-[var(--primary-hover)] sm:w-auto"
           >
             New issue
           </Link>
@@ -192,7 +192,7 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
       </div>
 
       <div className="space-y-2">
-        <div className="flex flex-wrap gap-2">
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
           {ownershipFilters
             .filter((f) => f.show !== false)
             .map((f) => (
@@ -200,9 +200,9 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
                 key={f.href}
                 href={f.href}
                 prefetch
-                className={`rounded-md border px-3 py-1.5 text-xs font-medium ${
+                className={`shrink-0 rounded-md border px-3 py-1.5 text-xs font-medium ${
                   f.active
-                    ? "border-[var(--primary)] bg-[var(--primary)] text-white"
+                    ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]"
                     : "border-[var(--border)] bg-[var(--surface-raised)] text-[var(--muted)] hover:text-[var(--ink)]"
                 }`}
               >
@@ -210,15 +210,15 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
               </Link>
             ))}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
           {areaFilters.map((f) => (
             <Link
               key={f.href}
               href={f.href}
               prefetch
-              className={`rounded-md border px-3 py-1.5 text-xs font-medium ${
+              className={`shrink-0 rounded-md border px-3 py-1.5 text-xs font-medium ${
                 f.active
-                  ? "border-[var(--primary)] bg-[var(--primary)] text-white"
+                  ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]"
                   : "border-[var(--border)] bg-[var(--surface-raised)] text-[var(--muted)] hover:text-[var(--ink)]"
               }`}
             >
@@ -229,7 +229,7 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
       </div>
 
       <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
-        <div className="hidden grid-cols-[1fr_100px_110px_140px_100px] gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-[var(--row-px)] py-2 text-xs font-medium uppercase tracking-wide text-[var(--muted)] md:grid">
+        <div className="hidden grid-cols-[minmax(0,1fr)_88px_110px_120px_96px] gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-[var(--row-px)] py-2 text-xs font-medium uppercase tracking-wide text-[var(--muted)] md:grid">
           <span>Title</span>
           <span>Scope</span>
           <span>Status</span>
@@ -245,22 +245,52 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
             <HoverPrefetchLink
               key={issue.id}
               href={`/issues/${issue.id}`}
-              className="grid gap-2 border-b border-[var(--border)] px-[var(--row-px)] py-[var(--row-py)] last:border-b-0 hover:bg-[var(--surface)] md:grid-cols-[1fr_100px_110px_140px_100px] md:items-center md:gap-3"
+              className="block border-b border-[var(--border)] last:border-b-0 hover:bg-[var(--surface)]"
             >
-              <div className="min-w-0">
-                <p className="truncate font-medium text-[var(--ink)]">{issue.title}</p>
+              {/* Mobile card */}
+              <div className="space-y-2.5 px-[var(--row-px)] py-3 md:hidden">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 flex-1 text-sm font-medium leading-snug text-[var(--ink)]">
+                    {issue.title}
+                  </p>
+                  <div className="shrink-0">
+                    <StatusBadge status={issue.status} />
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <ScopeBadge scope={issue.scope} />
+                  <span className="rounded-md bg-[var(--hover)] px-2 py-0.5 text-xs text-[var(--muted)]">
+                    {issue.assignee?.name ?? "Unassigned"}
+                  </span>
+                </div>
                 <p className="text-xs text-[var(--muted)]">
-                  by {issue.createdBy.name} · {issue._count.messages} messages
+                  {issue.createdBy.name}
+                  <span className="mx-1.5 text-[var(--border-strong)]">·</span>
+                  {issue._count.messages} messages
+                  <span className="mx-1.5 text-[var(--border-strong)]">·</span>
+                  {formatDistanceToNow(issue.updatedAt, { addSuffix: true })}
                 </p>
               </div>
-              <ScopeBadge scope={issue.scope} />
-              <StatusBadge status={issue.status} />
-              <p className="text-sm text-[var(--muted)]">
-                {issue.assignee?.name ?? "Unassigned"}
-              </p>
-              <p className="text-xs text-[var(--muted)]">
-                {formatDistanceToNow(issue.updatedAt, { addSuffix: true })}
-              </p>
+
+              {/* Desktop row */}
+              <div className="hidden grid-cols-[minmax(0,1fr)_88px_110px_120px_96px] items-center gap-3 px-[var(--row-px)] py-[var(--row-py)] md:grid">
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-[var(--ink)]">
+                    {issue.title}
+                  </p>
+                  <p className="truncate text-xs text-[var(--muted)]">
+                    by {issue.createdBy.name} · {issue._count.messages} messages
+                  </p>
+                </div>
+                <ScopeBadge scope={issue.scope} />
+                <StatusBadge status={issue.status} />
+                <p className="truncate text-sm text-[var(--muted)]">
+                  {issue.assignee?.name ?? "Unassigned"}
+                </p>
+                <p className="text-xs text-[var(--muted)]">
+                  {formatDistanceToNow(issue.updatedAt, { addSuffix: true })}
+                </p>
+              </div>
             </HoverPrefetchLink>
           ))
         )}

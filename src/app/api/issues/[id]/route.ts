@@ -4,6 +4,7 @@ import { requireSession } from "@/lib/session";
 import { issueUpdateSchema } from "@/lib/validators";
 import { canEditIssue, canAssignIssue } from "@/lib/permissions";
 import { createNotification } from "@/lib/notifications";
+import { revalidateIssueCaches } from "@/lib/revalidate-issues";
 import { serializeIssueDetail } from "@/lib/serialize-issue";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -166,6 +167,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
       });
     }
 
+    revalidateIssueCaches();
     return NextResponse.json({
       issue: {
         ...issue,

@@ -13,7 +13,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { formatDistanceToNow } from "date-fns";
-import type { AppIssueStatus } from "@/lib/types";
+import {
+  ISSUE_STATUSES,
+  type AppIssueStatus,
+} from "@/lib/types";
 
 export default function DashboardPage() {
   return (
@@ -36,60 +39,112 @@ async function DashboardContent() {
     recent,
   } = await getDashboardStats(user.id, user.role);
 
-  const tiles = [
-    { label: "Total issues", value: total },
+  const statusTiles = ISSUE_STATUSES.map((status) => ({
+    label: status.label,
+    value: statusCounts[status.value] ?? 0,
+    href: `/issues?status=${status.value}`,
+  }));
+
+  const summaryTiles = [
     {
-      label: "Backlog / re-open",
-      value: (statusCounts.OPEN ?? 0) + (statusCounts.REOPENED ?? 0),
+      label: "Total issues",
+      value: total,
+      href: "/issues",
     },
-    { label: "In progress", value: statusCounts.IN_PROGRESS ?? 0 },
-    { label: "Deploy pending", value: statusCounts.DEPLOY_PENDING ?? 0 },
-    { label: "Ready to ship", value: statusCounts.READY_TO_SHIP ?? 0 },
-    { label: "Resolved", value: statusCounts.RESOLVED ?? 0 },
-    { label: "Cancelled", value: statusCounts.CLOSED ?? 0 },
-    { label: "Unassigned queue", value: openUnassigned },
+    {
+      label: "Unassigned queue",
+      value: openUnassigned,
+      href: "/issues?status=OPEN",
+    },
     user.role === "QA"
-      ? { label: "My reports", value: createdByMe }
-      : { label: "Assigned to me", value: assignedToMe },
+      ? {
+          label: "My reports",
+          value: createdByMe,
+          href: "/issues?scope=mine",
+        }
+      : {
+          label: "Assigned to me",
+          value: assignedToMe,
+          href: "/issues?scope=assigned",
+        },
   ];
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-[var(--ink)]">Status report</h1>
-          <p className="text-sm text-[var(--muted)]">
-            Counts, assignments, and recent activity across the issue pipeline.
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold text-[var(--ink)] sm:text-2xl">
+            Status report
+          </h1>
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            Live counts for each workflow status. Tap a tile to filter.
           </p>
         </div>
         {user.role === "QA" && (
           <Link
             href="/issues/new"
             prefetch
-            className="inline-flex h-10 items-center rounded-md bg-[var(--primary)] px-4 text-sm font-medium text-[var(--primary-fg)] hover:bg-[var(--primary-hover)]"
+            className="inline-flex h-10 w-full shrink-0 items-center justify-center rounded-md bg-[var(--primary)] px-4 text-sm font-medium text-[var(--primary-fg)] hover:bg-[var(--primary-hover)] sm:w-auto"
           >
             New issue
           </Link>
         )}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {tiles.map((tile) => (
-          <Card key={tile.label}>
-            <CardHeader className="pb-2">
-              <CardDescription>{tile.label}</CardDescription>
-              <CardTitle className="text-3xl tabular-nums">{tile.value}</CardTitle>
-            </CardHeader>
-          </Card>
-        ))}
-      </div>
+      <section className="space-y-3">
+        <h2 className="text-sm font-semibold text-[var(--ink)]">Workflow</h2>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-7">
+          {statusTiles.map((tile) => (
+            <HoverPrefetchLink
+              key={tile.label}
+              href={tile.href}
+              className="block h-full min-w-0"
+            >
+              <Card className="h-full transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--hover)]">
+                <CardHeader className="gap-1 p-3 pb-3 sm:p-4">
+                  <CardDescription className="truncate text-[11px] sm:text-xs">
+                    {tile.label}
+                  </CardDescription>
+                  <CardTitle className="text-2xl tabular-nums sm:text-3xl">
+                    {tile.value}
+                  </CardTitle>
+                </CardHeader>
+              </Card>
+            </HoverPrefetchLink>
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-sm font-semibold text-[var(--ink)]">Summary</h2>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
+          {summaryTiles.map((tile) => (
+            <HoverPrefetchLink
+              key={tile.label}
+              href={tile.href}
+              className="block h-full min-w-0"
+            >
+              <Card className="h-full transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--hover)]">
+                <CardHeader className="gap-1 p-3 pb-3 sm:p-4">
+                  <CardDescription className="truncate text-[11px] sm:text-xs">
+                    {tile.label}
+                  </CardDescription>
+                  <CardTitle className="text-2xl tabular-nums sm:text-3xl">
+                    {tile.value}
+                  </CardTitle>
+                </CardHeader>
+              </Card>
+            </HoverPrefetchLink>
+          ))}
+        </div>
+      </section>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="p-4 sm:p-5">
           <CardTitle>Recent issues</CardTitle>
           <CardDescription>Latest updates across the board</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-2 p-4 pt-0 sm:space-y-3 sm:p-5 sm:pt-0">
           {recent.length === 0 ? (
             <p className="text-sm text-[var(--muted)]">No issues yet.</p>
           ) : (
@@ -100,14 +155,21 @@ async function DashboardContent() {
                 className="flex flex-col gap-2 rounded-lg border border-[var(--border)] px-3 py-3 transition-colors hover:bg-[var(--hover)] sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
-                  <p className="truncate font-medium text-[var(--ink)]">{issue.title}</p>
+                  <p className="truncate font-medium text-[var(--ink)]">
+                    {issue.title}
+                  </p>
                   <p className="text-xs text-[var(--muted)]">
                     {issue.createdBy.name}
-                    {issue.assignee ? ` → ${issue.assignee.name}` : " · unassigned"} ·{" "}
+                    {issue.assignee
+                      ? ` → ${issue.assignee.name}`
+                      : " · unassigned"}{" "}
+                    ·{" "}
                     {formatDistanceToNow(issue.updatedAt, { addSuffix: true })}
                   </p>
                 </div>
-                <StatusBadge status={issue.status as AppIssueStatus} />
+                <div className="shrink-0 self-start sm:self-auto">
+                  <StatusBadge status={issue.status as AppIssueStatus} />
+                </div>
               </HoverPrefetchLink>
             ))
           )}

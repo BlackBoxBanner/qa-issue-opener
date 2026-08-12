@@ -4,6 +4,7 @@ import { requireSession } from "@/lib/session";
 import { issueCreateSchema } from "@/lib/validators";
 import { notifyRole } from "@/lib/notifications";
 import { getSettingBool, getSettingValue } from "@/lib/settings";
+import { revalidateIssueCaches } from "@/lib/revalidate-issues";
 import { isIssueScope } from "@/lib/types";
 
 const PAGE_SIZE = 50;
@@ -128,6 +129,7 @@ export async function POST(req: Request) {
       user.id,
     );
 
+    revalidateIssueCaches();
     return NextResponse.json({ issue }, { status: 201 });
   } catch (error) {
     if (error instanceof Response) return error;

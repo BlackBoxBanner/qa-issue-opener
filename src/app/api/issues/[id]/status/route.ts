@@ -9,6 +9,7 @@ import {
 } from "@/lib/permissions";
 import { createNotification, notifyUsers } from "@/lib/notifications";
 import { getSettingBool } from "@/lib/settings";
+import { revalidateIssueCaches } from "@/lib/revalidate-issues";
 import { formatIssueStatusLabel, type AppIssueStatus } from "@/lib/types";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -137,6 +138,7 @@ export async function POST(req: Request, ctx: Ctx) {
       });
     }
 
+    revalidateIssueCaches();
     return NextResponse.json({ issue: updated });
   } catch (error) {
     if (error instanceof Response) return error;

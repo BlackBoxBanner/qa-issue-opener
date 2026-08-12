@@ -1,5 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/db";
+import { ISSUE_STATUS_VALUES } from "@/lib/types";
 
 export type DashboardStats = {
   statusCounts: Record<string, number>;
@@ -48,10 +49,15 @@ async function fetchDashboardStats(
       }),
     ]);
 
+  const statusCounts: Record<string, number> = Object.fromEntries(
+    ISSUE_STATUS_VALUES.map((status) => [status, 0]),
+  );
+  for (const row of byStatus) {
+    statusCounts[row.status] = row._count._all;
+  }
+
   return {
-    statusCounts: Object.fromEntries(
-      byStatus.map((row) => [row.status, row._count._all]),
-    ),
+    statusCounts,
     total,
     openUnassigned,
     assignedToMe,
@@ -63,11 +69,11 @@ async function fetchDashboardStats(
   };
 }
 
-/** User-scoped short cache — shared org aggregates + personal counts. */
+/** User-scoped short cache — bust via `revalidateTag("dashboard-stats")`. */
 export function getDashboardStats(userId: string, role: string) {
   return unstable_cache(
     () => fetchDashboardStats(userId, role),
     ["dashboard-stats", userId, role],
-    { revalidate: 30 },
+    { revalidate: 30, tags: ["dashboard-stats"] },
   )();
 }
