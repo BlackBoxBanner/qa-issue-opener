@@ -6,6 +6,7 @@ import { format } from "date-fns";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { ChatMessageBody } from "@/components/chat-message-body";
 import { cn } from "@/lib/utils";
 
 type Message = {
@@ -169,20 +170,20 @@ export function IssueChat({
                   className={cn(
                     "max-w-[85%] rounded-2xl px-3 py-2 text-sm",
                     mine
-                      ? "bg-[var(--primary)] text-white"
+                      ? "bg-[var(--primary)] text-[var(--primary-fg)]"
                       : "bg-[var(--surface)] text-[var(--ink)]",
                   )}
                 >
                   <p
                     className={cn(
                       "mb-1 text-[11px]",
-                      mine ? "text-white/70" : "text-[var(--muted)]",
+                      mine ? "text-[var(--primary-fg)]/70" : "text-[var(--muted)]",
                     )}
                   >
                     {m.author.name} · {m.author.role} ·{" "}
                     {format(new Date(m.createdAt), "MMM d, HH:mm")}
                   </p>
-                  <p className="whitespace-pre-wrap">{m.body}</p>
+                  <ChatMessageBody body={m.body} mine={mine} />
                 </div>
               </div>
             );
