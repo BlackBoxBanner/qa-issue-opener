@@ -9,11 +9,27 @@ import { PageLoading } from "@/components/page-loading";
 import { formatDistanceToNow } from "date-fns";
 import { ISSUE_SCOPES, isIssueScope } from "@/lib/types";
 
+const PAGE_SIZE = 50;
+
 type SearchParams = Promise<{
   scope?: string;
   status?: string;
   area?: string;
+  page?: string;
 }>;
+
+function buildFilterHref(
+  base: Record<string, string | undefined>,
+  overrides: Record<string, string | undefined> = {},
+) {
+  const params = new URLSearchParams();
+  const merged = { ...base, ...overrides };
+  for (const [key, value] of Object.entries(merged)) {
+    if (value) params.set(key, value);
+  }
+  const qs = params.toString();
+  return qs ? `/issues?${qs}` : "/issues";
+}
 
 export default function IssuesPage({
   searchParams,
@@ -32,6 +48,9 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
   const user = session!.user;
   const sp = await searchParams;
 
+  const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
+  const skip = (page - 1) * PAGE_SIZE;
+
   const where: Record<string, unknown> = {};
   if (sp.status) where.status = sp.status;
   if (sp.area && isIssueScope(sp.area)) {
@@ -44,15 +63,35 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
     where.assigneeId = user.id;
   }
 
-  const issues = await prisma.issue.findMany({
-    where,
-    include: {
-      createdBy: { select: { name: true } },
-      assignee: { select: { name: true } },
-      _count: { select: { messages: true } },
-    },
-    orderBy: { updatedAt: "desc" },
-  });
+  const filterBase = {
+    scope: sp.scope,
+    status: sp.status,
+    area: sp.area,
+  };
+
+  const [issues, total] = await Promise.all([
+    prisma.issue.findMany({
+      where,
+      select: {
+        id: true,
+        title: true,
+        scope: true,
+        status: true,
+        updatedAt: true,
+        createdBy: { select: { name: true } },
+        assignee: { select: { name: true } },
+        _count: { select: { messages: true } },
+      },
+      orderBy: { updatedAt: "desc" },
+      take: PAGE_SIZE,
+      skip,
+    }),
+    prisma.issue.count({ where }),
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const hasPrev = page > 1;
+  const hasNext = page < totalPages;
 
   const ownershipFilters = [
     { href: "/issues", label: "All", active: !sp.scope && !sp.status && !sp.area },
@@ -201,6 +240,46 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
           ))
         )}
       </div>
+
+      {total > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-[var(--muted)]">
+          <p>
+            Showing {(page - 1) * PAGE_SIZE + 1}–
+            {Math.min(page * PAGE_SIZE, total)} of {total}
+          </p>
+          <div className="flex gap-2">
+            {hasPrev ? (
+              <Link
+                href={buildFilterHref(filterBase, { page: String(page - 1) })}
+                prefetch
+                className="rounded-md border border-[var(--border)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface)]"
+              >
+                Previous
+              </Link>
+            ) : (
+              <span className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--muted)] opacity-50">
+                Previous
+              </span>
+            )}
+            <span className="px-2 py-1.5 text-xs">
+              Page {page} of {totalPages}
+            </span>
+            {hasNext ? (
+              <Link
+                href={buildFilterHref(filterBase, { page: String(page + 1) })}
+                prefetch
+                className="rounded-md border border-[var(--border)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface)]"
+              >
+                Next
+              </Link>
+            ) : (
+              <span className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--muted)] opacity-50">
+                Next
+              </span>
+            )}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

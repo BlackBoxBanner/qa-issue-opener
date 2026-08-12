@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { auth } from "@/auth";
-import { prisma } from "@/lib/db";
+import { getDashboardStats } from "@/lib/dashboard-stats";
 import { StatusBadge } from "@/components/status-badge";
 import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { PageLoading } from "@/components/page-loading";
@@ -13,6 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { formatDistanceToNow } from "date-fns";
+import type { AppIssueStatus } from "@/lib/types";
 
 export default function DashboardPage() {
   return (
@@ -26,36 +27,21 @@ async function DashboardContent() {
   const session = await auth();
   const user = session!.user;
 
-  const [byStatus, total, assignedToMe, createdByMe, openUnassigned, recent] =
-    await Promise.all([
-      prisma.issue.groupBy({ by: ["status"], _count: { _all: true } }),
-      prisma.issue.count(),
-      user.role === "DEVELOPER" || user.role === "ADMIN"
-        ? prisma.issue.count({ where: { assigneeId: user.id } })
-        : Promise.resolve(0),
-      user.role === "QA" || user.role === "ADMIN"
-        ? prisma.issue.count({ where: { createdById: user.id } })
-        : Promise.resolve(0),
-      prisma.issue.count({
-        where: { assigneeId: null, status: { in: ["OPEN", "REOPENED"] } },
-      }),
-      prisma.issue.findMany({
-        take: 8,
-        orderBy: { updatedAt: "desc" },
-        include: {
-          createdBy: { select: { name: true } },
-          assignee: { select: { name: true } },
-        },
-      }),
-    ]);
-
-  const statusCounts = Object.fromEntries(
-    byStatus.map((row) => [row.status, row._count._all]),
-  ) as Record<string, number>;
+  const {
+    statusCounts,
+    total,
+    openUnassigned,
+    assignedToMe,
+    createdByMe,
+    recent,
+  } = await getDashboardStats(user.id, user.role);
 
   const tiles = [
     { label: "Total issues", value: total },
-    { label: "Open / reopened", value: (statusCounts.OPEN ?? 0) + (statusCounts.REOPENED ?? 0) },
+    {
+      label: "Open / reopened",
+      value: (statusCounts.OPEN ?? 0) + (statusCounts.REOPENED ?? 0),
+    },
     { label: "In progress", value: statusCounts.IN_PROGRESS ?? 0 },
     { label: "Deploy pending", value: statusCounts.DEPLOY_PENDING ?? 0 },
     { label: "Ready to ship", value: statusCounts.READY_TO_SHIP ?? 0 },
@@ -120,7 +106,7 @@ async function DashboardContent() {
                     {formatDistanceToNow(issue.updatedAt, { addSuffix: true })}
                   </p>
                 </div>
-                <StatusBadge status={issue.status} />
+                <StatusBadge status={issue.status as AppIssueStatus} />
               </HoverPrefetchLink>
             ))
           )}

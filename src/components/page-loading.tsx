@@ -50,3 +50,52 @@ export function DetailLoading() {
     </div>
   );
 }
+
+export function HistoryLoading() {
+  return (
+    <section
+      className="rounded-xl border border-[var(--border)] bg-white"
+      aria-busy="true"
+      aria-label="Loading activity"
+    >
+      <div className="border-b border-[var(--border)] px-5 py-3">
+        <div className="h-4 w-24 animate-pulse rounded bg-[var(--surface)]" />
+        <div className="mt-2 h-3 w-40 animate-pulse rounded bg-[var(--surface)]" />
+      </div>
+      <div className="space-y-4 px-5 py-4">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="flex gap-3">
+            <div className="mt-1 h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-[var(--surface)]" />
+            <div className="flex-1 space-y-2">
+              <div className="h-4 w-2/3 animate-pulse rounded bg-[var(--surface)]" />
+              <div className="h-3 w-1/2 animate-pulse rounded bg-[var(--surface)]" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function ChatLoading() {
+  return (
+    <div
+      className="flex h-[28rem] flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-white"
+      aria-busy="true"
+      aria-label="Loading chat"
+    >
+      <div className="border-b border-[var(--border)] px-4 py-3">
+        <div className="h-4 w-24 animate-pulse rounded bg-[var(--surface)]" />
+        <div className="mt-2 h-3 w-40 animate-pulse rounded bg-[var(--surface)]" />
+      </div>
+      <div className="flex-1 space-y-3 px-4 py-3">
+        <div className="ml-auto h-16 w-2/3 animate-pulse rounded-2xl bg-[var(--surface)]" />
+        <div className="h-16 w-2/3 animate-pulse rounded-2xl bg-[var(--surface)]" />
+        <div className="ml-auto h-12 w-1/2 animate-pulse rounded-2xl bg-[var(--surface)]" />
+      </div>
+      <div className="border-t border-[var(--border)] p-3">
+        <div className="h-11 w-full animate-pulse rounded-md bg-[var(--surface)]" />
+      </div>
+    </div>
+  );
+}

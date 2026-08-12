@@ -3,35 +3,65 @@ import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/session";
 import { issueUpdateSchema } from "@/lib/validators";
 import { canEditIssue } from "@/lib/permissions";
+import { serializeIssueDetail } from "@/lib/serialize-issue";
 
 type Ctx = { params: Promise<{ id: string }> };
+
+const INITIAL_MESSAGE_LIMIT = 50;
+const STATUS_HISTORY_LIMIT = 20;
 
 export async function GET(_req: Request, ctx: Ctx) {
   try {
     await requireSession();
     const { id } = await ctx.params;
 
-    const issue = await prisma.issue.findUnique({
-      where: { id },
-      include: {
-        createdBy: { select: { id: true, name: true, username: true, role: true } },
-        assignee: { select: { id: true, name: true, username: true, role: true } },
-        statusHistory: {
+    const [issue, messageTotal, recentMessages, statusHistory] =
+      await Promise.all([
+        prisma.issue.findUnique({
+          where: { id },
+          include: {
+            createdBy: {
+              select: { id: true, name: true, username: true, role: true },
+            },
+            assignee: {
+              select: { id: true, name: true, username: true, role: true },
+            },
+          },
+        }),
+        prisma.message.count({ where: { issueId: id } }),
+        prisma.message.findMany({
+          where: { issueId: id },
+          include: {
+            author: { select: { id: true, name: true, role: true } },
+          },
+          orderBy: { createdAt: "desc" },
+          take: INITIAL_MESSAGE_LIMIT,
+        }),
+        prisma.issueStatusHistory.findMany({
+          where: { issueId: id },
           include: { changedBy: { select: { id: true, name: true } } },
-          orderBy: { createdAt: "asc" },
-        },
-        messages: {
-          include: { author: { select: { id: true, name: true, role: true } } },
-          orderBy: { createdAt: "asc" },
-        },
-      },
-    });
+          orderBy: { createdAt: "desc" },
+          take: STATUS_HISTORY_LIMIT,
+        }),
+      ]);
 
     if (!issue) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
-    return NextResponse.json({ issue });
+    const messages = [...recentMessages].reverse();
+    const history = [...statusHistory].reverse();
+
+    return NextResponse.json({
+      issue: serializeIssueDetail(
+        {
+          ...issue,
+          statusHistory: history,
+          messages,
+        },
+        messageTotal > messages.length,
+      ),
+    });
   } catch (error) {
     if (error instanceof Response) return error;
     return NextResponse.json({ error: "Failed to load issue" }, { status: 500 });

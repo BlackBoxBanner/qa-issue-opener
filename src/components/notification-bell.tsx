@@ -16,6 +16,8 @@ type NotificationItem = {
   issue?: { id: string; title: string } | null;
 };
 
+const POLL_MS = 60_000;
+
 export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<NotificationItem[]>([]);
@@ -30,9 +32,38 @@ export function NotificationBell() {
   }, []);
 
   useEffect(() => {
-    load();
-    const id = setInterval(load, 15_000);
-    return () => clearInterval(id);
+    let cancelled = false;
+    let idleId: number | undefined;
+    let timeoutId: number | undefined;
+
+    const tick = () => {
+      if (cancelled) return;
+      if (typeof document !== "undefined" && document.hidden) return;
+      void load();
+    };
+
+    if (typeof window.requestIdleCallback === "function") {
+      idleId = window.requestIdleCallback(tick, { timeout: 2000 });
+    } else {
+      timeoutId = window.setTimeout(tick, 1500);
+    }
+
+    const intervalId = window.setInterval(tick, POLL_MS);
+
+    const onVisibility = () => {
+      if (!document.hidden) void load();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      cancelled = true;
+      if (idleId !== undefined && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [load]);
 
   async function markAllRead() {
@@ -68,7 +99,11 @@ export function NotificationBell() {
         size="icon"
         className="relative"
         onClick={() => {
-          setOpen((v) => !v);
+          setOpen((v) => {
+            const next = !v;
+            if (next) void load();
+            return next;
+          });
         }}
         aria-label="Notifications"
       >

@@ -1,0 +1,114 @@
+type DateLike = Date | string;
+
+function toIso(value: DateLike | null | undefined): string | null {
+  if (value == null) return null;
+  if (value instanceof Date) return value.toISOString();
+  return value;
+}
+
+type IssueUser = {
+  id: string;
+  name: string;
+  username: string;
+  role: string;
+};
+
+type StatusHistoryRow = {
+  id: string;
+  fromStatus: string | null;
+  toStatus: string;
+  note: string | null;
+  createdAt: DateLike;
+  changedBy: { id: string; name: string };
+};
+
+type MessageRow = {
+  id: string;
+  body: string;
+  createdAt: DateLike;
+  author: { id: string; name: string; role: string };
+};
+
+export type SerializableIssue = {
+  id: string;
+  title: string;
+  description: string;
+  mediaUrls: string[];
+  scope: string;
+  status: string;
+  acknowledgedAt: string | null;
+  createdById: string;
+  assigneeId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  createdBy: IssueUser;
+  assignee: IssueUser | null;
+  statusHistory: Array<{
+    id: string;
+    fromStatus: string | null;
+    toStatus: string;
+    note: string | null;
+    createdAt: string;
+    changedBy: { id: string; name: string };
+  }>;
+  messages: Array<{
+    id: string;
+    body: string;
+    createdAt: string;
+    author: { id: string; name: string; role: string };
+  }>;
+  hasMoreMessages: boolean;
+};
+
+/** Explicit serialization — avoids JSON.parse(JSON.stringify()) cost. */
+export function serializeIssueDetail(
+  issue: {
+    id: string;
+    title: string;
+    description: string;
+    mediaUrls: string[];
+    scope: string;
+    status: string;
+    acknowledgedAt: DateLike | null;
+    createdById: string;
+    assigneeId: string | null;
+    createdAt: DateLike;
+    updatedAt: DateLike;
+    createdBy: IssueUser;
+    assignee: IssueUser | null;
+    statusHistory: StatusHistoryRow[];
+    messages: MessageRow[];
+  },
+  hasMoreMessages = false,
+): SerializableIssue {
+  return {
+    id: issue.id,
+    title: issue.title,
+    description: issue.description,
+    mediaUrls: issue.mediaUrls,
+    scope: issue.scope,
+    status: issue.status,
+    acknowledgedAt: toIso(issue.acknowledgedAt),
+    createdById: issue.createdById,
+    assigneeId: issue.assigneeId,
+    createdAt: toIso(issue.createdAt)!,
+    updatedAt: toIso(issue.updatedAt)!,
+    createdBy: issue.createdBy,
+    assignee: issue.assignee,
+    statusHistory: issue.statusHistory.map((h) => ({
+      id: h.id,
+      fromStatus: h.fromStatus,
+      toStatus: h.toStatus,
+      note: h.note,
+      createdAt: toIso(h.createdAt)!,
+      changedBy: h.changedBy,
+    })),
+    messages: issue.messages.map((m) => ({
+      id: m.id,
+      body: m.body,
+      createdAt: toIso(m.createdAt)!,
+      author: m.author,
+    })),
+    hasMoreMessages,
+  };
+}

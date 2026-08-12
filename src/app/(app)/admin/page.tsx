@@ -1,7 +1,17 @@
+import { Suspense } from "react";
 import { prisma } from "@/lib/db";
+import { PageLoading } from "@/components/page-loading";
 import { AdminUsersClient } from "./admin-users-client";
 
-export default async function AdminPage() {
+export default function AdminPage() {
+  return (
+    <Suspense fallback={<PageLoading label="Loading people" rows={6} />}>
+      <AdminUsersContent />
+    </Suspense>
+  );
+}
+
+async function AdminUsersContent() {
   const users = await prisma.user.findMany({
     orderBy: [{ role: "asc" }, { name: "asc" }],
     select: {
@@ -15,5 +25,12 @@ export default async function AdminPage() {
     },
   });
 
-  return <AdminUsersClient users={JSON.parse(JSON.stringify(users))} />;
+  return (
+    <AdminUsersClient
+      users={users.map((u) => ({
+        ...u,
+        createdAt: u.createdAt.toISOString(),
+      }))}
+    />
+  );
 }

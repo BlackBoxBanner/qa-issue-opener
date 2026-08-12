@@ -19,37 +19,77 @@ export function IssueChat({
   issueId,
   initialMessages,
   currentUserId,
+  initialHasMore = false,
 }: {
   issueId: string;
   initialMessages: Message[];
   currentUserId: string;
+  initialHasMore?: boolean;
 }) {
   const [messages, setMessages] = useState(initialMessages);
+  const [hasMore, setHasMore] = useState(initialHasMore);
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const stickToBottom = useRef(true);
 
   useEffect(() => {
-    setMessages(initialMessages);
-  }, [initialMessages]);
-
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (stickToBottom.current) {
+      bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
   }, [messages.length]);
 
   async function refreshMessages() {
     setRefreshing(true);
+    stickToBottom.current = true;
     try {
-      const res = await fetch(`/api/issues/${issueId}/messages`);
+      const res = await fetch(`/api/issues/${issueId}/messages?limit=50`);
       if (!res.ok) {
         toast.error("Could not refresh chat");
         return;
       }
       const data = await res.json();
       setMessages(data.messages);
+      setHasMore(Boolean(data.hasMore));
     } finally {
       setRefreshing(false);
+    }
+  }
+
+  async function loadOlder() {
+    if (!hasMore || loadingOlder || messages.length === 0) return;
+    const list = listRef.current;
+    const prevHeight = list?.scrollHeight ?? 0;
+    const oldestId = messages[0]?.id;
+    if (!oldestId) return;
+
+    setLoadingOlder(true);
+    stickToBottom.current = false;
+    try {
+      const res = await fetch(
+        `/api/issues/${issueId}/messages?limit=50&before=${oldestId}`,
+      );
+      if (!res.ok) {
+        toast.error("Could not load older messages");
+        return;
+      }
+      const data = await res.json();
+      const older: Message[] = data.messages ?? [];
+      setMessages((prev) => {
+        const existing = new Set(prev.map((m) => m.id));
+        return [...older.filter((m) => !existing.has(m.id)), ...prev];
+      });
+      setHasMore(Boolean(data.hasMore));
+      requestAnimationFrame(() => {
+        if (list) {
+          list.scrollTop = list.scrollHeight - prevHeight;
+        }
+      });
+    } finally {
+      setLoadingOlder(false);
     }
   }
 
@@ -57,6 +97,7 @@ export function IssueChat({
     e.preventDefault();
     if (!body.trim()) return;
     setSending(true);
+    stickToBottom.current = true;
     try {
       const res = await fetch(`/api/issues/${issueId}/messages`, {
         method: "POST",
@@ -73,8 +114,6 @@ export function IssueChat({
         return [...prev, data.message];
       });
       setBody("");
-      // Pull latest from server so the thread stays consistent after send
-      await refreshMessages();
     } finally {
       setSending(false);
     }
@@ -100,7 +139,20 @@ export function IssueChat({
           Refresh
         </Button>
       </div>
-      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
+      <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
+        {hasMore ? (
+          <div className="flex justify-center pb-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={loadOlder}
+              disabled={loadingOlder}
+            >
+              {loadingOlder ? "Loading…" : "Load older messages"}
+            </Button>
+          </div>
+        ) : null}
         {messages.length === 0 ? (
           <p className="py-8 text-center text-sm text-[var(--muted)]">
             No messages yet. Start the conversation, then refresh to see replies.

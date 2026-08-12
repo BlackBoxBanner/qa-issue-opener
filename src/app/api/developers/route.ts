@@ -1,15 +1,11 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
+import { getActiveDevelopers } from "@/lib/developers";
 import { requireSession } from "@/lib/session";
 
 export async function GET() {
   try {
     await requireSession();
-    const developers = await prisma.user.findMany({
-      where: { role: "DEVELOPER", active: true },
-      select: { id: true, name: true, username: true },
-      orderBy: { name: "asc" },
-    });
+    const developers = await getActiveDevelopers();
     return NextResponse.json({ developers });
   } catch (error) {
     if (error instanceof Response) return error;

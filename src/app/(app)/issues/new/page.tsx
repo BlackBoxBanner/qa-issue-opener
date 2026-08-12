@@ -1,9 +1,19 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { getSettingValue } from "@/lib/settings";
+import { PageLoading } from "@/components/page-loading";
 import NewIssueForm from "./new-issue-form";
 
-export default async function NewIssuePage() {
+export default function NewIssuePage() {
+  return (
+    <Suspense fallback={<PageLoading label="Loading new issue form" rows={3} />}>
+      <NewIssueContent />
+    </Suspense>
+  );
+}
+
+async function NewIssueContent() {
   const session = await auth();
   if (session?.user?.role !== "QA") {
     redirect("/issues");

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
-import { IssueChat } from "@/components/issue-chat";
 import { StatusBadge } from "@/components/status-badge";
 import { ScopeBadge } from "@/components/scope-badge";
 import {
@@ -28,9 +27,7 @@ import {
   ISSUE_SCOPES,
   type AppIssueScope,
   type AppIssueStatus,
-  type AppRole,
 } from "@/lib/types";
-import { cn } from "@/lib/utils";
 
 type IssueDetail = {
   id: string;
@@ -44,22 +41,8 @@ type IssueDetail = {
   assigneeId: string | null;
   createdAt: string;
   updatedAt: string;
-  createdBy: { id: string; name: string; username: string; role: AppRole };
-  assignee: { id: string; name: string; username: string; role: AppRole } | null;
-  statusHistory: Array<{
-    id: string;
-    fromStatus: AppIssueStatus | null;
-    toStatus: AppIssueStatus;
-    note: string | null;
-    createdAt: string;
-    changedBy: { id: string; name: string };
-  }>;
-  messages: Array<{
-    id: string;
-    body: string;
-    createdAt: string;
-    author: { id: string; name: string; role: AppRole };
-  }>;
+  createdBy: { id: string; name: string; username: string; role: string };
+  assignee: { id: string; name: string; username: string; role: string } | null;
 };
 
 type Developer = { id: string; name: string; username: string };
@@ -69,20 +52,22 @@ const selectClass =
 
 export function IssueDetailClient({
   issue: initial,
-  user,
   developers,
   canEdit,
   canReopen,
   canUpdateStatus,
   statusOptions,
+  historySlot,
+  chatSlot,
 }: {
   issue: IssueDetail;
-  user: { id: string; role: AppRole };
   developers: Developer[];
   canEdit: boolean;
   canReopen: boolean;
   canUpdateStatus: boolean;
   statusOptions: AppIssueStatus[];
+  historySlot: ReactNode;
+  chatSlot: ReactNode;
 }) {
   const router = useRouter();
   const [issue, setIssue] = useState(initial);
@@ -99,19 +84,6 @@ export function IssueDetailClient({
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState(false);
-
-  useEffect(() => {
-    setIssue(initial);
-    setTitle(initial.title);
-    setDescription(initial.description);
-    setScope(initial.scope);
-    setMediaUrls(initial.mediaUrls.length ? initial.mediaUrls : [""]);
-    setAssigneeId(initial.assigneeId ?? "");
-  }, [initial]);
-
-  useEffect(() => {
-    setStatus(statusOptions[0] ?? issue.status);
-  }, [statusOptions, issue.status]);
 
   async function saveEdits(e: FormEvent) {
     e.preventDefault();
@@ -330,58 +302,7 @@ export function IssueDetailClient({
             </section>
           )}
 
-          <section className="rounded-xl border border-[var(--border)] bg-white">
-            <div className="border-b border-[var(--border)] px-5 py-3">
-              <h2 className="text-sm font-semibold text-[var(--ink)]">
-                Activity
-              </h2>
-              <p className="text-xs text-[var(--muted)]">Status changes over time</p>
-            </div>
-            <ol className="relative space-y-0 px-5 py-4">
-              {issue.statusHistory.length === 0 ? (
-                <p className="text-sm text-[var(--muted)]">No status changes yet.</p>
-              ) : (
-                issue.statusHistory.map((h, index) => (
-                  <li key={h.id} className="relative flex gap-3 pb-5 last:pb-0">
-                    <div className="flex flex-col items-center">
-                      <span
-                        className={cn(
-                          "mt-1 h-2.5 w-2.5 rounded-full",
-                          index === issue.statusHistory.length - 1
-                            ? "bg-[var(--primary)]"
-                            : "bg-[var(--border-strong)]",
-                        )}
-                      />
-                      {index < issue.statusHistory.length - 1 ? (
-                        <span className="mt-1 w-px flex-1 bg-[var(--border)]" />
-                      ) : null}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-[var(--ink)]">
-                        {h.fromStatus
-                          ? formatIssueStatusLabel(h.fromStatus)
-                          : "Created"}{" "}
-                        → {formatIssueStatusLabel(h.toStatus)}
-                      </p>
-                      <p className="mt-0.5 text-xs text-[var(--muted)]">
-                        {h.changedBy.name} ·{" "}
-                        {format(new Date(h.createdAt), "MMM d, HH:mm")}
-                        {h.note ? ` · ${h.note}` : ""}
-                      </p>
-                    </div>
-                  </li>
-                ))
-              )}
-            </ol>
-          </section>
-
-          <div className="xl:hidden">
-            <IssueChat
-              issueId={issue.id}
-              initialMessages={issue.messages}
-              currentUserId={user.id}
-            />
-          </div>
+          {historySlot}
         </div>
 
         <aside className="space-y-4 xl:sticky xl:top-[4.5rem] xl:self-start">
@@ -480,13 +401,7 @@ export function IssueDetailClient({
             </section>
           )}
 
-          <div className="hidden xl:block">
-            <IssueChat
-              issueId={issue.id}
-              initialMessages={issue.messages}
-              currentUserId={user.id}
-            />
-          </div>
+          {chatSlot}
         </aside>
       </div>
     </div>

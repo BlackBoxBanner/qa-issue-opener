@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
+import { getActiveDevelopers } from "@/lib/developers";
+import { serializeIssueDetail } from "@/lib/serialize-issue";
 import {
   adminStatusOptions,
   canEditIssue,
@@ -9,8 +11,18 @@ import {
   canUpdateStatus,
   developerStatusOptions,
 } from "@/lib/permissions";
-import { DetailLoading } from "@/components/page-loading";
+import {
+  ChatLoading,
+  DetailLoading,
+  HistoryLoading,
+} from "@/components/page-loading";
+import { StatusHistoryList } from "@/components/status-history-list";
+import { IssueChat } from "@/components/issue-chat";
 import { IssueDetailClient } from "./issue-detail-client";
+import type { AppIssueStatus, AppRole } from "@/lib/types";
+
+const INITIAL_MESSAGE_LIMIT = 50;
+const STATUS_HISTORY_LIMIT = 20;
 
 export default function IssuePage({
   params,
@@ -32,47 +44,137 @@ async function IssueContent({
   const session = await auth();
   const user = session!.user;
   const { id } = await params;
+  const canAssign = canUpdateStatus(user.role);
 
   const [issue, developers] = await Promise.all([
     prisma.issue.findUnique({
       where: { id },
       include: {
-        createdBy: { select: { id: true, name: true, username: true, role: true } },
-        assignee: { select: { id: true, name: true, username: true, role: true } },
-        statusHistory: {
-          include: { changedBy: { select: { id: true, name: true } } },
-          orderBy: { createdAt: "asc" },
+        createdBy: {
+          select: { id: true, name: true, username: true, role: true },
         },
-        messages: {
-          include: { author: { select: { id: true, name: true, role: true } } },
-          orderBy: { createdAt: "asc" },
+        assignee: {
+          select: { id: true, name: true, username: true, role: true },
         },
       },
     }),
-    prisma.user.findMany({
-      where: { role: "DEVELOPER", active: true },
-      select: { id: true, name: true, username: true },
-      orderBy: { name: "asc" },
-    }),
+    canAssign ? getActiveDevelopers() : Promise.resolve([]),
   ]);
 
   if (!issue) notFound();
 
-  const serialized = JSON.parse(JSON.stringify(issue));
+  const core = serializeIssueDetail(
+    {
+      ...issue,
+      statusHistory: [],
+      messages: [],
+    },
+    false,
+  );
 
   return (
     <IssueDetailClient
-      issue={serialized}
-      user={{ id: user.id, role: user.role }}
+      key={`${issue.id}-${core.updatedAt}`}
+      issue={{
+        id: core.id,
+        title: core.title,
+        description: core.description,
+        mediaUrls: core.mediaUrls,
+        scope: core.scope as typeof issue.scope,
+        status: core.status as AppIssueStatus,
+        acknowledgedAt: core.acknowledgedAt,
+        createdById: core.createdById,
+        assigneeId: core.assigneeId,
+        createdAt: core.createdAt,
+        updatedAt: core.updatedAt,
+        createdBy: {
+          ...core.createdBy,
+          role: core.createdBy.role as AppRole,
+        },
+        assignee: core.assignee
+          ? {
+              ...core.assignee,
+              role: core.assignee.role as AppRole,
+            }
+          : null,
+      }}
       developers={developers}
       canEdit={canEditIssue(user.role, issue.status, issue.createdById, user.id)}
       canReopen={canReopenIssue(user.role, issue.status, issue.createdById, user.id)}
-      canUpdateStatus={canUpdateStatus(user.role)}
+      canUpdateStatus={canAssign}
       statusOptions={
         user.role === "ADMIN"
           ? adminStatusOptions(issue.status)
           : developerStatusOptions(issue.status)
       }
+      historySlot={
+        <Suspense fallback={<HistoryLoading />}>
+          <IssueHistorySection issueId={id} />
+        </Suspense>
+      }
+      chatSlot={
+        <Suspense fallback={<ChatLoading />}>
+          <IssueChatSection issueId={id} userId={user.id} />
+        </Suspense>
+      }
+    />
+  );
+}
+
+async function IssueHistorySection({ issueId }: { issueId: string }) {
+  const statusHistory = await prisma.issueStatusHistory.findMany({
+    where: { issueId },
+    include: { changedBy: { select: { id: true, name: true } } },
+    orderBy: { createdAt: "desc" },
+    take: STATUS_HISTORY_LIMIT,
+  });
+
+  const items = [...statusHistory].reverse().map((h) => ({
+    id: h.id,
+    fromStatus: h.fromStatus as AppIssueStatus | null,
+    toStatus: h.toStatus as AppIssueStatus,
+    note: h.note,
+    createdAt: h.createdAt.toISOString(),
+    changedBy: h.changedBy,
+  }));
+
+  return <StatusHistoryList items={items} />;
+}
+
+async function IssueChatSection({
+  issueId,
+  userId,
+}: {
+  issueId: string;
+  userId: string;
+}) {
+  const [messageTotal, recentMessages] = await Promise.all([
+    prisma.message.count({ where: { issueId } }),
+    prisma.message.findMany({
+      where: { issueId },
+      include: { author: { select: { id: true, name: true, role: true } } },
+      orderBy: { createdAt: "desc" },
+      take: INITIAL_MESSAGE_LIMIT,
+    }),
+  ]);
+
+  const messages = [...recentMessages].reverse().map((m) => ({
+    id: m.id,
+    body: m.body,
+    createdAt: m.createdAt.toISOString(),
+    author: {
+      id: m.author.id,
+      name: m.author.name,
+      role: m.author.role,
+    },
+  }));
+
+  return (
+    <IssueChat
+      issueId={issueId}
+      initialMessages={messages}
+      currentUserId={userId}
+      initialHasMore={messageTotal > messages.length}
     />
   );
 }

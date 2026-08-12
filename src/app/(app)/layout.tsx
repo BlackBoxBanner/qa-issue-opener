@@ -1,17 +1,15 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { AppShell } from "@/components/app-shell";
-import { getSettingValue } from "@/lib/settings";
+import { DEFAULT_ORG_NAME, OrgName } from "@/components/org-name";
 
 export default async function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [session, orgName] = await Promise.all([
-    auth(),
-    getSettingValue("org_name", "QA Issue Opener"),
-  ]);
+  const session = await auth();
   if (!session?.user) {
     redirect("/login");
   }
@@ -23,7 +21,12 @@ export default async function AppLayout({
         username: session.user.username,
         role: session.user.role,
       }}
-      orgName={orgName}
+      orgName={DEFAULT_ORG_NAME}
+      orgNameSlot={
+        <Suspense fallback={DEFAULT_ORG_NAME}>
+          <OrgName />
+        </Suspense>
+      }
     >
       {children}
     </AppShell>

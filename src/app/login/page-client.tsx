@@ -42,7 +42,7 @@ export default function LoginPage() {
       setError("Invalid username or password");
       return;
     }
-    router.push(destination);
+    router.replace(destination);
     router.refresh();
   }
 

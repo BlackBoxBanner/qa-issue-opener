@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import {
   Bug,
@@ -14,9 +12,14 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { useState } from "react";
-import { PrefetchRoutes } from "@/components/hover-prefetch-link";
+import { useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { NotificationBell } from "@/components/notification-bell";
+import {
+  PendingNavLink,
+  PrefetchRoutes,
+} from "@/components/hover-prefetch-link";
+import { NavigationPendingProvider } from "@/components/navigation-pending";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { AppRole } from "@/lib/types";
@@ -83,10 +86,13 @@ export function AppShell({
   children,
   user,
   orgName = "QA Issue Opener",
+  orgNameSlot,
 }: {
   children: React.ReactNode;
   user: { name: string; username: string; role: AppRole };
   orgName?: string;
+  /** Streamed org name (e.g. Suspense); falls back to orgName string. */
+  orgNameSlot?: ReactNode;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -105,122 +111,121 @@ export function AppShell({
   ];
 
   return (
-    <div className="min-h-screen bg-[var(--bg)]">
-      <PrefetchRoutes hrefs={warmHrefs} />
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-white/90 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
-          <div className="flex items-center gap-3">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="md:hidden"
-              onClick={() => setOpen((v) => !v)}
-              aria-label={open ? "Close menu" : "Open menu"}
-            >
-              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </Button>
-            <Link
-              href="/dashboard"
-              prefetch
-              className="flex items-center gap-2 font-semibold text-[var(--ink)]"
-            >
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--primary)] text-white">
-                <Bug className="h-4 w-4" />
-              </span>
-              <span className="hidden max-w-[12rem] truncate sm:inline">
-                {orgName}
-              </span>
-            </Link>
-          </div>
-          <div className="flex items-center gap-2">
-            <NotificationBell />
-            <div className="hidden text-right sm:block">
-              <p className="text-sm font-medium text-[var(--ink)]">{user.name}</p>
-              <p className="text-[11px] uppercase tracking-wide text-[var(--muted)]">
-                {user.role}
-              </p>
+    <NavigationPendingProvider>
+      <div className="min-h-screen bg-[var(--bg)]">
+        <PrefetchRoutes hrefs={warmHrefs} />
+        <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-white/90 backdrop-blur">
+          <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
+            <div className="flex items-center gap-3">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="md:hidden"
+                onClick={() => setOpen((v) => !v)}
+                aria-label={open ? "Close menu" : "Open menu"}
+              >
+                {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </Button>
+              <PendingNavLink
+                href="/dashboard"
+                className="flex items-center gap-2 font-semibold text-[var(--ink)]"
+              >
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--primary)] text-white">
+                  <Bug className="h-4 w-4" />
+                </span>
+                <span className="hidden max-w-[12rem] truncate sm:inline">
+                  {orgNameSlot ?? orgName}
+                </span>
+              </PendingNavLink>
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => signOut({ callbackUrl: "/login" })}
-            >
-              <LogOut className="h-4 w-4" />
-              <span className="hidden sm:inline">Sign out</span>
-            </Button>
+            <div className="flex items-center gap-2">
+              <NotificationBell />
+              <div className="hidden text-right sm:block">
+                <p className="text-sm font-medium text-[var(--ink)]">{user.name}</p>
+                <p className="text-[11px] uppercase tracking-wide text-[var(--muted)]">
+                  {user.role}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => signOut({ callbackUrl: "/login" })}
+              >
+                <LogOut className="h-4 w-4" />
+                <span className="hidden sm:inline">Sign out</span>
+              </Button>
+            </div>
           </div>
+        </header>
+
+        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 md:grid-cols-[220px_1fr]">
+          <aside
+            className={cn(
+              "h-fit rounded-xl border border-[var(--border)] bg-white p-2 md:sticky md:top-[4.5rem] md:block",
+              open ? "block" : "hidden",
+            )}
+          >
+            <nav className="flex flex-col gap-0.5" aria-label="Primary">
+              {nav.map((link) => {
+                const Icon = link.icon;
+                const active = isActive(link, pathname);
+                const showChildren =
+                  Boolean(link.children?.length) &&
+                  pathname.startsWith(link.href);
+
+                return (
+                  <div key={link.href}>
+                    <PendingNavLink
+                      href={link.href}
+                      onClick={() => setOpen(false)}
+                      className={cn(
+                        "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150",
+                        active && !showChildren
+                          ? "bg-[var(--primary)] text-white"
+                          : active && showChildren
+                            ? "bg-[var(--surface)] text-[var(--ink)]"
+                            : "text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)]",
+                      )}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      {link.label}
+                    </PendingNavLink>
+
+                    {showChildren ? (
+                      <div className="mt-0.5 ml-3 space-y-0.5 border-l border-[var(--border)] pl-2">
+                        {link.children!.map((child) => {
+                          const ChildIcon = child.icon;
+                          const childActive = child.match(pathname);
+                          return (
+                            <PendingNavLink
+                              key={child.href}
+                              href={child.href}
+                              onClick={() => setOpen(false)}
+                              className={cn(
+                                "flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm transition-colors duration-150",
+                                childActive
+                                  ? "bg-[var(--primary)] font-medium text-white"
+                                  : "text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)]",
+                              )}
+                            >
+                              <ChildIcon className="h-3.5 w-3.5 shrink-0" />
+                              {child.label}
+                            </PendingNavLink>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </nav>
+          </aside>
+
+          <main className="min-w-0">{children}</main>
         </div>
-      </header>
-
-      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 md:grid-cols-[220px_1fr]">
-        <aside
-          className={cn(
-            "h-fit rounded-xl border border-[var(--border)] bg-white p-2 md:sticky md:top-[4.5rem] md:block",
-            open ? "block" : "hidden",
-          )}
-        >
-          <nav className="flex flex-col gap-0.5" aria-label="Primary">
-            {nav.map((link) => {
-              const Icon = link.icon;
-              const active = isActive(link, pathname);
-              const showChildren =
-                Boolean(link.children?.length) &&
-                pathname.startsWith(link.href);
-
-              return (
-                <div key={link.href}>
-                  <Link
-                    href={link.href}
-                    prefetch
-                    onClick={() => setOpen(false)}
-                    className={cn(
-                      "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150",
-                      active && !showChildren
-                        ? "bg-[var(--primary)] text-white"
-                        : active && showChildren
-                          ? "bg-[var(--surface)] text-[var(--ink)]"
-                          : "text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)]",
-                    )}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    {link.label}
-                  </Link>
-
-                  {showChildren ? (
-                    <div className="mt-0.5 ml-3 space-y-0.5 border-l border-[var(--border)] pl-2">
-                      {link.children!.map((child) => {
-                        const ChildIcon = child.icon;
-                        const childActive = child.match(pathname);
-                        return (
-                          <Link
-                            key={child.href}
-                            href={child.href}
-                            prefetch
-                            onClick={() => setOpen(false)}
-                            className={cn(
-                              "flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm transition-colors duration-150",
-                              childActive
-                                ? "bg-[var(--primary)] font-medium text-white"
-                                : "text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)]",
-                            )}
-                          >
-                            <ChildIcon className="h-3.5 w-3.5 shrink-0" />
-                            {child.label}
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  ) : null}
-                </div>
-              );
-            })}
-          </nav>
-        </aside>
-
-        <main className="min-w-0">{children}</main>
       </div>
-    </div>
+    </NavigationPendingProvider>
   );
 }

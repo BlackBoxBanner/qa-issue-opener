@@ -5,15 +5,17 @@ import { requireSession } from "@/lib/session";
 export async function GET() {
   try {
     const user = await requireSession();
-    const notifications = await prisma.notification.findMany({
-      where: { userId: user.id },
-      orderBy: { createdAt: "desc" },
-      take: 50,
-      include: { issue: { select: { id: true, title: true } } },
-    });
-    const unreadCount = await prisma.notification.count({
-      where: { userId: user.id, read: false },
-    });
+    const [notifications, unreadCount] = await Promise.all([
+      prisma.notification.findMany({
+        where: { userId: user.id },
+        orderBy: { createdAt: "desc" },
+        take: 50,
+        include: { issue: { select: { id: true, title: true } } },
+      }),
+      prisma.notification.count({
+        where: { userId: user.id, read: false },
+      }),
+    ]);
     return NextResponse.json({ notifications, unreadCount });
   } catch (error) {
     if (error instanceof Response) return error;
