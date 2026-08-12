@@ -293,6 +293,9 @@ const th: Messages = {
     statusRemoved: "ถอดออก",
     remove: "ถอดออก",
     restore: "กู้คืน",
+    deleteUser: "ลบ",
+    deleteConfirm:
+      "ลบ {name} (@{username}) ถาวรหรือไม่? ปัญหาและข้อมูลที่เกี่ยวข้องจะถูกลบด้วย และกู้คืนไม่ได้",
     workspaceTitle: "พื้นที่ทำงาน",
     workspaceSubtitle:
       "เปลี่ยนตัวเลือกด้านล่าง บันทึกครั้งเดียวเมื่อเสร็จ — ไม่ต้องพิมพ์คีย์ดิบสำหรับการตั้งค่าทั่วไป",
@@ -446,6 +449,7 @@ const th: Messages = {
     customSettingAdded: "เพิ่มการตั้งค่ากำหนดเองแล้ว",
     settingRemoved: "ลบการตั้งค่าแล้ว",
     userAdded: "เพิ่ม {name} แล้ว",
+    userDeleted: "ลบ {name} แล้ว",
     accessRemoved: "ถอดสิทธิ์แล้ว",
     accessRestored: "กู้คืนสิทธิ์แล้ว",
   },

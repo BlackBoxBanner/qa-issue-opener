@@ -294,6 +294,9 @@ const en = {
     statusRemoved: "Removed",
     remove: "Remove",
     restore: "Restore",
+    deleteUser: "Delete",
+    deleteConfirm:
+      "Permanently delete {name} (@{username})? Their issues and related data will also be deleted. This cannot be undone.",
     workspaceTitle: "Workspace",
     workspaceSubtitle:
       "Change labeled options below. Save once when you are done — no raw key typing required for everyday setup.",
@@ -451,6 +454,7 @@ const en = {
     customSettingAdded: "Custom setting added",
     settingRemoved: "Setting removed",
     userAdded: "{name} added",
+    userDeleted: "{name} deleted",
     accessRemoved: "Access removed",
     accessRestored: "Access restored",
   },

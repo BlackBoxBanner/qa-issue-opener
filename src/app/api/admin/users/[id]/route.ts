@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
+import { revalidateIssueCaches } from "@/lib/revalidate-issues";
 import { requireRole } from "@/lib/session";
 import { userUpdateSchema } from "@/lib/validators";
 
@@ -59,14 +60,34 @@ export async function DELETE(_req: Request, ctx: Ctx) {
       return NextResponse.json({ error: "Cannot delete yourself" }, { status: 400 });
     }
 
-    // Soft-delete: deactivate rather than hard delete for referential integrity
-    const user = await prisma.user.update({
+    const existing = await prisma.user.findUnique({
       where: { id },
-      data: { active: false },
-      select: { id: true, active: true },
+      select: { id: true },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    // Hard delete so the username can be reused.
+    await prisma.$transaction(async (tx) => {
+      await tx.issue.deleteMany({ where: { createdById: id } });
+      await tx.issue.updateMany({
+        where: { assigneeId: id },
+        data: { assigneeId: null },
+      });
+      await tx.message.deleteMany({ where: { authorId: id } });
+      await tx.issueStatusHistory.deleteMany({ where: { changedById: id } });
+      await tx.notification.deleteMany({ where: { userId: id } });
+      await tx.appSetting.updateMany({
+        where: { updatedById: id },
+        data: { updatedById: null },
+      });
+      await tx.userPreference.deleteMany({ where: { userId: id } });
+      await tx.user.delete({ where: { id } });
     });
 
-    return NextResponse.json({ user });
+    revalidateIssueCaches();
+    return NextResponse.json({ ok: true, deleted: true });
   } catch (error) {
     if (error instanceof Response) return error;
     return NextResponse.json({ error: "Failed to remove user" }, { status: 500 });

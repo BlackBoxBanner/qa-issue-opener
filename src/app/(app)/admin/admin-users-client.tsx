@@ -29,7 +29,7 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
   const [users, setUsers] = useState(initial);
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("ALL");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ACTIVE");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [composerOpen, setComposerOpen] = useState(false);
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
@@ -99,13 +99,18 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
     });
   }
 
-  function toggleActive(user: UserRow) {
+  function onDeleteUser(user: UserRow) {
+    if (
+      !window.confirm(
+        t("admin.deleteConfirm", { name: user.name, username: user.username }),
+      )
+    ) {
+      return;
+    }
     startTransition(async () => {
       try {
         const res = await fetch(`/api/admin/users/${user.id}`, {
-          method: user.active ? "DELETE" : "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: user.active ? undefined : JSON.stringify({ active: true }),
+          method: "DELETE",
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
@@ -117,14 +122,8 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
           );
           return;
         }
-        setUsers((prev) =>
-          prev.map((u) =>
-            u.id === user.id ? { ...u, active: !user.active } : u,
-          ),
-        );
-        toast.success(
-          user.active ? t("toasts.accessRemoved") : t("toasts.accessRestored"),
-        );
+        setUsers((prev) => prev.filter((u) => u.id !== user.id));
+        toast.success(t("toasts.userDeleted", { name: user.name }));
       } catch {
         toast.error(t("errors.updateFailed"));
       }
@@ -360,11 +359,11 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
                 <Button
                   type="button"
                   size="sm"
-                  variant={user.active ? "outline" : "secondary"}
+                  variant="danger"
                   disabled={pending}
-                  onClick={() => toggleActive(user)}
+                  onClick={() => onDeleteUser(user)}
                 >
-                  {user.active ? t("admin.remove") : t("admin.restore")}
+                  {t("admin.deleteUser")}
                 </Button>
               </div>
             </div>
