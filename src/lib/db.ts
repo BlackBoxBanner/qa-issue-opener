@@ -10,6 +10,11 @@ const globalForDb = globalThis as unknown as {
 function createPool() {
   return new Pool({
     connectionString: process.env.DATABASE_URL!,
+    // Crunchy Bridge uses a team CA; verify via CA file if you add it later.
+    // Do not put sslmode in DATABASE_URL or this ssl object is ignored by node-pg.
+    ssl: {
+      rejectUnauthorized: false,
+    },
     // One connection per serverless isolate — avoids connection storms on Vercel.
     max: 1,
     idleTimeoutMillis: 20_000,
