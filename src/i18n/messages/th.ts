@@ -413,6 +413,7 @@ const th: Messages = {
     couldNotChangePassword: "ไม่สามารถเปลี่ยนรหัสผ่านได้",
     passwordsDoNotMatch: "รหัสผ่านใหม่ไม่ตรงกัน",
     couldNotSavePreferences: "ไม่สามารถบันทึกการตั้งค่าได้",
+    sessionOutOfDate: "เซสชันหมดอายุ กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่",
     couldNotCreateIssue: "ไม่สามารถสร้างปัญหาได้",
     chooseScope: "เลือกขอบเขตสำหรับปัญหานี้",
     addMediaUrl: "เพิ่ม URL สื่ออย่างน้อยหนึ่งรายการ",

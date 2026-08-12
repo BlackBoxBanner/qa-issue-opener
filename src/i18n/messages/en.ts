@@ -418,6 +418,7 @@ const en = {
     couldNotChangePassword: "Could not change password",
     passwordsDoNotMatch: "New passwords do not match",
     couldNotSavePreferences: "Could not save preferences",
+    sessionOutOfDate: "Session is out of date. Please sign out and sign in again.",
     couldNotCreateIssue: "Could not create issue",
     chooseScope: "Choose a scope for this issue",
     addMediaUrl: "Add at least one media URL",

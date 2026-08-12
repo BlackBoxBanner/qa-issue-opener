@@ -35,6 +35,19 @@ export async function upsertUserPreferences(
   userId: string,
   data: Partial<UserPreferences>,
 ): Promise<UserPreferences> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true },
+  });
+  if (!user) {
+    throw new Response(
+      JSON.stringify({
+        error: "Session is out of date. Please sign out and sign in again.",
+      }),
+      { status: 401, headers: { "Content-Type": "application/json" } },
+    );
+  }
+
   const current = await getUserPreferences(userId);
   const next = normalizePreferences({
     theme: data.theme ?? current.theme,

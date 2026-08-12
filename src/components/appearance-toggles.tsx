@@ -44,7 +44,7 @@ async function persistPreferences(
     theme?: ThemePreference;
     locale?: AppLocale;
   },
-  onError?: () => void,
+  onError?: (status?: number) => void,
 ) {
   try {
     const res = await fetch("/api/me", {
@@ -53,7 +53,7 @@ async function persistPreferences(
       body: JSON.stringify({ preferences: patch }),
     });
     if (!res.ok) {
-      onError?.();
+      onError?.(res.status);
       return false;
     }
     return true;
@@ -90,30 +90,32 @@ export function AppearanceToggles({
   }, []);
 
   function cycleTheme() {
-    const prev = theme;
     const idx = THEME_VALUES.indexOf(theme);
     const next = THEME_VALUES[(idx + 1) % THEME_VALUES.length];
     setTheme(next);
     applyAppearance(next, readDensity());
     if (status === "authenticated") {
-      void persistPreferences({ theme: next }, () => {
-        setTheme(prev);
-        applyAppearance(prev, readDensity());
-        toast.error(t("errors.couldNotSavePreferences"));
+      void persistPreferences({ theme: next }, (code) => {
+        toast.error(
+          code === 401
+            ? t("errors.sessionOutOfDate")
+            : t("errors.couldNotSavePreferences"),
+        );
       });
     }
   }
 
   function toggleLocale() {
-    const prev = locale;
     const next: AppLocale = locale === "en" ? "th" : "en";
     applyLocale(next);
     setLocale(next);
     if (status === "authenticated") {
-      void persistPreferences({ locale: next }, () => {
-        applyLocale(prev);
-        setLocale(prev);
-        toast.error(t("errors.couldNotSavePreferences"));
+      void persistPreferences({ locale: next }, (code) => {
+        toast.error(
+          code === 401
+            ? t("errors.sessionOutOfDate")
+            : t("errors.couldNotSavePreferences"),
+        );
       });
     }
   }

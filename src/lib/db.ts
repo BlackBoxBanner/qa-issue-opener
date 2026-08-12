@@ -2,8 +2,12 @@ import { Pool } from "pg";
 import { PrismaClient } from "@/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 
+/** Bump when Prisma schema fields/models change so warm `next dev` clients reload. */
+const PRISMA_CLIENT_REV = 2;
+
 const globalForDb = globalThis as unknown as {
   prisma: PrismaClient | undefined;
+  prismaRev: number | undefined;
   pgPool: Pool | undefined;
 };
 
@@ -31,10 +35,13 @@ function createPrismaClient() {
 
 function getPrismaClient() {
   const existing = globalForDb.prisma;
-  // After `prisma generate` adds models, a warm global client can miss new delegates.
-  if (existing?.userPreference) return existing;
+  // After `prisma generate`, a warm global client can miss new fields/models.
+  if (existing && globalForDb.prismaRev === PRISMA_CLIENT_REV) {
+    return existing;
+  }
   const client = createPrismaClient();
   globalForDb.prisma = client;
+  globalForDb.prismaRev = PRISMA_CLIENT_REV;
   return client;
 }
 

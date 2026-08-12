@@ -73,6 +73,13 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ user });
   } catch (error) {
     if (error instanceof Response) return error;
-    return NextResponse.json({ error: "Failed to update profile" }, { status: 500 });
+    console.error("PATCH /api/me failed", error);
+    return NextResponse.json(
+      {
+        error: "Failed to update profile",
+        detail: error instanceof Error ? error.message : String(error),
+      },
+      { status: 500 },
+    );
   }
 }

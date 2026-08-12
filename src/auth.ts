@@ -62,4 +62,37 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
     }),
   ],
+  callbacks: {
+    ...authConfig.callbacks,
+    async jwt({ token, user, trigger, session }) {
+      if (user) {
+        token.id = user.id!;
+        token.role = user.role as AppRole;
+        token.username = user.username as string;
+        if (user.name) token.name = user.name;
+      }
+      if (trigger === "update" && session && typeof session.name === "string") {
+        token.name = session.name;
+      }
+
+      // After a DB reset, JWT may still hold a deleted user id. Re-bind by username.
+      if (token.username) {
+        try {
+          const dbUser = await prisma.user.findUnique({
+            where: { username: String(token.username).toLowerCase() },
+            select: { id: true, role: true, name: true, active: true },
+          });
+          if (dbUser?.active) {
+            token.id = dbUser.id;
+            token.role = dbUser.role as AppRole;
+            if (dbUser.name) token.name = dbUser.name;
+          }
+        } catch {
+          /* ignore — middleware/edge must stay resilient */
+        }
+      }
+
+      return token;
+    },
+  },
 });
