@@ -3,11 +3,9 @@ import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/session";
 import { issueStatusSchema } from "@/lib/validators";
 import {
-  adminStatusOptions,
   canAcceptIssue,
-  canReopenIssue,
-  canUpdateStatus,
-  developerStatusOptions,
+  canTransitionTo,
+  statusOptionsFor,
 } from "@/lib/permissions";
 import { createNotification, notifyUsers } from "@/lib/notifications";
 import { getSettingBool } from "@/lib/settings";
@@ -31,33 +29,42 @@ export async function POST(req: Request, ctx: Ctx) {
     }
 
     const nextStatus = parsed.data.status as AppIssueStatus;
+    const allowed = statusOptionsFor(
+      user.role,
+      issue.status,
+      issue.createdById,
+      user.id,
+    );
+
+    if (
+      !canTransitionTo(
+        user.role,
+        issue.status,
+        nextStatus,
+        issue.createdById,
+        user.id,
+      )
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            allowed.length === 0
+              ? "You cannot change status on this issue"
+              : `Cannot move from ${formatIssueStatusLabel(issue.status)} to ${formatIssueStatusLabel(nextStatus)}`,
+        },
+        { status: 400 },
+      );
+    }
+
     const isReopen = nextStatus === "REOPENED";
+    const isCancel = nextStatus === "CLOSED";
+    const isBacklog = nextStatus === "OPEN";
     const isStartWork =
       nextStatus === "IN_PROGRESS" &&
       (issue.status === "OPEN" || issue.status === "REOPENED");
 
-    if (isReopen) {
-      if (!canReopenIssue(user.role, issue.status, issue.createdById, user.id)) {
-        return NextResponse.json({ error: "Cannot reopen" }, { status: 403 });
-      }
-    } else if (!canUpdateStatus(user.role)) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    } else {
-      const allowed =
-        user.role === "ADMIN"
-          ? adminStatusOptions(issue.status)
-          : developerStatusOptions(issue.status);
-      if (!allowed.includes(nextStatus)) {
-        return NextResponse.json(
-          {
-            error: `Cannot move from ${formatIssueStatusLabel(issue.status)} to ${formatIssueStatusLabel(nextStatus)}`,
-          },
-          { status: 400 },
-        );
-      }
-      if (isStartWork && !canAcceptIssue(user.role)) {
-        return NextResponse.json({ error: "Cannot start work" }, { status: 403 });
-      }
+    if (isStartWork && !canAcceptIssue(user.role)) {
+      return NextResponse.json({ error: "Cannot start work" }, { status: 403 });
     }
 
     const autoAssign = await getSettingBool("auto_assign_on_ack", true);
@@ -68,16 +75,17 @@ export async function POST(req: Request, ctx: Ctx) {
           ? user.id
           : issue.assigneeId;
 
+    const clearAck = isBacklog || isReopen || isCancel;
+    const setAck = isStartWork && !issue.acknowledgedAt;
+
     const updated = await prisma.$transaction(async (tx) => {
       const result = await tx.issue.update({
         where: { id },
         data: {
           status: nextStatus,
           assigneeId,
-          ...(isStartWork && !issue.acknowledgedAt
-            ? { acknowledgedAt: new Date() }
-            : {}),
-          ...(isReopen ? { acknowledgedAt: null } : {}),
+          ...(setAck ? { acknowledgedAt: new Date() } : {}),
+          ...(clearAck && !setAck ? { acknowledgedAt: null } : {}),
         },
         include: {
           createdBy: { select: { id: true, name: true } },
@@ -110,10 +118,12 @@ export async function POST(req: Request, ctx: Ctx) {
           ? "ISSUE_ACKNOWLEDGED"
           : "ISSUE_STATUS_CHANGED",
       title: isReopen
-        ? "Issue reopened"
-        : isStartWork
-          ? "Issue in progress"
-          : "Issue status updated",
+        ? "Issue re-opened"
+        : isCancel
+          ? "Issue cancelled"
+          : isStartWork
+            ? "Issue in progress"
+            : "Issue status updated",
       body: `“${issue.title}” is now ${formatIssueStatusLabel(nextStatus)}`,
     });
 

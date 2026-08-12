@@ -45,8 +45,8 @@ export const NOTIFICATION_TYPE_OPTIONS: Array<{
   },
   {
     value: "ISSUE_REOPENED",
-    label: "Reopened",
-    description: "When a resolved or closed issue is reopened",
+    label: "Re-opened",
+    description: "When a cancelled or ready-to-ship issue is re-opened",
   },
   {
     value: "ISSUE_ASSIGNED",

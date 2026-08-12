@@ -1,5 +1,6 @@
 import {
-  STATUS_WORKFLOW,
+  DEV_STATUS_TRANSITIONS,
+  QA_STATUS_TRANSITIONS,
   type AppIssueStatus,
   type AppRole,
 } from "@/lib/types";
@@ -11,7 +12,7 @@ export type SessionUser = {
   role: AppRole;
 };
 
-/** QA can only edit while the issue has not entered the developer workflow. */
+/** QA can edit while the issue is still in backlog / re-open (pre–in-progress). */
 export function canEditIssue(
   role: AppRole,
   status: AppIssueStatus,
@@ -32,20 +33,14 @@ export function canAcceptIssue(role: AppRole): boolean {
   return role === "DEVELOPER" || role === "ADMIN";
 }
 
-export function canUpdateStatus(role: AppRole): boolean {
+/** Assign / reassign without a status change. */
+export function canAssignIssue(role: AppRole): boolean {
   return role === "DEVELOPER" || role === "ADMIN";
 }
 
-export function canReopenIssue(
-  role: AppRole,
-  status: AppIssueStatus,
-  createdById: string,
-  userId: string,
-): boolean {
-  if (role === "ADMIN") return status === "RESOLVED" || status === "CLOSED";
-  if (role !== "QA") return false;
-  if (createdById !== userId) return false;
-  return status === "RESOLVED" || status === "CLOSED";
+/** @deprecated Use canAssignIssue / statusOptionsFor. */
+export function canUpdateStatus(role: AppRole): boolean {
+  return canAssignIssue(role);
 }
 
 export function canChat(role: AppRole): boolean {
@@ -56,20 +51,83 @@ export function canManageUsers(role: AppRole): boolean {
   return role === "ADMIN";
 }
 
+function uniqueStatuses(values: AppIssueStatus[]): AppIssueStatus[] {
+  return [...new Set(values)];
+}
+
+/**
+ * Allowed next statuses for this actor.
+ * QA Cancel from Backlog is limited to the reporter (ADMIN bypasses).
+ */
+export function statusOptionsFor(
+  role: AppRole,
+  current: AppIssueStatus,
+  createdById: string,
+  userId: string,
+): AppIssueStatus[] {
+  if (role === "ADMIN") {
+    return uniqueStatuses([
+      ...(DEV_STATUS_TRANSITIONS[current] ?? []),
+      ...(QA_STATUS_TRANSITIONS[current] ?? []),
+    ]);
+  }
+
+  if (role === "DEVELOPER") {
+    return [...(DEV_STATUS_TRANSITIONS[current] ?? [])];
+  }
+
+  if (role === "QA") {
+    const options = [...(QA_STATUS_TRANSITIONS[current] ?? [])];
+    if (current === "OPEN" && createdById !== userId) {
+      return options.filter((s) => s !== "CLOSED");
+    }
+    return options;
+  }
+
+  return [];
+}
+
+export function canTransitionTo(
+  role: AppRole,
+  current: AppIssueStatus,
+  next: AppIssueStatus,
+  createdById: string,
+  userId: string,
+): boolean {
+  return statusOptionsFor(role, current, createdById, userId).includes(next);
+}
+
+/** True when the user has any status move available on this issue. */
+export function canChangeIssueStatus(
+  role: AppRole,
+  current: AppIssueStatus,
+  createdById: string,
+  userId: string,
+): boolean {
+  return statusOptionsFor(role, current, createdById, userId).length > 0;
+}
+
+/** @deprecated Use statusOptionsFor. */
 export function developerStatusOptions(
   current: AppIssueStatus,
 ): AppIssueStatus[] {
-  return [...STATUS_WORKFLOW[current]];
+  return [...(DEV_STATUS_TRANSITIONS[current] ?? [])];
 }
 
-/** Admin can move to any workflow option plus reopen targets when useful. */
+/** @deprecated Use statusOptionsFor. */
 export function adminStatusOptions(current: AppIssueStatus): AppIssueStatus[] {
-  const base = new Set(STATUS_WORKFLOW[current]);
-  if (current === "RESOLVED" || current === "CLOSED") {
-    base.add("REOPENED");
-  }
-  if (current === "READY_TO_SHIP") {
-    base.add("CLOSED");
-  }
-  return [...base];
+  return uniqueStatuses([
+    ...(DEV_STATUS_TRANSITIONS[current] ?? []),
+    ...(QA_STATUS_TRANSITIONS[current] ?? []),
+  ]);
+}
+
+/** @deprecated Re-open is a normal transition via statusOptionsFor. */
+export function canReopenIssue(
+  role: AppRole,
+  status: AppIssueStatus,
+  createdById: string,
+  userId: string,
+): boolean {
+  return canTransitionTo(role, status, "REOPENED", createdById, userId);
 }

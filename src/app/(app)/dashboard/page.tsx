@@ -39,13 +39,14 @@ async function DashboardContent() {
   const tiles = [
     { label: "Total issues", value: total },
     {
-      label: "Open / reopened",
+      label: "Backlog / re-open",
       value: (statusCounts.OPEN ?? 0) + (statusCounts.REOPENED ?? 0),
     },
     { label: "In progress", value: statusCounts.IN_PROGRESS ?? 0 },
     { label: "Deploy pending", value: statusCounts.DEPLOY_PENDING ?? 0 },
     { label: "Ready to ship", value: statusCounts.READY_TO_SHIP ?? 0 },
     { label: "Resolved", value: statusCounts.RESOLVED ?? 0 },
+    { label: "Cancelled", value: statusCounts.CLOSED ?? 0 },
     { label: "Unassigned queue", value: openUnassigned },
     user.role === "QA"
       ? { label: "My reports", value: createdByMe }

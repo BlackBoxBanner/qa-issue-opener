@@ -129,7 +129,7 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
       show: user.role === "DEVELOPER" || user.role === "ADMIN",
       active: sp.scope === "assigned",
     },
-    { href: "/issues?status=OPEN", label: "Open", active: sp.status === "OPEN" },
+    { href: "/issues?status=OPEN", label: "Backlog", active: sp.status === "OPEN" },
     {
       href: "/issues?status=IN_PROGRESS",
       label: "In progress",
@@ -152,12 +152,12 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
     },
     {
       href: "/issues?status=CLOSED",
-      label: "Closed",
+      label: "Cancel",
       active: sp.status === "CLOSED",
     },
     {
       href: "/issues?status=REOPENED",
-      label: "Reopened",
+      label: "Re-open",
       active: sp.status === "REOPENED",
     },
   ];

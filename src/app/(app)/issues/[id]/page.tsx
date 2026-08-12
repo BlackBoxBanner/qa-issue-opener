@@ -5,11 +5,10 @@ import { prisma } from "@/lib/db";
 import { getActiveDevelopers } from "@/lib/developers";
 import { serializeIssueDetail } from "@/lib/serialize-issue";
 import {
-  adminStatusOptions,
+  canAssignIssue,
+  canChangeIssueStatus,
   canEditIssue,
-  canReopenIssue,
-  canUpdateStatus,
-  developerStatusOptions,
+  statusOptionsFor,
 } from "@/lib/permissions";
 import {
   ChatLoading,
@@ -44,7 +43,7 @@ async function IssueContent({
   const session = await auth();
   const user = session!.user;
   const { id } = await params;
-  const canAssign = canUpdateStatus(user.role);
+  const canAssign = canAssignIssue(user.role);
 
   const [issue, developers] = await Promise.all([
     prisma.issue.findUnique({
@@ -62,6 +61,13 @@ async function IssueContent({
   ]);
 
   if (!issue) notFound();
+
+  const statusOptions = statusOptionsFor(
+    user.role,
+    issue.status,
+    issue.createdById,
+    user.id,
+  );
 
   const core = serializeIssueDetail(
     {
@@ -100,13 +106,14 @@ async function IssueContent({
       }}
       developers={developers}
       canEdit={canEditIssue(user.role, issue.status, issue.createdById, user.id)}
-      canReopen={canReopenIssue(user.role, issue.status, issue.createdById, user.id)}
-      canUpdateStatus={canAssign}
-      statusOptions={
-        user.role === "ADMIN"
-          ? adminStatusOptions(issue.status)
-          : developerStatusOptions(issue.status)
-      }
+      canAssign={canAssign}
+      canChangeStatus={canChangeIssueStatus(
+        user.role,
+        issue.status,
+        issue.createdById,
+        user.id,
+      )}
+      statusOptions={statusOptions}
       historySlot={
         <Suspense fallback={<HistoryLoading />}>
           <IssueHistorySection issueId={id} />

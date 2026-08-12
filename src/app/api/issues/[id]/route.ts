@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/session";
 import { issueUpdateSchema } from "@/lib/validators";
-import { canEditIssue, canUpdateStatus } from "@/lib/permissions";
+import { canEditIssue, canAssignIssue } from "@/lib/permissions";
 import { createNotification } from "@/lib/notifications";
 import { serializeIssueDetail } from "@/lib/serialize-issue";
 
@@ -106,7 +106,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
       );
     }
 
-    if (wantsAssignee && !canUpdateStatus(user.role)) {
+    if (wantsAssignee && !canAssignIssue(user.role)) {
       return NextResponse.json(
         { error: "Only developers and admins can assign issues" },
         { status: 403 },

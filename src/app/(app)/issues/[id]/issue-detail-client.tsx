@@ -28,6 +28,7 @@ import {
   type AppIssueScope,
   type AppIssueStatus,
 } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 type IssueDetail = {
   id: string;
@@ -54,8 +55,8 @@ export function IssueDetailClient({
   issue: initial,
   developers,
   canEdit,
-  canReopen,
-  canUpdateStatus,
+  canAssign,
+  canChangeStatus,
   statusOptions,
   historySlot,
   chatSlot,
@@ -63,8 +64,8 @@ export function IssueDetailClient({
   issue: IssueDetail;
   developers: Developer[];
   canEdit: boolean;
-  canReopen: boolean;
-  canUpdateStatus: boolean;
+  canAssign: boolean;
+  canChangeStatus: boolean;
   statusOptions: AppIssueStatus[];
   historySlot: ReactNode;
   chatSlot: ReactNode;
@@ -344,7 +345,7 @@ export function IssueDetailClient({
         </div>
 
         <aside className="space-y-4 xl:sticky xl:top-[4.5rem] xl:self-start">
-          {(canUpdateStatus || canReopen) && (
+          {(canAssign || canChangeStatus) && (
             <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4">
               <div className="mb-3 flex items-start gap-2">
                 <span className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-md bg-[var(--primary)] text-[var(--primary-fg)]">
@@ -355,18 +356,18 @@ export function IssueDetailClient({
                     Update workflow
                   </h2>
                   <p className="text-xs text-[var(--muted)]">
-                    Move this issue to the next delivery step
+                    Role-based moves for this issue
                   </p>
                 </div>
               </div>
 
               <div className="mb-4 rounded-lg bg-[var(--surface)] px-3 py-2 text-xs leading-5 text-[var(--muted)]">
-                Open → In Progress → Deploy Pending → Ready to Ship → Resolved →
-                Closed
+                Backlog → In Progress → Deploy Pending → Ready to Ship →
+                Resolved. Cancel available on most steps; Cancel → Re-open.
               </div>
 
-              {canUpdateStatus ? (
-                <div className="space-y-3">
+              <div className="space-y-3">
+                {canAssign ? (
                   <div className="space-y-1.5">
                     <Label>Assignee</Label>
                     <select
@@ -388,16 +389,21 @@ export function IssueDetailClient({
                       disabled={saving || !assigneeDirty}
                       onClick={() => void saveAssignee()}
                     >
-                      {saving && assigneeDirty
-                        ? "Saving…"
-                        : "Save assignee"}
+                      {saving && assigneeDirty ? "Saving…" : "Save assignee"}
                     </Button>
                     <p className="text-[11px] leading-4 text-[var(--muted)]">
                       Change who owns this issue without moving status.
                     </p>
                   </div>
+                ) : null}
 
-                  <div className="border-t border-[var(--border)] pt-3 space-y-3">
+                {canChangeStatus ? (
+                  <div
+                    className={cn(
+                      "space-y-3",
+                      canAssign && "border-t border-[var(--border)] pt-3",
+                    )}
+                  >
                     <div className="space-y-1.5">
                       <Label>Next status</Label>
                       <select
@@ -410,7 +416,8 @@ export function IssueDetailClient({
                       >
                         {statusOptions.length === 0 ? (
                           <option value={issue.status}>
-                            {formatIssueStatusLabel(issue.status)} — no moves left
+                            {formatIssueStatusLabel(issue.status)} — no moves
+                            left
                           </option>
                         ) : (
                           statusOptions.map((s) => (
@@ -436,25 +443,11 @@ export function IssueDetailClient({
                       disabled={saving || statusOptions.length === 0}
                       onClick={() => updateStatus(status)}
                     >
-                      {saving && !assigneeDirty
-                        ? "Updating…"
-                        : "Apply status"}
+                      {saving && !assigneeDirty ? "Updating…" : "Apply status"}
                     </Button>
                   </div>
-                </div>
-              ) : null}
-
-              {canReopen ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="mt-3 w-full"
-                  disabled={saving}
-                  onClick={() => updateStatus("REOPENED")}
-                >
-                  Reopen issue
-                </Button>
-              ) : null}
+                ) : null}
+              </div>
             </section>
           )}
 

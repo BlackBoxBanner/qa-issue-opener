@@ -26,8 +26,8 @@ export const ISSUE_STATUSES: Array<{
 }> = [
   {
     value: "OPEN",
-    label: "Open",
-    description: "Newly reported; waiting for a developer to pick it up.",
+    label: "Backlog",
+    description: "Reported by QA; waiting to be picked up or cancelled.",
   },
   {
     value: "IN_PROGRESS",
@@ -42,34 +42,57 @@ export const ISSUE_STATUSES: Array<{
   {
     value: "READY_TO_SHIP",
     label: "Ready to Ship",
-    description: "Fix is complete and already deployed.",
+    description: "Fix is deployed; waiting for QA verification.",
   },
   {
     value: "RESOLVED",
     label: "Resolved",
-    description: "Verified as fixed; ready to close.",
+    description: "QA verified the fix. Done.",
   },
   {
     value: "CLOSED",
-    label: "Closed",
-    description: "Finished and archived.",
+    label: "Cancel",
+    description: "Cancelled; can be re-opened later.",
   },
   {
     value: "REOPENED",
-    label: "Reopened",
-    description: "Previously resolved/closed; needs more work.",
+    label: "Re-open",
+    description: "Returned for more work after cancel or QA rejection.",
   },
 ];
 
-/** Allowed next statuses for developers (and the normal admin path). */
+/**
+ * Role-based next statuses.
+ * OPEN = Backlog, CLOSED = Cancel, REOPENED = Re-open.
+ * ADMIN uses the union of QA + DEVELOPER maps.
+ */
+export const DEV_STATUS_TRANSITIONS: Partial<
+  Record<AppIssueStatus, AppIssueStatus[]>
+> = {
+  OPEN: ["IN_PROGRESS", "CLOSED"],
+  IN_PROGRESS: ["DEPLOY_PENDING", "CLOSED", "OPEN"],
+  DEPLOY_PENDING: ["READY_TO_SHIP", "CLOSED", "OPEN"],
+  REOPENED: ["IN_PROGRESS", "CLOSED"],
+  CLOSED: ["REOPENED"],
+};
+
+export const QA_STATUS_TRANSITIONS: Partial<
+  Record<AppIssueStatus, AppIssueStatus[]>
+> = {
+  OPEN: ["CLOSED"],
+  READY_TO_SHIP: ["REOPENED", "RESOLVED", "CLOSED"],
+  CLOSED: ["REOPENED"],
+};
+
+/** @deprecated Prefer role-specific maps; kept for any generic fallbacks. */
 export const STATUS_WORKFLOW: Record<AppIssueStatus, AppIssueStatus[]> = {
-  OPEN: ["IN_PROGRESS"],
-  REOPENED: ["IN_PROGRESS"],
-  IN_PROGRESS: ["DEPLOY_PENDING", "READY_TO_SHIP"],
-  DEPLOY_PENDING: ["READY_TO_SHIP", "IN_PROGRESS"],
-  READY_TO_SHIP: ["RESOLVED", "IN_PROGRESS"],
-  RESOLVED: ["CLOSED"],
-  CLOSED: [],
+  OPEN: ["IN_PROGRESS", "CLOSED"],
+  REOPENED: ["IN_PROGRESS", "CLOSED"],
+  IN_PROGRESS: ["DEPLOY_PENDING", "CLOSED", "OPEN"],
+  DEPLOY_PENDING: ["READY_TO_SHIP", "CLOSED", "OPEN"],
+  READY_TO_SHIP: ["REOPENED", "RESOLVED", "CLOSED"],
+  RESOLVED: [],
+  CLOSED: ["REOPENED"],
 };
 
 export function getStatusMeta(status: AppIssueStatus) {
