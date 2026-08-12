@@ -36,15 +36,19 @@ export function MediaUrlsField({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <Label>
+        <Label required={required} optional={!required}>
           Media links (URLs)
-          {required ? <span className="ml-1 text-[var(--danger)]">*</span> : null}
         </Label>
         <Button type="button" variant="outline" size="sm" onClick={addRow}>
           <Plus className="h-3.5 w-3.5" />
           Add media
         </Button>
       </div>
+      <p className="text-xs text-[var(--muted)]">
+        {required
+          ? "At least one media URL is required (video preferred)."
+          : "Optional — video preferred when available."}
+      </p>
       <div className="space-y-2">
         {rows.map((url, index) => (
           <div key={index} className="flex gap-2">

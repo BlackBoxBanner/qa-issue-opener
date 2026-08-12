@@ -85,6 +85,7 @@ async function IssueContent({
         id: core.id,
         title: core.title,
         description: core.description,
+        reproductionSteps: core.reproductionSteps,
         mediaUrls: core.mediaUrls,
         scope: core.scope as typeof issue.scope,
         status: core.status as AppIssueStatus,

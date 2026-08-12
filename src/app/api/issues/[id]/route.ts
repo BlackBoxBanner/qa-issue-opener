@@ -89,6 +89,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
     const wantsContentEdit =
       data.title !== undefined ||
       data.description !== undefined ||
+      data.reproductionSteps !== undefined ||
       data.mediaUrls !== undefined ||
       data.scope !== undefined;
     const wantsAssignee = data.assigneeId !== undefined;
@@ -137,6 +138,9 @@ export async function PATCH(req: Request, ctx: Ctx) {
         ...(data.title !== undefined ? { title: data.title } : {}),
         ...(data.description !== undefined
           ? { description: data.description }
+          : {}),
+        ...(data.reproductionSteps !== undefined
+          ? { reproductionSteps: data.reproductionSteps }
           : {}),
         ...(data.mediaUrls !== undefined ? { mediaUrls: data.mediaUrls } : {}),
         ...(data.scope !== undefined ? { scope: data.scope } : {}),

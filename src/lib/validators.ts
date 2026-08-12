@@ -26,6 +26,7 @@ export const loginSchema = z.object({
 export const issueCreateSchema = z.object({
   title: z.string().trim().min(3).max(160),
   description: z.string().trim().min(10).max(10_000),
+  reproductionSteps: z.string().trim().min(10).max(10_000),
   scope: z.enum(["BACKEND", "STOREFRONT", "VENDOR", "ADMIN", "OTHER"]),
   mediaUrls: z
     .array(httpUrl)
@@ -37,6 +38,7 @@ export const issueCreateSchema = z.object({
 export const issueUpdateSchema = issueCreateSchema.partial().extend({
   title: z.string().trim().min(3).max(160).optional(),
   description: z.string().trim().min(10).max(10_000).optional(),
+  reproductionSteps: z.string().trim().min(10).max(10_000).optional(),
   scope: z.enum(["BACKEND", "STOREFRONT", "VENDOR", "ADMIN", "OTHER"]).optional(),
   mediaUrls: z
     .array(httpUrl)

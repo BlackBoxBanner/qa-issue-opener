@@ -77,17 +77,18 @@ model UserPreference {
 }
 
 model Issue {
-  id             String      @id @default(cuid())
-  title          String
-  description    String
-  mediaUrls     String[]    @default([])
-  scope          IssueScope  @default(OTHER)
-  status         IssueStatus @default(OPEN)
-  createdById    String
-  assigneeId     String?
-  acknowledgedAt DateTime?
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
+  id                 String      @id @default(cuid())
+  title              String
+  description        String
+  reproductionSteps String      @default("")
+  mediaUrls          String[]    @default([])
+  scope              IssueScope  @default(OTHER)
+  status             IssueStatus @default(OPEN)
+  createdById        String
+  assigneeId         String?
+  acknowledgedAt     DateTime?
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
 
   createdBy     User                 @relation("IssueCreator", fields: [createdById], references: [id])
   assignee      User?                @relation("IssueAssignee", fields: [assigneeId], references: [id])

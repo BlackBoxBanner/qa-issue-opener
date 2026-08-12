@@ -102,6 +102,7 @@ export async function POST(req: Request) {
       data: {
         title: parsed.data.title,
         description: parsed.data.description,
+        reproductionSteps: parsed.data.reproductionSteps,
         mediaUrls: parsed.data.mediaUrls,
         scope: parsed.data.scope,
         createdById: user.id,

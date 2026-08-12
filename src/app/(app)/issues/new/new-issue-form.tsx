@@ -25,6 +25,7 @@ export default function NewIssueForm({
   const { data: session, status } = useSession();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [reproductionSteps, setReproductionSteps] = useState("");
   const [scope, setScope] = useState<AppIssueScope | "">("");
   const [mediaUrls, setMediaUrls] = useState<string[]>([""]);
   const [error, setError] = useState<string | null>(null);
@@ -58,6 +59,7 @@ export default function NewIssueForm({
       body: JSON.stringify({
         title,
         description,
+        reproductionSteps,
         mediaUrls: cleaned,
         scope,
       }),
@@ -80,8 +82,8 @@ export default function NewIssueForm({
           Create issue
         </h1>
         <p className="text-sm text-[var(--muted)]">
-          Pick where the bug lives, then add title, description, and one or more
-          media URLs (video preferred).
+          Fields marked Required must be filled before creating. Media is{" "}
+          {requireMedia ? "required" : "optional"} for this workspace.
         </p>
       </div>
 
@@ -90,7 +92,12 @@ export default function NewIssueForm({
         className="space-y-5 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-5"
       >
         <fieldset className="space-y-2">
-          <legend className="text-sm font-medium text-[var(--ink)]">Scope</legend>
+          <legend className="inline-flex flex-wrap items-center gap-1.5 text-sm font-medium text-[var(--ink)]">
+            <span>Scope</span>
+            <span className="rounded bg-[var(--danger-soft)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--danger)]">
+              Required
+            </span>
+          </legend>
           <p className="text-xs text-[var(--muted)]">
             Backend, storefront, vendor, admin, or other
           </p>
@@ -122,7 +129,9 @@ export default function NewIssueForm({
         </fieldset>
 
         <div className="space-y-1.5">
-          <Label htmlFor="title">Title</Label>
+          <Label htmlFor="title" required>
+            Title
+          </Label>
           <Input
             id="title"
             value={title}
@@ -133,15 +142,34 @@ export default function NewIssueForm({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="description">Description</Label>
+          <Label htmlFor="description" required>
+            Description
+          </Label>
           <Textarea
             id="description"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             required
             minLength={10}
+            rows={4}
+            placeholder="What happened? Expected vs actual, environment, impact…"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="reproductionSteps" required>
+            How to recreate
+          </Label>
+          <p className="text-xs text-[var(--muted)]">
+            Numbered steps so a developer can reproduce the issue.
+          </p>
+          <Textarea
+            id="reproductionSteps"
+            value={reproductionSteps}
+            onChange={(e) => setReproductionSteps(e.target.value)}
+            required
+            minLength={10}
             rows={6}
-            placeholder="Steps to reproduce, expected vs actual, environment…"
+            placeholder={"1. Go to …\n2. Click …\n3. See error …"}
           />
         </div>
 

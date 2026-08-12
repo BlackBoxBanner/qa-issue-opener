@@ -33,6 +33,7 @@ export type SerializableIssue = {
   id: string;
   title: string;
   description: string;
+  reproductionSteps: string;
   mediaUrls: string[];
   scope: string;
   status: string;
@@ -66,6 +67,7 @@ export function serializeIssueDetail(
     id: string;
     title: string;
     description: string;
+    reproductionSteps?: string | null;
     mediaUrls: string[];
     scope: string;
     status: string;
@@ -85,6 +87,7 @@ export function serializeIssueDetail(
     id: issue.id,
     title: issue.title,
     description: issue.description,
+    reproductionSteps: issue.reproductionSteps ?? "",
     mediaUrls: issue.mediaUrls,
     scope: issue.scope,
     status: issue.status,

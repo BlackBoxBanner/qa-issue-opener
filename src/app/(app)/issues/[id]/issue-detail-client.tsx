@@ -34,6 +34,7 @@ type IssueDetail = {
   id: string;
   title: string;
   description: string;
+  reproductionSteps: string;
   mediaUrls: string[];
   scope: AppIssueScope;
   status: AppIssueStatus;
@@ -74,6 +75,9 @@ export function IssueDetailClient({
   const [issue, setIssue] = useState(initial);
   const [title, setTitle] = useState(initial.title);
   const [description, setDescription] = useState(initial.description);
+  const [reproductionSteps, setReproductionSteps] = useState(
+    initial.reproductionSteps,
+  );
   const [scope, setScope] = useState<AppIssueScope>(initial.scope);
   const [mediaUrls, setMediaUrls] = useState<string[]>(
     initial.mediaUrls.length ? initial.mediaUrls : [""],
@@ -96,6 +100,7 @@ export function IssueDetailClient({
         body: JSON.stringify({
           title,
           description,
+          reproductionSteps,
           mediaUrls: cleanMediaUrls(mediaUrls),
           scope,
         }),
@@ -285,9 +290,19 @@ export function IssueDetailClient({
                 <div className="space-y-1.5">
                   <Label>Description</Label>
                   <Textarea
-                    rows={8}
+                    rows={5}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
+                    required
+                    minLength={10}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>How to recreate</Label>
+                  <Textarea
+                    rows={6}
+                    value={reproductionSteps}
+                    onChange={(e) => setReproductionSteps(e.target.value)}
                     required
                     minLength={10}
                   />
@@ -306,9 +321,28 @@ export function IssueDetailClient({
                 </h2>
               </div>
               <div className="space-y-5 px-5 py-5">
-                <p className="whitespace-pre-wrap text-sm leading-6 text-[var(--ink)]">
-                  {issue.description}
-                </p>
+                <div>
+                  <h3 className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
+                    Description
+                  </h3>
+                  <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--ink)]">
+                    {issue.description}
+                  </p>
+                </div>
+                <div>
+                  <h3 className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
+                    How to recreate
+                  </h3>
+                  {issue.reproductionSteps.trim() ? (
+                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--ink)]">
+                      {issue.reproductionSteps}
+                    </p>
+                  ) : (
+                    <p className="mt-2 text-sm text-[var(--muted)]">
+                      No reproduction steps were provided.
+                    </p>
+                  )}
+                </div>
                 <div>
                   <h3 className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
                     Media
