@@ -317,6 +317,29 @@ const en = {
     autoAssignLabel: "Assign developer on acknowledge",
     autoAssignDescription:
       "When a developer moves an open/reopened issue to In Progress, assign it to them automatically.",
+    dangerTitle: "Danger zone",
+    dangerSubtitle:
+      "Permanent deletions. User accounts and workspace settings are never removed.",
+    confirmLabel: "Type WIPE to enable a wipe action",
+    confirmPlaceholder: "WIPE",
+    wipeQaTitle: "Wipe QA-created issues",
+    wipeQaDescription:
+      "Deletes every issue created by QA users, including related chat, notifications, and status history.",
+    wipeQaButton: "Wipe QA issues",
+    wipeOpenTitle: "Wipe open issues",
+    wipeOpenDescription:
+      "Deletes all issues currently in Backlog (OPEN), including related chat and notifications.",
+    wipeOpenButton: "Wipe open issues",
+    wipeChatTitle: "Wipe chat history",
+    wipeChatDescription:
+      "Deletes all issue chat messages. Issues themselves are kept.",
+    wipeChatButton: "Wipe chat",
+    wipeAllTitle: "Wipe everything",
+    wipeAllDescription:
+      "Deletes all issues, chat, notifications, and status history. Keeps user accounts and preferences.",
+    wipeAllButton: "Wipe everything",
+    wipeSuccess: "Wipe completed",
+    wipeFailed: "Wipe failed",
   },
 
   notifications: {

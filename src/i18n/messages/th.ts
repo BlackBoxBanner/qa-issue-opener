@@ -315,6 +315,28 @@ const th: Messages = {
     autoAssignLabel: "มอบหมายนักพัฒนาเมื่อรับงาน",
     autoAssignDescription:
       "เมื่อนักพัฒนาย้ายปัญหาที่เปิด/เปิดใหม่ไปยังกำลังดำเนินการ ให้มอบหมายให้ผู้นั้นโดยอัตโนมัติ",
+    dangerTitle: "โซนอันตราย",
+    dangerSubtitle:
+      "การลบถาวร บัญชีผู้ใช้และการตั้งค่าพื้นที่ทำงานจะไม่ถูกลบ",
+    confirmLabel: "พิมพ์ WIPE เพื่อเปิดใช้การล้างข้อมูล",
+    confirmPlaceholder: "WIPE",
+    wipeQaTitle: "ล้างปัญหาที่ QA สร้าง",
+    wipeQaDescription:
+      "ลบทุกปัญหาที่ผู้ใช้บทบาท QA สร้าง รวมแชท การแจ้งเตือน และประวัติสถานะที่เกี่ยวข้อง",
+    wipeQaButton: "ล้างปัญหา QA",
+    wipeOpenTitle: "ล้างปัญหาที่เปิดอยู่",
+    wipeOpenDescription:
+      "ลบทุกปัญหาที่อยู่ในคิว (OPEN) รวมแชทและการแจ้งเตือนที่เกี่ยวข้อง",
+    wipeOpenButton: "ล้างปัญหาที่เปิด",
+    wipeChatTitle: "ล้างประวัติแชท",
+    wipeChatDescription: "ลบข้อความแชทในปัญหาทั้งหมด ตัวปัญหายังคงอยู่",
+    wipeChatButton: "ล้างแชท",
+    wipeAllTitle: "ล้างทุกอย่าง",
+    wipeAllDescription:
+      "ลบปัญหา แชท การแจ้งเตือน และประวัติสถานะทั้งหมด คงบัญชีผู้ใช้และการตั้งค่าส่วนตัวไว้",
+    wipeAllButton: "ล้างทุกอย่าง",
+    wipeSuccess: "ล้างข้อมูลเสร็จแล้ว",
+    wipeFailed: "ล้างข้อมูลไม่สำเร็จ",
   },
 
   notifications: {

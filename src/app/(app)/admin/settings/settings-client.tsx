@@ -1,7 +1,8 @@
 "use client";
 
 import { FormEvent, useMemo, useState, useTransition } from "react";
-import { Plus, Save, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { AlertTriangle, Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +16,8 @@ import {
 import { cn } from "@/lib/utils";
 
 type Setting = { id: string; key: string; value: string };
+
+type WipeAction = "qa_created" | "open_issues" | "chat" | "everything";
 
 const FIELD_I18N: Record<
   string,
@@ -50,6 +53,7 @@ export function AdminSettingsClient({
   settings: Setting[];
 }) {
   const t = useT();
+  const router = useRouter();
   const [settings, setSettings] = useState(initial);
   const [draft, setDraft] = useState<Record<string, string>>(() => {
     const map = toMap(initial);
@@ -63,7 +67,9 @@ export function AdminSettingsClient({
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [customKey, setCustomKey] = useState("");
   const [customValue, setCustomValue] = useState("");
+  const [wipeConfirm, setWipeConfirm] = useState("");
   const [pending, startTransition] = useTransition();
+  const [wiping, setWiping] = useState<WipeAction | null>(null);
 
   const baseline = useMemo(() => {
     const map = toMap(settings);
@@ -79,8 +85,41 @@ export function AdminSettingsClient({
     (key) => (draft[key] ?? "") !== (baseline[key] ?? ""),
   );
   const isDirty = dirtyKeys.length > 0;
+  const wipeEnabled = wipeConfirm.trim() === "WIPE";
 
   const customSettings = settings.filter((s) => !KNOWN_SETTING_KEYS.has(s.key));
+
+  const wipeActions: Array<{
+    action: WipeAction;
+    titleKey: string;
+    descriptionKey: string;
+    buttonKey: string;
+  }> = [
+    {
+      action: "qa_created",
+      titleKey: "admin.wipeQaTitle",
+      descriptionKey: "admin.wipeQaDescription",
+      buttonKey: "admin.wipeQaButton",
+    },
+    {
+      action: "open_issues",
+      titleKey: "admin.wipeOpenTitle",
+      descriptionKey: "admin.wipeOpenDescription",
+      buttonKey: "admin.wipeOpenButton",
+    },
+    {
+      action: "chat",
+      titleKey: "admin.wipeChatTitle",
+      descriptionKey: "admin.wipeChatDescription",
+      buttonKey: "admin.wipeChatButton",
+    },
+    {
+      action: "everything",
+      titleKey: "admin.wipeAllTitle",
+      descriptionKey: "admin.wipeAllDescription",
+      buttonKey: "admin.wipeAllButton",
+    },
+  ];
 
   function setField(key: string, value: string) {
     setDraft((prev) => ({ ...prev, [key]: value }));
@@ -166,6 +205,34 @@ export function AdminSettingsClient({
         toast.success(t("toasts.settingRemoved"));
       } catch {
         toast.error(t("errors.couldNotRemoveSetting"));
+      }
+    });
+  }
+
+  function onWipe(action: WipeAction) {
+    if (!wipeEnabled || wiping) return;
+    setWiping(action);
+    startTransition(async () => {
+      try {
+        const res = await fetch("/api/admin/wipe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action, confirm: "WIPE" }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          toast.error(
+            typeof data.error === "string" ? data.error : t("admin.wipeFailed"),
+          );
+          return;
+        }
+        setWipeConfirm("");
+        toast.success(t("admin.wipeSuccess"));
+        router.refresh();
+      } catch {
+        toast.error(t("admin.wipeFailed"));
+      } finally {
+        setWiping(null);
       }
     });
   }
@@ -331,6 +398,62 @@ export function AdminSettingsClient({
             </form>
           </div>
         ) : null}
+      </section>
+
+      <section className="space-y-4 rounded-xl border border-[var(--danger)]/40 bg-[var(--danger-soft)]/40 p-4 sm:p-5">
+        <div className="flex items-start gap-3">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--danger)]" />
+          <div>
+            <h2 className="text-sm font-semibold text-[var(--ink)]">
+              {t("admin.dangerTitle")}
+            </h2>
+            <p className="mt-1 text-sm text-[var(--muted)]">
+              {t("admin.dangerSubtitle")}
+            </p>
+          </div>
+        </div>
+
+        <div className="max-w-sm space-y-2">
+          <Label htmlFor="wipe-confirm">{t("admin.confirmLabel")}</Label>
+          <Input
+            id="wipe-confirm"
+            value={wipeConfirm}
+            onChange={(e) => setWipeConfirm(e.target.value)}
+            placeholder={t("admin.confirmPlaceholder")}
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </div>
+
+        <div className="divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
+          {wipeActions.map((item) => (
+            <div
+              key={item.action}
+              className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+            >
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-[var(--ink)]">
+                  {t(item.titleKey)}
+                </p>
+                <p className="mt-0.5 text-sm text-[var(--muted)]">
+                  {t(item.descriptionKey)}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="danger"
+                disabled={!wipeEnabled || pending || wiping !== null}
+                onClick={() => onWipe(item.action)}
+                className="shrink-0"
+              >
+                <Trash2 className="h-4 w-4" />
+                {wiping === item.action
+                  ? t("common.updating")
+                  : t(item.buttonKey)}
+              </Button>
+            </div>
+          ))}
+        </div>
       </section>
 
       {isDirty ? (
