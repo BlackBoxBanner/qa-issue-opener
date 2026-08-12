@@ -3,6 +3,7 @@
 import { signOut } from "next-auth/react";
 import {
   Bug,
+  FileBarChart2,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -23,6 +24,7 @@ import {
 import { NavigationPendingProvider } from "@/components/navigation-pending";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { homePathForRole } from "@/lib/home-path";
 import type { AppRole } from "@/lib/types";
 
 type NavItem = {
@@ -40,7 +42,18 @@ type NavItem = {
 };
 
 const links: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  {
+    href: "/report",
+    label: "Report",
+    icon: FileBarChart2,
+    roles: ["QA"],
+  },
+  {
+    href: "/dashboard",
+    label: "Dashboard",
+    icon: LayoutDashboard,
+    roles: ["DEVELOPER", "ADMIN"],
+  },
   {
     href: "/issues",
     label: "Issues",
@@ -222,7 +235,7 @@ export function AppShell({
                 {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </Button>
               <PendingNavLink
-                href="/dashboard"
+                href={homePathForRole(user.role)}
                 className="flex items-center gap-2 font-semibold text-[var(--ink)]"
               >
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--primary)] text-[var(--primary-fg)]">

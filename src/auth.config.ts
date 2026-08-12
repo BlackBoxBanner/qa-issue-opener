@@ -1,5 +1,6 @@
 import type { NextAuthConfig } from "next-auth";
 import type { AppRole } from "@/lib/types";
+import { homePathForRole } from "@/lib/home-path";
 
 export const authConfig = {
   session: { strategy: "jwt" },
@@ -12,14 +13,21 @@ export const authConfig = {
       const { pathname } = request.nextUrl;
       const isLoggedIn = !!auth?.user;
       const isPublic = pathname.startsWith("/login");
+      const home = homePathForRole(auth?.user?.role ?? "DEVELOPER");
 
       if (pathname.startsWith("/api/auth")) return true;
       if (!isLoggedIn && !isPublic) return false;
       if (isLoggedIn && pathname === "/login") {
-        return Response.redirect(new URL("/dashboard", request.nextUrl));
+        return Response.redirect(new URL(home, request.nextUrl));
       }
       if (pathname.startsWith("/admin") && auth?.user?.role !== "ADMIN") {
-        return Response.redirect(new URL("/dashboard", request.nextUrl));
+        return Response.redirect(new URL(home, request.nextUrl));
+      }
+      if (pathname.startsWith("/report") && auth?.user?.role !== "QA") {
+        return Response.redirect(new URL(home, request.nextUrl));
+      }
+      if (pathname.startsWith("/dashboard") && auth?.user?.role === "QA") {
+        return Response.redirect(new URL("/report", request.nextUrl));
       }
       return true;
     },

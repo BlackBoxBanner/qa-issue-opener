@@ -136,7 +136,7 @@ export function NotificationBell() {
               items.map((n) => (
                 <HoverPrefetchLink
                   key={n.id}
-                  href={n.issue ? `/issues/${n.issue.id}` : "/dashboard"}
+                  href={n.issue ? `/issues/${n.issue.id}` : "/"}
                   className={cn(
                     "block border-b border-[var(--border)] px-3 py-3 transition-colors hover:bg-[var(--surface)]",
                     !n.read && "bg-[var(--unread)]",

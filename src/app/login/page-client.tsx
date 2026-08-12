@@ -22,7 +22,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const destination = params.get("callbackUrl") || "/dashboard";
+  const destination = params.get("callbackUrl") || "/";
 
   useEffect(() => {
     router.prefetch(destination);
