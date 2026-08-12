@@ -9,13 +9,20 @@ import { applyAppearance } from "@/components/theme-sync";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ISSUE_SCOPES, ISSUE_STATUSES } from "@/lib/types";
+import { applyLocale, useLocale } from "@/i18n/locale-provider";
 import {
-  NOTIFICATION_TYPE_OPTIONS,
+  localizedIssueScopes,
+  localizedIssueStatuses,
+  mapApiError,
+  roleLabel,
+} from "@/i18n/labels";
+import type { AppLocale } from "@/i18n/locales";
+import {
+  NOTIFICATION_TYPE_VALUES,
   type UserPreferences,
+  type PreferenceNotificationType,
 } from "@/lib/user-preferences";
 import { cn } from "@/lib/utils";
-import type { PreferenceNotificationType } from "@/lib/user-preferences";
 
 type ProfileUser = {
   id: string;
@@ -33,6 +40,7 @@ export function SettingsClient({
 }) {
   const router = useRouter();
   const { update } = useSession();
+  const { t, setLocale } = useLocale();
   const [user, setUser] = useState(initialUser);
   const [name, setName] = useState(initialUser.name);
   const [preferences, setPreferences] = useState(initialPreferences);
@@ -42,6 +50,8 @@ export function SettingsClient({
   const [pending, startTransition] = useTransition();
 
   const nameDirty = name.trim() !== user.name;
+  const statuses = localizedIssueStatuses(t);
+  const scopes = localizedIssueScopes(t);
 
   function onSaveName(e: FormEvent) {
     e.preventDefault();
@@ -55,7 +65,9 @@ export function SettingsClient({
         const data = await res.json();
         if (!res.ok) {
           toast.error(
-            typeof data.error === "string" ? data.error : "Could not update name",
+            typeof data.error === "string"
+              ? mapApiError(data.error, t)
+              : t("errors.couldNotUpdateName"),
           );
           return;
         }
@@ -63,9 +75,9 @@ export function SettingsClient({
         setName(data.user.name);
         await update({ name: data.user.name });
         router.refresh();
-        toast.success("Display name updated");
+        toast.success(t("toasts.displayNameUpdated"));
       } catch {
-        toast.error("Could not update name");
+        toast.error(t("errors.couldNotUpdateName"));
       }
     });
   }
@@ -73,7 +85,7 @@ export function SettingsClient({
   function onChangePassword(e: FormEvent) {
     e.preventDefault();
     if (newPassword !== confirmPassword) {
-      toast.error("New passwords do not match");
+      toast.error(t("errors.passwordsDoNotMatch"));
       return;
     }
     startTransition(async () => {
@@ -87,17 +99,17 @@ export function SettingsClient({
         if (!res.ok) {
           toast.error(
             typeof data.error === "string"
-              ? data.error
-              : "Could not change password",
+              ? mapApiError(data.error, t)
+              : t("errors.couldNotChangePassword"),
           );
           return;
         }
         setCurrentPassword("");
         setNewPassword("");
         setConfirmPassword("");
-        toast.success("Password changed");
+        toast.success(t("toasts.passwordChanged"));
       } catch {
-        toast.error("Could not change password");
+        toast.error(t("errors.couldNotChangePassword"));
       }
     });
   }
@@ -112,6 +124,10 @@ export function SettingsClient({
     preferencesRef.current = next;
     setPreferences(next);
     applyAppearance(next.theme, next.density);
+    if (patch.locale) {
+      applyLocale(patch.locale);
+      setLocale(patch.locale);
+    }
 
     saveChainRef.current = saveChainRef.current
       .catch(() => undefined)
@@ -129,10 +145,12 @@ export function SettingsClient({
             preferencesRef.current = data.preferences;
             setPreferences(data.preferences);
             applyAppearance(data.preferences.theme, data.preferences.density);
+            applyLocale(data.preferences.locale);
+            setLocale(data.preferences.locale);
           }
           router.refresh();
         } catch {
-          toast.error("Could not save preferences");
+          toast.error(t("errors.couldNotSavePreferences"));
           throw new Error("prefs save failed");
         }
       });
@@ -148,27 +166,29 @@ export function SettingsClient({
   return (
     <div className="space-y-8">
       <section className="space-y-1">
-        <p className="text-sm font-medium text-[var(--accent)]">Account</p>
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--ink)]">
-          Settings
-        </h1>
-        <p className="text-sm text-[var(--muted)]">
-          Manage your profile, notifications, and how the app looks.
+        <p className="text-sm font-medium text-[var(--accent)]">
+          {t("settings.eyebrow")}
         </p>
+        <h1 className="text-2xl font-semibold tracking-tight text-[var(--ink)]">
+          {t("settings.title")}
+        </h1>
+        <p className="text-sm text-[var(--muted)]">{t("settings.subtitle")}</p>
       </section>
 
       <section className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
         <div className="px-4 py-4 sm:px-5">
           <div className="mb-4 flex items-center gap-2">
             <UserRound className="h-4 w-4 text-[var(--muted)]" />
-            <h2 className="text-sm font-semibold text-[var(--ink)]">Profile</h2>
+            <h2 className="text-sm font-semibold text-[var(--ink)]">
+              {t("settings.profileTitle")}
+            </h2>
           </div>
           <form
             onSubmit={onSaveName}
             className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end"
           >
             <div className="space-y-2">
-              <Label htmlFor="display-name">Display name</Label>
+              <Label htmlFor="display-name">{t("settings.displayName")}</Label>
               <Input
                 id="display-name"
                 value={name}
@@ -178,13 +198,15 @@ export function SettingsClient({
                 maxLength={80}
               />
               <p className="text-xs text-[var(--muted)]">
-                Username <code className="text-[var(--ink)]">{user.username}</code>{" "}
-                · Role {user.role}
+                {t("common.usernameRoleMeta", {
+                  username: user.username,
+                  role: roleLabel(user.role, t),
+                })}
               </p>
             </div>
             <Button type="submit" disabled={pending || !nameDirty}>
               <Save className="h-4 w-4" />
-              Save name
+              {t("settings.saveName")}
             </Button>
           </form>
         </div>
@@ -192,11 +214,15 @@ export function SettingsClient({
         <div className="px-4 py-4 sm:px-5">
           <div className="mb-4 flex items-center gap-2">
             <KeyRound className="h-4 w-4 text-[var(--muted)]" />
-            <h2 className="text-sm font-semibold text-[var(--ink)]">Password</h2>
+            <h2 className="text-sm font-semibold text-[var(--ink)]">
+              {t("settings.passwordTitle")}
+            </h2>
           </div>
           <form onSubmit={onChangePassword} className="grid max-w-md gap-3">
             <div className="space-y-2">
-              <Label htmlFor="current-password">Current password</Label>
+              <Label htmlFor="current-password">
+                {t("settings.currentPassword")}
+              </Label>
               <Input
                 id="current-password"
                 type="password"
@@ -207,7 +233,7 @@ export function SettingsClient({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="new-password">New password</Label>
+              <Label htmlFor="new-password">{t("settings.newPassword")}</Label>
               <Input
                 id="new-password"
                 type="password"
@@ -219,7 +245,9 @@ export function SettingsClient({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="confirm-password">Confirm new password</Label>
+              <Label htmlFor="confirm-password">
+                {t("settings.confirmPassword")}
+              </Label>
               <Input
                 id="confirm-password"
                 type="password"
@@ -232,7 +260,7 @@ export function SettingsClient({
             </div>
             <div>
               <Button type="submit" variant="secondary" disabled={pending}>
-                Change password
+                {t("settings.changePassword")}
               </Button>
             </div>
           </form>
@@ -242,35 +270,35 @@ export function SettingsClient({
       <section className="space-y-3">
         <div>
           <h2 className="text-sm font-semibold text-[var(--ink)]">
-            Notifications
+            {t("settings.notificationsTitle")}
           </h2>
           <p className="text-sm text-[var(--muted)]">
-            Mute types you do not want in the in-app bell.
+            {t("settings.notificationsSubtitle")}
           </p>
         </div>
         <div className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
-          {NOTIFICATION_TYPE_OPTIONS.map((option) => {
-            const muted = preferences.mutedNotificationTypes.includes(
-              option.value,
-            );
+          {NOTIFICATION_TYPE_VALUES.map((value) => {
+            const label = t(`notifications.type_${value}_label`);
+            const description = t(`notifications.type_${value}_description`);
+            const muted = preferences.mutedNotificationTypes.includes(value);
             return (
               <div
-                key={option.value}
+                key={value}
                 className="flex items-start justify-between gap-4 px-4 py-4 sm:px-5"
               >
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-[var(--ink)]">
-                    {option.label}
+                    {label}
                   </p>
                   <p className="mt-0.5 text-sm text-[var(--muted)]">
-                    {option.description}
+                    {description}
                   </p>
                 </div>
                 <button
                   type="button"
                   role="switch"
                   aria-checked={!muted}
-                                    onClick={() => toggleMute(option.value)}
+                  onClick={() => toggleMute(value)}
                   className={cn(
                     "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]",
                     !muted
@@ -285,7 +313,9 @@ export function SettingsClient({
                     )}
                   />
                   <span className="sr-only">
-                    {muted ? `Unmute ${option.label}` : `Mute ${option.label}`}
+                    {muted
+                      ? t("settings.unmute", { label })
+                      : t("settings.mute", { label })}
                   </span>
                 </button>
               </div>
@@ -296,14 +326,50 @@ export function SettingsClient({
 
       <section className="space-y-3">
         <div>
-          <h2 className="text-sm font-semibold text-[var(--ink)]">Appearance</h2>
+          <h2 className="text-sm font-semibold text-[var(--ink)]">
+            {t("settings.appearanceTitle")}
+          </h2>
           <p className="text-sm text-[var(--muted)]">
-            Theme applies immediately. System follows your OS setting.
+            {t("settings.appearanceSubtitle")}
           </p>
         </div>
         <div className="grid gap-5 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:p-5">
           <div className="space-y-2">
-            <Label id="theme-label">Theme</Label>
+            <Label id="language-label">{t("settings.language")}</Label>
+            <div
+              role="radiogroup"
+              aria-labelledby="language-label"
+              className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1 sm:max-w-sm"
+            >
+              {(
+                [
+                  { value: "en" as AppLocale, label: t("settings.languageEn") },
+                  { value: "th" as AppLocale, label: t("settings.languageTh") },
+                ] as const
+              ).map((option) => {
+                const selected = preferences.locale === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => patchPreferences({ locale: option.value })}
+                    className={cn(
+                      "rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150",
+                      selected
+                        ? "bg-[var(--surface-raised)] text-[var(--ink)] shadow-sm"
+                        : "text-[var(--muted)] hover:text-[var(--ink)]",
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label id="theme-label">{t("settings.theme")}</Label>
             <div
               role="radiogroup"
               aria-labelledby="theme-label"
@@ -311,9 +377,9 @@ export function SettingsClient({
             >
               {(
                 [
-                  { value: "system", label: "System" },
-                  { value: "light", label: "Light" },
-                  { value: "dark", label: "Dark" },
+                  { value: "system", label: t("settings.themeSystem") },
+                  { value: "light", label: t("settings.themeLight") },
+                  { value: "dark", label: t("settings.themeDark") },
                 ] as const
               ).map((option) => {
                 const selected = preferences.theme === option.value;
@@ -338,7 +404,7 @@ export function SettingsClient({
             </div>
           </div>
           <div className="space-y-2">
-            <Label id="density-label">Density</Label>
+            <Label id="density-label">{t("settings.density")}</Label>
             <div
               role="radiogroup"
               aria-labelledby="density-label"
@@ -346,8 +412,11 @@ export function SettingsClient({
             >
               {(
                 [
-                  { value: "comfortable", label: "Comfortable" },
-                  { value: "compact", label: "Compact" },
+                  {
+                    value: "comfortable",
+                    label: t("settings.densityComfortable"),
+                  },
+                  { value: "compact", label: t("settings.densityCompact") },
                 ] as const
               ).map((option) => {
                 const selected = preferences.density === option.value;
@@ -371,7 +440,7 @@ export function SettingsClient({
               })}
             </div>
             <p className="text-xs text-[var(--muted)]">
-              Compact tightens list rows and controls.
+              {t("settings.densityHint")}
             </p>
           </div>
         </div>
@@ -380,47 +449,46 @@ export function SettingsClient({
       <section className="space-y-3">
         <div>
           <h2 className="text-sm font-semibold text-[var(--ink)]">
-            Default issue filters
+            {t("settings.defaultsTitle")}
           </h2>
           <p className="text-sm text-[var(--muted)]">
-            Applied when you open Issues with no filters selected. Use All on
-            the Issues page to bypass.
+            {t("settings.defaultsSubtitle")}
           </p>
         </div>
         <div className="grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:grid-cols-3 sm:p-5">
           <div className="space-y-2">
-            <Label htmlFor="default-scope">Ownership</Label>
+            <Label htmlFor="default-scope">{t("settings.ownership")}</Label>
             <select
               id="default-scope"
               className="flex h-10 w-full rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 text-sm text-[var(--ink)]"
               value={preferences.defaultIssueScope}
-                            onChange={(e) =>
+              onChange={(e) =>
                 patchPreferences({
                   defaultIssueScope: e.target
                     .value as UserPreferences["defaultIssueScope"],
                 })
               }
             >
-              <option value="">No default</option>
-              <option value="mine">My issues</option>
-              <option value="assigned">Assigned to me</option>
+              <option value="">{t("settings.noDefault")}</option>
+              <option value="mine">{t("settings.myIssues")}</option>
+              <option value="assigned">{t("settings.assignedToMe")}</option>
             </select>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="default-status">Status</Label>
+            <Label htmlFor="default-status">{t("settings.status")}</Label>
             <select
               id="default-status"
               className="flex h-10 w-full rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 text-sm text-[var(--ink)]"
               value={preferences.defaultIssueStatus}
-                            onChange={(e) =>
+              onChange={(e) =>
                 patchPreferences({
                   defaultIssueStatus: e.target
                     .value as UserPreferences["defaultIssueStatus"],
                 })
               }
             >
-              <option value="">No default</option>
-              {ISSUE_STATUSES.map((status) => (
+              <option value="">{t("settings.noDefault")}</option>
+              {statuses.map((status) => (
                 <option key={status.value} value={status.value}>
                   {status.label}
                 </option>
@@ -428,20 +496,20 @@ export function SettingsClient({
             </select>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="default-area">Area</Label>
+            <Label htmlFor="default-area">{t("settings.area")}</Label>
             <select
               id="default-area"
               className="flex h-10 w-full rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 text-sm text-[var(--ink)]"
               value={preferences.defaultIssueArea}
-                            onChange={(e) =>
+              onChange={(e) =>
                 patchPreferences({
                   defaultIssueArea: e.target
                     .value as UserPreferences["defaultIssueArea"],
                 })
               }
             >
-              <option value="">No default</option>
-              {ISSUE_SCOPES.map((scope) => (
+              <option value="">{t("settings.noDefault")}</option>
+              {scopes.map((scope) => (
                 <option key={scope.value} value={scope.value}>
                   {scope.label}
                 </option>

@@ -23,6 +23,7 @@ export async function upsertUserPreferences(
   const next = normalizePreferences({
     theme: data.theme ?? current.theme,
     density: data.density ?? current.density,
+    locale: data.locale ?? current.locale,
     defaultIssueScope: data.defaultIssueScope ?? current.defaultIssueScope,
     defaultIssueStatus: data.defaultIssueStatus ?? current.defaultIssueStatus,
     defaultIssueArea: data.defaultIssueArea ?? current.defaultIssueArea,

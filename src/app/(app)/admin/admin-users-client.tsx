@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useT } from "@/i18n/locale-provider";
+import { mapApiError, roleLabel } from "@/i18n/labels";
 import { cn } from "@/lib/utils";
 import type { AppRole } from "@/lib/types";
 
@@ -23,6 +25,7 @@ type RoleFilter = "ALL" | "QA" | "DEVELOPER" | "ADMIN";
 type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE";
 
 export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
+  const t = useT();
   const [users, setUsers] = useState(initial);
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("ALL");
@@ -70,7 +73,12 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           toast.error(
-            typeof data.error === "string" ? data.error : "Could not create user",
+            mapApiError(
+              typeof data.error === "string"
+                ? data.error
+                : "Could not create user",
+              t,
+            ),
           );
           return;
         }
@@ -84,9 +92,9 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
         setPassword("");
         setRole("QA");
         setComposerOpen(false);
-        toast.success(`${data.user.name} added`);
+        toast.success(t("toasts.userAdded", { name: data.user.name }));
       } catch {
-        toast.error("Could not create user");
+        toast.error(t("errors.couldNotCreateUser"));
       }
     });
   }
@@ -102,7 +110,10 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           toast.error(
-            typeof data.error === "string" ? data.error : "Update failed",
+            mapApiError(
+              typeof data.error === "string" ? data.error : "Update failed",
+              t,
+            ),
           );
           return;
         }
@@ -111,32 +122,53 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
             u.id === user.id ? { ...u, active: !user.active } : u,
           ),
         );
-        toast.success(user.active ? "Access removed" : "Access restored");
+        toast.success(
+          user.active ? t("toasts.accessRemoved") : t("toasts.accessRestored"),
+        );
       } catch {
-        toast.error("Update failed");
+        toast.error(t("errors.updateFailed"));
       }
     });
   }
+
+  const roleFilters = [
+    ["ALL", t("admin.filterAllRoles")],
+    ["QA", t("admin.filterQa")],
+    ["DEVELOPER", t("admin.filterDev")],
+    ["ADMIN", t("admin.filterAdmin")],
+  ] as const;
+
+  const statusFilters = [
+    ["ACTIVE", t("admin.filterActive")],
+    ["INACTIVE", t("admin.filterRemoved")],
+    ["ALL", t("admin.filterAny")],
+  ] as const;
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm font-medium text-[var(--accent)]">Administration</p>
+          <p className="text-sm font-medium text-[var(--accent)]">
+            {t("admin.eyebrow")}
+          </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--ink)]">
-            People
+            {t("admin.peopleTitle")}
           </h1>
           <p className="text-sm text-[var(--muted)]">
-            {counts.active} active · {counts.qa} QA · {counts.developers}{" "}
-            {counts.developers === 1 ? "developer" : "developers"}
+            {t("common.activeCountSummary", {
+              active: counts.active,
+              qa: counts.qa,
+              developers: counts.developers,
+              developerLabel:
+                counts.developers === 1
+                  ? t("common.developer_one")
+                  : t("common.developer_other"),
+            })}
           </p>
         </div>
-        <Button
-          type="button"
-          onClick={() => setComposerOpen((v) => !v)}
-        >
+        <Button type="button" onClick={() => setComposerOpen((v) => !v)}>
           <UserPlus className="h-4 w-4" />
-          {composerOpen ? "Close form" : "Add person"}
+          {composerOpen ? t("admin.closeForm") : t("admin.addPerson")}
         </Button>
       </div>
 
@@ -146,23 +178,25 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
           className="grid gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:grid-cols-2"
         >
           <div className="space-y-1.5 sm:col-span-2">
-            <p className="text-sm font-medium text-[var(--ink)]">New account</p>
+            <p className="text-sm font-medium text-[var(--ink)]">
+              {t("admin.newAccount")}
+            </p>
             <p className="text-xs text-[var(--muted)]">
-              Creates a password login. Share credentials securely.
+              {t("admin.newAccountHint")}
             </p>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="admin-name">Full name</Label>
+            <Label htmlFor="admin-name">{t("admin.fullName")}</Label>
             <Input
               id="admin-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
-              placeholder="Alex Nguyen"
+              placeholder={t("admin.fullNamePlaceholder")}
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="admin-username">Username</Label>
+            <Label htmlFor="admin-username">{t("admin.username")}</Label>
             <Input
               id="admin-username"
               type="text"
@@ -170,11 +204,11 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
-              placeholder="alex"
+              placeholder={t("admin.usernamePlaceholder")}
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="admin-password">Temporary password</Label>
+            <Label htmlFor="admin-password">{t("admin.temporaryPassword")}</Label>
             <Input
               id="admin-password"
               type="password"
@@ -182,31 +216,31 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
               onChange={(e) => setPassword(e.target.value)}
               required
               minLength={8}
-              placeholder="At least 8 characters"
+              placeholder={t("admin.passwordPlaceholder")}
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="admin-role">Role</Label>
+            <Label htmlFor="admin-role">{t("admin.role")}</Label>
             <select
               id="admin-role"
               className="flex h-9 w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-raised)] px-3 text-sm text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
               value={role}
               onChange={(e) => setRole(e.target.value as "QA" | "DEVELOPER")}
             >
-              <option value="QA">QA tester</option>
-              <option value="DEVELOPER">Developer</option>
+              <option value="QA">{t("admin.roleQaTester")}</option>
+              <option value="DEVELOPER">{t("admin.roleDeveloper")}</option>
             </select>
           </div>
           <div className="flex items-center gap-2 sm:col-span-2">
             <Button type="submit" disabled={pending}>
-              {pending ? "Creating…" : "Create account"}
+              {pending ? t("common.creating") : t("admin.createAccount")}
             </Button>
             <Button
               type="button"
               variant="ghost"
               onClick={() => setComposerOpen(false)}
             >
-              Cancel
+              {t("common.cancel")}
             </Button>
           </div>
         </form>
@@ -219,18 +253,11 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
             className="pl-9"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by name or username"
+            placeholder={t("admin.searchPlaceholder")}
           />
         </div>
         <div className="flex flex-wrap gap-2">
-          {(
-            [
-              ["ALL", "All roles"],
-              ["QA", "QA"],
-              ["DEVELOPER", "Dev"],
-              ["ADMIN", "Admin"],
-            ] as const
-          ).map(([value, label]) => (
+          {roleFilters.map(([value, label]) => (
             <button
               key={value}
               type="button"
@@ -246,13 +273,7 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
             </button>
           ))}
           <span className="mx-1 hidden h-6 w-px bg-[var(--border)] sm:inline-block" />
-          {(
-            [
-              ["ACTIVE", "Active"],
-              ["INACTIVE", "Removed"],
-              ["ALL", "Any"],
-            ] as const
-          ).map(([value, label]) => (
+          {statusFilters.map(([value, label]) => (
             <button
               key={value}
               type="button"
@@ -272,18 +293,20 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
 
       <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
         <div className="hidden grid-cols-[1.4fr_1fr_100px_110px_100px] gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs font-medium text-[var(--muted)] md:grid">
-          <span>Person</span>
-          <span>Role / activity</span>
-          <span>Status</span>
-          <span>Issues</span>
-          <span className="text-right">Action</span>
+          <span>{t("admin.colPerson")}</span>
+          <span>{t("admin.colRoleActivity")}</span>
+          <span>{t("admin.colStatus")}</span>
+          <span>{t("admin.colIssues")}</span>
+          <span className="text-right">{t("admin.colAction")}</span>
         </div>
 
         {filtered.length === 0 ? (
           <div className="px-4 py-12 text-center">
-            <p className="text-sm font-medium text-[var(--ink)]">No people match</p>
+            <p className="text-sm font-medium text-[var(--ink)]">
+              {t("admin.emptyTitle")}
+            </p>
             <p className="mt-1 text-sm text-[var(--muted)]">
-              Try clearing search or switching filters.
+              {t("admin.emptyHint")}
             </p>
           </div>
         ) : (
@@ -308,7 +331,7 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
                       "bg-amber-500/15 text-amber-900 dark:text-amber-300",
                   )}
                 >
-                  {user.role === "DEVELOPER" ? "Developer" : user.role}
+                  {roleLabel(user.role, t)}
                 </span>
               </div>
               <div>
@@ -324,11 +347,14 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
                       user.active ? "bg-[var(--success)]" : "bg-[var(--border-strong)]",
                     )}
                   />
-                  {user.active ? "Active" : "Removed"}
+                  {user.active ? t("admin.statusActive") : t("admin.statusRemoved")}
                 </span>
               </div>
               <p className="text-sm text-[var(--muted)]">
-                {user._count.issuesCreated} created · {user._count.issuesAssigned} assigned
+                {t("common.issuesCreatedAssigned", {
+                  created: user._count.issuesCreated,
+                  assigned: user._count.issuesAssigned,
+                })}
               </p>
               <div className="md:text-right">
                 <Button
@@ -338,7 +364,7 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
                   disabled={pending}
                   onClick={() => toggleActive(user)}
                 >
-                  {user.active ? "Remove" : "Restore"}
+                  {user.active ? t("admin.remove") : t("admin.restore")}
                 </Button>
               </div>
             </div>

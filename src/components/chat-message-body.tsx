@@ -1,6 +1,7 @@
 "use client";
 
 import { ExternalLink, Link2 } from "lucide-react";
+import { useT } from "@/i18n/locale-provider";
 import { cn } from "@/lib/utils";
 
 const URL_PATTERN =
@@ -85,7 +86,6 @@ function LinkifiedText({
       </a>,
     );
     lastIndex = start + url.length;
-    // Skip any trailing punctuation we trimmed so it still shows as plain text.
     if (raw.length > url.length) {
       nodes.push(raw.slice(url.length));
       lastIndex = start + raw.length;
@@ -110,6 +110,7 @@ function LinkEmbed({
   url: string;
   mine: boolean;
 }) {
+  const t = useT();
   const ytId = youtubeVideoId(url);
 
   if (ytId) {
@@ -129,7 +130,7 @@ function LinkEmbed({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={`https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`}
-            alt="YouTube video preview"
+            alt={t("issues.youtubePreviewAlt")}
             className="h-full w-full object-cover"
             loading="lazy"
           />
@@ -144,7 +145,7 @@ function LinkEmbed({
         <div className="flex items-center gap-2 px-3 py-2">
           <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-70" />
           <span className="truncate text-xs font-medium">
-            Watch on YouTube
+            {t("issues.watchOnYoutube")}
           </span>
         </div>
       </a>
@@ -165,7 +166,9 @@ function LinkEmbed({
     >
       <Link2 className="mt-0.5 h-4 w-4 shrink-0 opacity-70" />
       <span className="min-w-0">
-        <span className="block truncate text-xs font-medium">Open link</span>
+        <span className="block truncate text-xs font-medium">
+          {t("issues.openLink")}
+        </span>
         <span className="block truncate text-[11px] opacity-70">
           {linkLabel(url)}
         </span>

@@ -14,8 +14,9 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { AppearanceToggles } from "@/components/appearance-toggles";
 import { NotificationBell } from "@/components/notification-bell";
 import {
   PendingNavLink,
@@ -23,19 +24,21 @@ import {
 } from "@/components/hover-prefetch-link";
 import { NavigationPendingProvider } from "@/components/navigation-pending";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/i18n/locale-provider";
+import { roleLabel } from "@/i18n/labels";
 import { cn } from "@/lib/utils";
 import { homePathForRole } from "@/lib/home-path";
 import type { AppRole } from "@/lib/types";
 
 type NavItem = {
   href: string;
-  label: string;
+  labelKey: string;
   icon: React.ComponentType<{ className?: string }>;
   roles?: AppRole[];
   match?: (pathname: string) => boolean;
   children?: Array<{
     href: string;
-    label: string;
+    labelKey: string;
     icon: React.ComponentType<{ className?: string }>;
     match: (pathname: string) => boolean;
   }>;
@@ -44,19 +47,19 @@ type NavItem = {
 const links: NavItem[] = [
   {
     href: "/report",
-    label: "Report",
+    labelKey: "nav.report",
     icon: FileBarChart2,
     roles: ["QA"],
   },
   {
     href: "/dashboard",
-    label: "Dashboard",
+    labelKey: "nav.dashboard",
     icon: LayoutDashboard,
     roles: ["DEVELOPER", "ADMIN"],
   },
   {
     href: "/issues",
-    label: "Issues",
+    labelKey: "nav.issues",
     icon: ListChecks,
     match: (pathname) =>
       pathname === "/issues" ||
@@ -64,32 +67,32 @@ const links: NavItem[] = [
   },
   {
     href: "/issues/new",
-    label: "New issue",
+    labelKey: "nav.newIssue",
     icon: Bug,
     roles: ["QA"],
   },
   {
     href: "/settings",
-    label: "Settings",
+    labelKey: "nav.settings",
     icon: Settings,
     match: (pathname) => pathname.startsWith("/settings"),
   },
   {
     href: "/admin",
-    label: "Admin",
+    labelKey: "nav.admin",
     icon: Shield,
     roles: ["ADMIN"],
     match: (pathname) => pathname.startsWith("/admin"),
     children: [
       {
         href: "/admin",
-        label: "People",
+        labelKey: "nav.people",
         icon: Users,
         match: (pathname) => pathname === "/admin",
       },
       {
         href: "/admin/settings",
-        label: "Workspace",
+        labelKey: "nav.workspace",
         icon: Settings2,
         match: (pathname) => pathname.startsWith("/admin/settings"),
       },
@@ -111,8 +114,9 @@ function SideNav({
   pathname: string;
   onNavigate?: () => void;
 }) {
+  const t = useT();
   return (
-    <nav className="flex flex-col gap-0.5" aria-label="Primary">
+    <nav className="flex flex-col gap-0.5" aria-label={t("nav.primary")}>
       {nav.map((link) => {
         const Icon = link.icon;
         const active = isActive(link, pathname);
@@ -134,7 +138,7 @@ function SideNav({
               )}
             >
               <Icon className="h-4 w-4 shrink-0" />
-              {link.label}
+              {t(link.labelKey)}
             </PendingNavLink>
 
             {showChildren ? (
@@ -155,7 +159,7 @@ function SideNav({
                       )}
                     >
                       <ChildIcon className="h-3.5 w-3.5 shrink-0" />
-                      {child.label}
+                      {t(child.labelKey)}
                     </PendingNavLink>
                   );
                 })}
@@ -180,12 +184,14 @@ export function AppShell({
   /** Streamed org name (e.g. Suspense); falls back to orgName string. */
   orgNameSlot?: ReactNode;
 }) {
+  const t = useT();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const drawerId = useId();
 
-  const nav = links.filter(
-    (link) => !link.roles || link.roles.includes(user.role),
+  const nav = useMemo(
+    () => links.filter((link) => !link.roles || link.roles.includes(user.role)),
+    [user.role],
   );
 
   const warmHrefs = [
@@ -230,7 +236,7 @@ export function AppShell({
                 aria-expanded={open}
                 aria-controls={drawerId}
                 onClick={() => setOpen((v) => !v)}
-                aria-label={open ? "Close menu" : "Open menu"}
+                aria-label={open ? t("nav.closeMenu") : t("nav.openMenu")}
               >
                 {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </Button>
@@ -246,16 +252,17 @@ export function AppShell({
                 </span>
               </PendingNavLink>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 sm:gap-2">
+              <AppearanceToggles />
               <NotificationBell />
               <PendingNavLink
                 href="/settings"
                 className="hidden rounded-md px-2 py-1 text-right transition-colors hover:bg-[var(--surface)] sm:block"
-                title="Open settings"
+                title={t("common.openSettings")}
               >
                 <p className="text-sm font-medium text-[var(--ink)]">{user.name}</p>
                 <p className="text-[11px] uppercase tracking-wide text-[var(--muted)]">
-                  {user.role}
+                  {roleLabel(user.role, t)}
                 </p>
               </PendingNavLink>
               <Button
@@ -265,18 +272,17 @@ export function AppShell({
                 onClick={() => signOut({ callbackUrl: "/login" })}
               >
                 <LogOut className="h-4 w-4" />
-                <span className="hidden sm:inline">Sign out</span>
+                <span className="hidden sm:inline">{t("nav.signOut")}</span>
               </Button>
             </div>
           </div>
         </header>
 
-        {/* Mobile drawer overlay — slides in from the left under the sticky header */}
         <div className="md:hidden" aria-hidden={!open}>
           <button
             type="button"
             tabIndex={open ? 0 : -1}
-            aria-label="Close menu"
+            aria-label={t("nav.closeMenu")}
             className={cn(
               "fixed inset-0 z-40 bg-black/40 transition-opacity duration-200",
               open ? "opacity-100" : "pointer-events-none opacity-0",
@@ -287,7 +293,7 @@ export function AppShell({
             id={drawerId}
             role="dialog"
             aria-modal="true"
-            aria-label="Navigation"
+            aria-label={t("nav.navigation")}
             className={cn(
               "fixed top-14 bottom-0 left-0 z-40 flex w-[min(18rem,85vw)] flex-col border-r border-[var(--border)] bg-[var(--surface-raised)] p-3 shadow-xl transition-transform duration-200 ease-out",
               open ? "translate-x-0" : "-translate-x-full",

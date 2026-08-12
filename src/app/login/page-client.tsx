@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Bug } from "lucide-react";
+import { AppearanceToggles } from "@/components/appearance-toggles";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,8 +15,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useT } from "@/i18n/locale-provider";
 
 export default function LoginPage() {
+  const t = useT();
   const router = useRouter();
   const params = useSearchParams();
   const [username, setUsername] = useState("");
@@ -39,7 +42,7 @@ export default function LoginPage() {
     });
     setLoading(false);
     if (res?.error) {
-      setError("Invalid username or password");
+      setError(t("login.invalidCredentials"));
       return;
     }
     router.replace(destination);
@@ -47,38 +50,39 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[radial-gradient(ellipse_at_top,var(--login-glow)_0%,var(--bg)_55%,var(--surface)_100%)] px-4">
+    <div className="relative flex min-h-screen items-center justify-center bg-[radial-gradient(ellipse_at_top,var(--login-glow)_0%,var(--bg)_55%,var(--surface)_100%)] px-4">
+      <div className="absolute top-4 right-4">
+        <AppearanceToggles />
+      </div>
       <Card className="w-full max-w-md">
         <CardHeader>
           <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--primary)] text-[var(--primary-fg)]">
             <Bug className="h-5 w-5" />
           </div>
-          <CardTitle className="text-xl">QA Issue Opener</CardTitle>
-          <CardDescription>
-            Sign in as QA, developer, or admin to manage production issues.
-          </CardDescription>
+          <CardTitle className="text-xl">{t("login.title")}</CardTitle>
+          <CardDescription>{t("login.description")}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={onSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="username">Username</Label>
+              <Label htmlFor="username">{t("login.username")}</Label>
               <Input
                 id="username"
                 type="text"
                 autoComplete="username"
-                placeholder="username"
+                placeholder={t("login.usernamePlaceholder")}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t("login.password")}</Label>
               <Input
                 id="password"
                 type="password"
                 autoComplete="current-password"
-                placeholder="Enter your password"
+                placeholder={t("login.passwordPlaceholder")}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -88,7 +92,7 @@ export default function LoginPage() {
               <p className="text-sm text-[var(--danger)]">{error}</p>
             ) : null}
             <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Signing in…" : "Sign in"}
+              {loading ? t("login.signingIn") : t("login.submit")}
             </Button>
           </form>
         </CardContent>

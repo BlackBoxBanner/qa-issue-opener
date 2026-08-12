@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useT } from "@/i18n/locale-provider";
 import {
   KNOWN_SETTING_KEYS,
   WORKSPACE_SETTINGS,
@@ -14,6 +15,30 @@ import {
 import { cn } from "@/lib/utils";
 
 type Setting = { id: string; key: string; value: string };
+
+const FIELD_I18N: Record<
+  string,
+  { label: string; description: string; placeholder?: string }
+> = {
+  org_name: {
+    label: "admin.orgNameLabel",
+    description: "admin.orgNameDescription",
+    placeholder: "admin.orgNamePlaceholder",
+  },
+  default_media_hint: {
+    label: "admin.mediaHintLabel",
+    description: "admin.mediaHintDescription",
+    placeholder: "admin.mediaHintPlaceholder",
+  },
+  require_media_url: {
+    label: "admin.requireMediaLabel",
+    description: "admin.requireMediaDescription",
+  },
+  auto_assign_on_ack: {
+    label: "admin.autoAssignLabel",
+    description: "admin.autoAssignDescription",
+  },
+};
 
 function toMap(settings: Setting[]) {
   return Object.fromEntries(settings.map((s) => [s.key, s.value]));
@@ -24,6 +49,7 @@ export function AdminSettingsClient({
 }: {
   settings: Setting[];
 }) {
+  const t = useT();
   const [settings, setSettings] = useState(initial);
   const [draft, setDraft] = useState<Record<string, string>>(() => {
     const map = toMap(initial);
@@ -86,9 +112,9 @@ export function AdminSettingsClient({
           for (const s of updated) map.set(s.key, s);
           return [...map.values()].sort((a, b) => a.key.localeCompare(b.key));
         });
-        toast.success("Workspace settings saved");
+        toast.success(t("toasts.workspaceSettingsSaved"));
       } catch {
-        toast.error("Could not save settings");
+        toast.error(t("errors.couldNotSaveSettings"));
       }
     });
   }
@@ -102,7 +128,7 @@ export function AdminSettingsClient({
     const key = customKey.trim();
     if (!key) return;
     if (KNOWN_SETTING_KEYS.has(key)) {
-      toast.error("That key is already managed above");
+      toast.error(t("errors.keyAlreadyManaged"));
       return;
     }
     startTransition(async () => {
@@ -116,9 +142,9 @@ export function AdminSettingsClient({
         setDraft((prev) => ({ ...prev, [key]: customValue }));
         setCustomKey("");
         setCustomValue("");
-        toast.success("Custom setting added");
+        toast.success(t("toasts.customSettingAdded"));
       } catch {
-        toast.error("Could not add setting");
+        toast.error(t("errors.couldNotAddSetting"));
       }
     });
   }
@@ -137,9 +163,9 @@ export function AdminSettingsClient({
           delete next[key];
           return next;
         });
-        toast.success("Setting removed");
+        toast.success(t("toasts.settingRemoved"));
       } catch {
-        toast.error("Could not remove setting");
+        toast.error(t("errors.couldNotRemoveSetting"));
       }
     });
   }
@@ -147,13 +173,14 @@ export function AdminSettingsClient({
   return (
     <div className="relative space-y-8 pb-24">
       <section className="space-y-1">
-        <p className="text-sm font-medium text-[var(--accent)]">Administration</p>
+        <p className="text-sm font-medium text-[var(--accent)]">
+          {t("admin.eyebrow")}
+        </p>
         <h1 className="text-2xl font-semibold tracking-tight text-[var(--ink)]">
-          Workspace
+          {t("admin.workspaceTitle")}
         </h1>
         <p className="text-sm text-[var(--muted)]">
-          Change labeled options below. Save once when you are done — no raw
-          key typing required for everyday setup.
+          {t("admin.workspaceSubtitle")}
         </p>
       </section>
 
@@ -161,6 +188,12 @@ export function AdminSettingsClient({
         {WORKSPACE_SETTINGS.map((field) => {
           const value = draft[field.key] ?? field.defaultValue ?? "";
           const dirty = (draft[field.key] ?? "") !== (baseline[field.key] ?? "");
+          const i18n = FIELD_I18N[field.key];
+          const label = i18n ? t(i18n.label) : field.label;
+          const description = i18n ? t(i18n.description) : field.description;
+          const placeholder = i18n?.placeholder
+            ? t(i18n.placeholder)
+            : field.placeholder;
 
           return (
             <div
@@ -169,14 +202,14 @@ export function AdminSettingsClient({
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <Label className="text-[var(--ink)]">{field.label}</Label>
+                  <Label className="text-[var(--ink)]">{label}</Label>
                   {dirty ? (
                     <span className="rounded bg-[var(--warning-soft)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--warning-ink)]">
-                      Unsaved
+                      {t("common.unsaved")}
                     </span>
                   ) : null}
                 </div>
-                <p className="mt-1 text-sm text-[var(--muted)]">{field.description}</p>
+                <p className="mt-1 text-sm text-[var(--muted)]">{description}</p>
               </div>
 
               <div>
@@ -184,7 +217,7 @@ export function AdminSettingsClient({
                   <Textarea
                     value={value}
                     onChange={(e) => setField(field.key, e.target.value)}
-                    placeholder={field.placeholder}
+                    placeholder={placeholder}
                     rows={3}
                   />
                 ) : field.type === "toggle" ? (
@@ -208,13 +241,13 @@ export function AdminSettingsClient({
                         value === "true" ? "translate-x-6" : "translate-x-1",
                       )}
                     />
-                    <span className="sr-only">{field.label}</span>
+                    <span className="sr-only">{label}</span>
                   </button>
                 ) : (
                   <Input
                     value={value}
                     onChange={(e) => setField(field.key, e.target.value)}
-                    placeholder={field.placeholder}
+                    placeholder={placeholder}
                   />
                 )}
               </div>
@@ -230,13 +263,13 @@ export function AdminSettingsClient({
           onClick={() => setAdvancedOpen((v) => !v)}
         >
           <div>
-            <p className="text-sm font-medium text-[var(--ink)]">Advanced keys</p>
-            <p className="text-xs text-[var(--muted)]">
-              Custom key/value pairs for backend flags not listed above
+            <p className="text-sm font-medium text-[var(--ink)]">
+              {t("admin.advancedKeys")}
             </p>
+            <p className="text-xs text-[var(--muted)]">{t("admin.advancedHint")}</p>
           </div>
           <span className="text-xs font-medium text-[var(--muted)]">
-            {advancedOpen ? "Hide" : "Show"}
+            {advancedOpen ? t("common.hide") : t("common.show")}
           </span>
         </button>
 
@@ -244,7 +277,7 @@ export function AdminSettingsClient({
           <div className="space-y-4 border-t border-[var(--border)] px-4 py-4 sm:px-5">
             {customSettings.length === 0 ? (
               <p className="text-sm text-[var(--muted)]">
-                No custom keys yet. Add one only if you know what it controls.
+                {t("admin.noCustomKeys")}
               </p>
             ) : (
               <ul className="space-y-2">
@@ -266,7 +299,7 @@ export function AdminSettingsClient({
                       variant="ghost"
                       size="icon"
                       onClick={() => onDeleteCustom(setting.key)}
-                      aria-label={`Delete ${setting.key}`}
+                      aria-label={t("admin.deleteAria", { key: setting.key })}
                     >
                       <Trash2 className="h-4 w-4 text-[var(--danger)]" />
                     </Button>
@@ -282,18 +315,18 @@ export function AdminSettingsClient({
               <Input
                 value={customKey}
                 onChange={(e) => setCustomKey(e.target.value)}
-                placeholder="custom_key"
+                placeholder={t("admin.customKeyPlaceholder")}
                 required
               />
               <Input
                 value={customValue}
                 onChange={(e) => setCustomValue(e.target.value)}
-                placeholder="value"
+                placeholder={t("admin.customValuePlaceholder")}
                 required
               />
               <Button type="submit" variant="secondary" disabled={pending}>
                 <Plus className="h-4 w-4" />
-                Add
+                {t("common.add")}
               </Button>
             </form>
           </div>
@@ -305,8 +338,8 @@ export function AdminSettingsClient({
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
             <p className="text-sm text-[var(--muted)]">
               {dirtyKeys.length === 1
-                ? "1 unsaved change"
-                : `${dirtyKeys.length} unsaved changes`}
+                ? t("common.unsavedChange_one")
+                : t("common.unsavedChange_other", { count: dirtyKeys.length })}
             </p>
             <div className="flex items-center gap-2">
               <Button
@@ -315,11 +348,11 @@ export function AdminSettingsClient({
                 disabled={pending}
                 onClick={onDiscard}
               >
-                Discard
+                {t("common.discard")}
               </Button>
               <Button type="button" disabled={pending} onClick={onSaveAll}>
                 <Save className="h-4 w-4" />
-                {pending ? "Saving…" : "Save changes"}
+                {pending ? t("common.saving") : t("issues.saveChanges")}
               </Button>
             </div>
           </div>

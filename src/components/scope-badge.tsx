@@ -1,5 +1,9 @@
-import { formatScopeLabel, type AppIssueScope } from "@/lib/types";
+"use client";
+
 import { Badge } from "@/components/ui/badge";
+import { useT } from "@/i18n/locale-provider";
+import { scopeLabel } from "@/i18n/labels";
+import { type AppIssueScope } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const styles: Record<AppIssueScope, string> = {
@@ -11,8 +15,9 @@ const styles: Record<AppIssueScope, string> = {
 };
 
 export function ScopeBadge({ scope }: { scope: string }) {
+  const t = useT();
   const key = (scope as AppIssueScope) in styles ? (scope as AppIssueScope) : "OTHER";
   return (
-    <Badge className={cn(styles[key])}>{formatScopeLabel(scope)}</Badge>
+    <Badge className={cn(styles[key])}>{scopeLabel(scope, t)}</Badge>
   );
 }

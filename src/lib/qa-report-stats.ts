@@ -194,7 +194,7 @@ async function fetchQaReportStats(userId: string): Promise<QaReportStats> {
         title: issue.title,
         status: issue.status,
         scope: issue.scope,
-        reason: "Waiting for your verification",
+        reason: "waiting_verification",
         updatedAt: issue.updatedAt.toISOString(),
       });
     } else if (issue.status === "REOPENED") {
@@ -203,7 +203,7 @@ async function fetchQaReportStats(userId: string): Promise<QaReportStats> {
         title: issue.title,
         status: issue.status,
         scope: issue.scope,
-        reason: "Re-opened — confirm next steps with developer",
+        reason: "reopened",
         updatedAt: issue.updatedAt.toISOString(),
       });
     } else if (issue.status === "OPEN" && !issue.assignee) {
@@ -212,7 +212,7 @@ async function fetchQaReportStats(userId: string): Promise<QaReportStats> {
         title: issue.title,
         status: issue.status,
         scope: issue.scope,
-        reason: "Still unassigned in backlog",
+        reason: "unassigned",
         updatedAt: issue.updatedAt.toISOString(),
       });
     }

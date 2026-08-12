@@ -97,6 +97,7 @@ export const passwordChangeSchema = z.object({
 export const userPreferencesSchema = z.object({
   theme: z.enum(["system", "light", "dark"]).optional(),
   density: z.enum(["comfortable", "compact"]).optional(),
+  locale: z.enum(["en", "th"]).optional(),
   defaultIssueScope: z.enum(["", "mine", "assigned"]).optional(),
   defaultIssueStatus: z
     .enum([

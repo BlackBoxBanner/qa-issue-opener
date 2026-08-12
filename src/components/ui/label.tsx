@@ -1,4 +1,7 @@
+"use client";
+
 import * as React from "react";
+import { useT } from "@/i18n/locale-provider";
 import { cn } from "@/lib/utils";
 
 export function Label({
@@ -11,6 +14,7 @@ export function Label({
   required?: boolean;
   optional?: boolean;
 }) {
+  const t = useT();
   return (
     <label
       className={cn(
@@ -22,12 +26,12 @@ export function Label({
       <span>{children}</span>
       {required ? (
         <span className="rounded bg-[var(--danger-soft)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--danger)]">
-          Required
+          {t("common.required")}
         </span>
       ) : null}
       {optional && !required ? (
         <span className="rounded bg-[var(--hover)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">
-          Optional
+          {t("common.optional")}
         </span>
       ) : null}
     </label>

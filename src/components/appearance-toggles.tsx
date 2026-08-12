@@ -1,0 +1,144 @@
+"use client";
+
+import { useSession } from "next-auth/react";
+import { Languages, Monitor, Moon, Sun } from "lucide-react";
+import { applyAppearance, THEME_STORAGE_KEY, DENSITY_STORAGE_KEY } from "@/components/theme-sync";
+import { Button } from "@/components/ui/button";
+import { applyLocale, useLocale } from "@/i18n/locale-provider";
+import type { AppLocale } from "@/i18n/locales";
+import {
+  type DensityPreference,
+  type ThemePreference,
+  THEME_VALUES,
+} from "@/lib/user-preferences";
+import { cn } from "@/lib/utils";
+import { useEffect, useState } from "react";
+
+function readTheme(): ThemePreference {
+  try {
+    const t = localStorage.getItem(THEME_STORAGE_KEY);
+    if (t === "light" || t === "dark" || t === "system") return t;
+  } catch {
+    /* ignore */
+  }
+  return "system";
+}
+
+function readDensity(): DensityPreference {
+  try {
+    const d = localStorage.getItem(DENSITY_STORAGE_KEY);
+    if (d === "compact" || d === "comfortable") return d;
+  } catch {
+    /* ignore */
+  }
+  return "comfortable";
+}
+
+async function persistPreferences(patch: {
+  theme?: ThemePreference;
+  locale?: AppLocale;
+}) {
+  try {
+    await fetch("/api/me", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ preferences: patch }),
+    });
+  } catch {
+    /* offline / public */
+  }
+}
+
+export function AppearanceToggles({
+  className,
+  size = "icon",
+}: {
+  className?: string;
+  size?: "icon" | "sm";
+}) {
+  const { status } = useSession();
+  const { locale, setLocale, t } = useLocale();
+  const [theme, setTheme] = useState<ThemePreference>("system");
+
+  useEffect(() => {
+    setTheme(readTheme());
+    const onAppearance = (e: Event) => {
+      const detail = (e as CustomEvent<{ theme?: ThemePreference }>).detail;
+      if (detail?.theme) setTheme(detail.theme);
+      else setTheme(readTheme());
+    };
+    window.addEventListener("qa-appearance", onAppearance);
+    window.addEventListener("storage", onAppearance);
+    return () => {
+      window.removeEventListener("qa-appearance", onAppearance);
+      window.removeEventListener("storage", onAppearance);
+    };
+  }, []);
+
+  function cycleTheme() {
+    const idx = THEME_VALUES.indexOf(theme);
+    const next = THEME_VALUES[(idx + 1) % THEME_VALUES.length];
+    setTheme(next);
+    applyAppearance(next, readDensity());
+    if (status === "authenticated") {
+      void persistPreferences({ theme: next });
+    }
+  }
+
+  function toggleLocale() {
+    const next: AppLocale = locale === "en" ? "th" : "en";
+    applyLocale(next);
+    setLocale(next);
+    if (status === "authenticated") {
+      void persistPreferences({ locale: next });
+    }
+  }
+
+  const ThemeIcon =
+    theme === "dark" ? Moon : theme === "light" ? Sun : Monitor;
+  const themeLabel =
+    theme === "dark"
+      ? t("settings.themeDark")
+      : theme === "light"
+        ? t("settings.themeLight")
+        : t("settings.themeSystem");
+
+  return (
+    <div className={cn("flex items-center gap-1", className)}>
+      <Button
+        type="button"
+        variant="ghost"
+        size={size}
+        onClick={cycleTheme}
+        title={t("common.cycleTheme", { theme: themeLabel })}
+        aria-label={t("common.cycleTheme", { theme: themeLabel })}
+      >
+        <ThemeIcon className="h-4 w-4" />
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size={size}
+        onClick={toggleLocale}
+        title={t("common.switchLanguage", {
+          locale: locale === "en" ? "ไทย" : "English",
+        })}
+        aria-label={t("common.switchLanguage", {
+          locale: locale === "en" ? "ไทย" : "English",
+        })}
+        className={cn(size === "icon" && "min-w-9 px-1.5 font-semibold")}
+      >
+        {size === "sm" ? (
+          <>
+            <Languages className="h-4 w-4" />
+            <span>{locale === "en" ? "TH" : "EN"}</span>
+          </>
+        ) : (
+          <span className="text-xs tracking-wide">
+            {locale === "en" ? "TH" : "EN"}
+          </span>
+        )}
+      </Button>
+    </div>
+  );
+}

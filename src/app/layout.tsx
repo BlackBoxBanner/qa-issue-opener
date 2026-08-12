@@ -6,6 +6,10 @@ import {
   THEME_BOOTSTRAP_SCRIPT,
   ThemeBootstrap,
 } from "@/components/theme-sync";
+import {
+  LOCALE_BOOTSTRAP_SCRIPT,
+  LocaleBootstrap,
+} from "@/i18n/locale-sync";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -33,12 +37,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script
-          dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }}
+          dangerouslySetInnerHTML={{
+            __html: `${THEME_BOOTSTRAP_SCRIPT}${LOCALE_BOOTSTRAP_SCRIPT}`,
+          }}
         />
       </head>
       <body className="min-h-full flex flex-col font-sans">
         <Providers>
           <ThemeBootstrap />
+          <LocaleBootstrap />
           {children}
           <AppToaster />
         </Providers>

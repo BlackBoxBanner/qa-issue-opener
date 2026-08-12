@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { AppShell } from "@/components/app-shell";
 import { DEFAULT_ORG_NAME, OrgName } from "@/components/org-name";
 import { ThemeSync } from "@/components/theme-sync";
+import { LocaleSync } from "@/i18n/locale-sync";
 import { getUserPreferences } from "@/lib/user-preferences-server";
 
 export default async function AppLayout({
@@ -33,6 +34,7 @@ export default async function AppLayout({
       }
     >
       <ThemeSync theme={preferences.theme} density={preferences.density} />
+      <LocaleSync locale={preferences.locale} />
       {children}
     </AppShell>
   );

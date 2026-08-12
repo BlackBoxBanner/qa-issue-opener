@@ -66,6 +66,7 @@ model UserPreference {
   userId                 String   @unique
   theme                  String   @default("system")
   density                String   @default("comfortable")
+  locale                 String   @default("en")
   defaultIssueScope      String   @default("")
   defaultIssueStatus     String   @default("")
   defaultIssueArea       String   @default("")

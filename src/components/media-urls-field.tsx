@@ -4,6 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useT } from "@/i18n/locale-provider";
 
 export function MediaUrlsField({
   urls,
@@ -16,6 +17,7 @@ export function MediaUrlsField({
   required?: boolean;
   hint?: string;
 }) {
+  const t = useT();
   const rows = urls.length > 0 ? urls : [""];
 
   function updateAt(index: number, value: string) {
@@ -37,17 +39,15 @@ export function MediaUrlsField({
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <Label required={required} optional={!required}>
-          Media links (URLs)
+          {t("issues.mediaLabel")}
         </Label>
         <Button type="button" variant="outline" size="sm" onClick={addRow}>
           <Plus className="h-3.5 w-3.5" />
-          Add media
+          {t("issues.mediaAdd")}
         </Button>
       </div>
       <p className="text-xs text-[var(--muted)]">
-        {required
-          ? "At least one media URL is required (video preferred)."
-          : "Optional — video preferred when available."}
+        {required ? t("issues.mediaRequiredHint") : t("issues.mediaOptionalHint")}
       </p>
       <div className="space-y-2">
         {rows.map((url, index) => (
@@ -56,7 +56,7 @@ export function MediaUrlsField({
               type="url"
               value={url}
               onChange={(e) => updateAt(index, e.target.value)}
-              placeholder="https://… video preferred"
+              placeholder={t("issues.mediaPlaceholder")}
               required={required && index === 0}
             />
             <Button
@@ -65,7 +65,7 @@ export function MediaUrlsField({
               size="icon"
               onClick={() => removeAt(index)}
               disabled={rows.length === 1 && !url}
-              aria-label={`Remove media URL ${index + 1}`}
+              aria-label={t("issues.mediaRemoveAria", { index: index + 1 })}
             >
               <Trash2 className="h-4 w-4 text-[var(--danger)]" />
             </Button>

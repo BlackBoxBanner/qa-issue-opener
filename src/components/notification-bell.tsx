@@ -3,12 +3,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { Bell } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { enUS, th } from "date-fns/locale";
 import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/i18n/locale-provider";
+import { localizeNotification } from "@/i18n/localize-notification";
 import { cn } from "@/lib/utils";
 
 type NotificationItem = {
   id: string;
+  type?: string;
   title: string;
   body: string;
   read: boolean;
@@ -19,6 +23,8 @@ type NotificationItem = {
 const POLL_MS = 60_000;
 
 export function NotificationBell() {
+  const { t, locale } = useLocale();
+  const dateLocale = locale === "th" ? th : enUS;
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unread, setUnread] = useState(0);
@@ -105,7 +111,7 @@ export function NotificationBell() {
             return next;
           });
         }}
-        aria-label="Notifications"
+        aria-label={t("notifications.ariaLabel")}
       >
         <Bell className="h-5 w-5" />
         {unread > 0 ? (
@@ -118,45 +124,53 @@ export function NotificationBell() {
       {open ? (
         <div className="absolute right-0 z-50 mt-2 w-[min(100vw-2rem,22rem)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] shadow-lg">
           <div className="flex items-center justify-between border-b border-[var(--border)] px-3 py-2">
-            <p className="text-sm font-semibold text-[var(--ink)]">Notifications</p>
+            <p className="text-sm font-semibold text-[var(--ink)]">
+              {t("notifications.title")}
+            </p>
             <button
               type="button"
               className="text-xs text-[var(--muted)] hover:text-[var(--ink)]"
               onClick={markAllRead}
             >
-              Mark all read
+              {t("notifications.markAllRead")}
             </button>
           </div>
           <div className="max-h-80 overflow-y-auto">
             {items.length === 0 ? (
               <p className="px-3 py-6 text-center text-sm text-[var(--muted)]">
-                No notifications yet
+                {t("notifications.empty")}
               </p>
             ) : (
-              items.map((n) => (
-                <HoverPrefetchLink
-                  key={n.id}
-                  href={n.issue ? `/issues/${n.issue.id}` : "/"}
-                  className={cn(
-                    "block border-b border-[var(--border)] px-3 py-3 transition-colors hover:bg-[var(--surface)]",
-                    !n.read && "bg-[var(--unread)]",
-                  )}
-                  onClick={() => {
-                    void markOneRead(n.id);
-                    setOpen(false);
-                  }}
-                >
-                  <p className="text-sm font-medium text-[var(--ink)]">{n.title}</p>
-                  <p className="mt-0.5 line-clamp-2 text-xs text-[var(--muted)]">
-                    {n.body}
-                  </p>
-                  <p className="mt-1 text-[11px] text-[var(--muted)]">
-                    {formatDistanceToNow(new Date(n.createdAt), {
-                      addSuffix: true,
-                    })}
-                  </p>
-                </HoverPrefetchLink>
-              ))
+              items.map((n) => {
+                const localized = localizeNotification(n, t);
+                return (
+                  <HoverPrefetchLink
+                    key={n.id}
+                    href={n.issue ? `/issues/${n.issue.id}` : "/"}
+                    className={cn(
+                      "block border-b border-[var(--border)] px-3 py-3 transition-colors hover:bg-[var(--surface)]",
+                      !n.read && "bg-[var(--unread)]",
+                    )}
+                    onClick={() => {
+                      void markOneRead(n.id);
+                      setOpen(false);
+                    }}
+                  >
+                    <p className="text-sm font-medium text-[var(--ink)]">
+                      {localized.title}
+                    </p>
+                    <p className="mt-0.5 line-clamp-2 text-xs text-[var(--muted)]">
+                      {localized.body}
+                    </p>
+                    <p className="mt-1 text-[11px] text-[var(--muted)]">
+                      {formatDistanceToNow(new Date(n.createdAt), {
+                        addSuffix: true,
+                        locale: dateLocale,
+                      })}
+                    </p>
+                  </HoverPrefetchLink>
+                );
+              })
             )}
           </div>
         </div>

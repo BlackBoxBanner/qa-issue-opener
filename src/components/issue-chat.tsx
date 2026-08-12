@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ChatMessageBody } from "@/components/chat-message-body";
+import { useT } from "@/i18n/locale-provider";
+import { roleLabel } from "@/i18n/labels";
 import { cn } from "@/lib/utils";
 
 type Message = {
@@ -27,6 +29,7 @@ export function IssueChat({
   currentUserId: string;
   initialHasMore?: boolean;
 }) {
+  const t = useT();
   const [messages, setMessages] = useState(initialMessages);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [body, setBody] = useState("");
@@ -49,7 +52,7 @@ export function IssueChat({
     try {
       const res = await fetch(`/api/issues/${issueId}/messages?limit=50`);
       if (!res.ok) {
-        toast.error("Could not refresh chat");
+        toast.error(t("errors.couldNotRefreshChat"));
         return;
       }
       const data = await res.json();
@@ -74,7 +77,7 @@ export function IssueChat({
         `/api/issues/${issueId}/messages?limit=50&before=${oldestId}`,
       );
       if (!res.ok) {
-        toast.error("Could not load older messages");
+        toast.error(t("errors.couldNotLoadOlderMessages"));
         return;
       }
       const data = await res.json();
@@ -106,7 +109,7 @@ export function IssueChat({
         body: JSON.stringify({ body }),
       });
       if (!res.ok) {
-        toast.error("Could not send message");
+        toast.error(t("errors.couldNotSendMessage"));
         return;
       }
       const data = await res.json();
@@ -124,10 +127,10 @@ export function IssueChat({
     <div className="flex h-[28rem] flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
       <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] px-4 py-3">
         <div>
-          <h3 className="text-sm font-semibold text-[var(--ink)]">Issue chat</h3>
-          <p className="text-xs text-[var(--muted)]">
-            Not live — refresh to load new messages
-          </p>
+          <h3 className="text-sm font-semibold text-[var(--ink)]">
+            {t("issues.chatTitle")}
+          </h3>
+          <p className="text-xs text-[var(--muted)]">{t("issues.chatSubtitle")}</p>
         </div>
         <Button
           type="button"
@@ -137,7 +140,7 @@ export function IssueChat({
           disabled={refreshing || sending}
         >
           <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} />
-          Refresh
+          {t("issues.chatRefresh")}
         </Button>
       </div>
       <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
@@ -150,13 +153,13 @@ export function IssueChat({
               onClick={loadOlder}
               disabled={loadingOlder}
             >
-              {loadingOlder ? "Loading…" : "Load older messages"}
+              {loadingOlder ? t("common.loading") : t("issues.chatLoadOlder")}
             </Button>
           </div>
         ) : null}
         {messages.length === 0 ? (
           <p className="py-8 text-center text-sm text-[var(--muted)]">
-            No messages yet. Start the conversation, then refresh to see replies.
+            {t("issues.chatEmpty")}
           </p>
         ) : (
           messages.map((m) => {
@@ -180,7 +183,7 @@ export function IssueChat({
                       mine ? "text-[var(--primary-fg)]/70" : "text-[var(--muted)]",
                     )}
                   >
-                    {m.author.name} · {m.author.role} ·{" "}
+                    {m.author.name} · {roleLabel(m.author.role, t)} ·{" "}
                     {format(new Date(m.createdAt), "MMM d, HH:mm")}
                   </p>
                   <ChatMessageBody body={m.body} mine={mine} />
@@ -198,7 +201,7 @@ export function IssueChat({
         <Textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
-          placeholder="Write a message…"
+          placeholder={t("issues.chatPlaceholder")}
           className="min-h-[44px] resize-none"
           rows={2}
         />

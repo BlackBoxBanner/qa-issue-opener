@@ -32,6 +32,13 @@ export function applyAppearance(
   } catch {
     /* private mode / blocked storage */
   }
+  try {
+    window.dispatchEvent(
+      new CustomEvent("qa-appearance", { detail: { theme, density } }),
+    );
+  } catch {
+    /* ignore */
+  }
 }
 
 /** Inline bootstrap for root layout — keeps first paint aligned with preference. */

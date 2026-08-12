@@ -1,0 +1,319 @@
+"use client";
+
+import Link from "next/link";
+import { formatDistanceToNow } from "date-fns";
+import { enUS, th } from "date-fns/locale";
+import { StatusBadge } from "@/components/status-badge";
+import { ScopeBadge } from "@/components/scope-badge";
+import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
+import { PageLoading } from "@/components/page-loading";
+import { useLocale, useT } from "@/i18n/locale-provider";
+import { statusLabel, scopeLabel } from "@/i18n/labels";
+import { ISSUE_SCOPES, type AppIssueScope, type AppIssueStatus } from "@/lib/types";
+
+const PAGE_SIZE = 50;
+
+export type IssuesListIssue = {
+  id: string;
+  title: string;
+  scope: string;
+  status: string;
+  updatedAt: string | Date;
+  createdBy: { name: string };
+  assignee: { name: string } | null;
+  _count: { messages: number };
+};
+
+function buildFilterHref(
+  base: Record<string, string | undefined>,
+  overrides: Record<string, string | undefined> = {},
+) {
+  const params = new URLSearchParams();
+  const merged = { ...base, ...overrides };
+  for (const [key, value] of Object.entries(merged)) {
+    if (value) params.set(key, value);
+  }
+  const qs = params.toString();
+  return qs ? `/issues?${qs}` : "/issues";
+}
+
+export function IssuesListClient({
+  issues,
+  total,
+  page,
+  totalPages,
+  hasPrev,
+  hasNext,
+  filterBase,
+  sp,
+  userRole,
+}: {
+  issues: IssuesListIssue[];
+  total: number;
+  page: number;
+  totalPages: number;
+  hasPrev: boolean;
+  hasNext: boolean;
+  filterBase: {
+    scope?: string;
+    status?: string;
+    area?: string;
+    all?: string;
+  };
+  sp: {
+    scope?: string;
+    status?: string;
+    area?: string;
+  };
+  userRole: string;
+}) {
+  const t = useT();
+  const { locale } = useLocale();
+  const dateLocale = locale === "th" ? th : enUS;
+
+  const ownershipFilters = [
+    {
+      href: "/issues?all=1",
+      label: t("issues.filterAll"),
+      active: !sp.scope && !sp.status && !sp.area,
+    },
+    {
+      href: "/issues?scope=mine",
+      label: t("issues.filterMyIssues"),
+      show: userRole === "QA" || userRole === "ADMIN",
+      active: sp.scope === "mine",
+    },
+    {
+      href: "/issues?scope=assigned",
+      label: t("issues.filterAssignedToMe"),
+      show: userRole === "DEVELOPER" || userRole === "ADMIN",
+      active: sp.scope === "assigned",
+    },
+    {
+      href: "/issues?status=OPEN",
+      label: statusLabel("OPEN", t),
+      active: sp.status === "OPEN",
+    },
+    {
+      href: "/issues?status=IN_PROGRESS",
+      label: statusLabel("IN_PROGRESS", t),
+      active: sp.status === "IN_PROGRESS",
+    },
+    {
+      href: "/issues?status=DEPLOY_PENDING",
+      label: statusLabel("DEPLOY_PENDING", t),
+      active: sp.status === "DEPLOY_PENDING",
+    },
+    {
+      href: "/issues?status=READY_TO_SHIP",
+      label: statusLabel("READY_TO_SHIP", t),
+      active: sp.status === "READY_TO_SHIP",
+    },
+    {
+      href: "/issues?status=RESOLVED",
+      label: statusLabel("RESOLVED", t),
+      active: sp.status === "RESOLVED",
+    },
+    {
+      href: "/issues?status=CLOSED",
+      label: statusLabel("CLOSED", t),
+      active: sp.status === "CLOSED",
+    },
+    {
+      href: "/issues?status=REOPENED",
+      label: statusLabel("REOPENED", t),
+      active: sp.status === "REOPENED",
+    },
+  ];
+
+  const areaFilters = ISSUE_SCOPES.map((scope) => ({
+    href: buildFilterHref(
+      { scope: sp.scope, status: sp.status },
+      { area: scope.value },
+    ),
+    label: scopeLabel(scope.value, t),
+    active: sp.area === scope.value,
+  }));
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold text-[var(--ink)] sm:text-2xl">
+            {t("issues.title")}
+          </h1>
+          <p className="text-sm text-[var(--muted)]">{t("issues.subtitle")}</p>
+        </div>
+        {userRole === "QA" && (
+          <Link
+            href="/issues/new"
+            prefetch
+            className="inline-flex h-10 w-full shrink-0 items-center justify-center rounded-md bg-[var(--primary)] px-4 text-sm font-medium text-[var(--primary-fg)] hover:bg-[var(--primary-hover)] sm:w-auto"
+          >
+            {t("issues.newIssue")}
+          </Link>
+        )}
+      </div>
+
+      <div className="space-y-2">
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
+          {ownershipFilters
+            .filter((f) => f.show !== false)
+            .map((f) => (
+              <Link
+                key={f.href}
+                href={f.href}
+                prefetch
+                className={`shrink-0 rounded-md border px-3 py-1.5 text-xs font-medium ${
+                  f.active
+                    ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]"
+                    : "border-[var(--border)] bg-[var(--surface-raised)] text-[var(--muted)] hover:text-[var(--ink)]"
+                }`}
+              >
+                {f.label}
+              </Link>
+            ))}
+        </div>
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
+          {areaFilters.map((f) => (
+            <Link
+              key={f.href}
+              href={f.href}
+              prefetch
+              className={`shrink-0 rounded-md border px-3 py-1.5 text-xs font-medium ${
+                f.active
+                  ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]"
+                  : "border-[var(--border)] bg-[var(--surface-raised)] text-[var(--muted)] hover:text-[var(--ink)]"
+              }`}
+            >
+              {f.label}
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
+        <div className="hidden grid-cols-[minmax(0,1fr)_88px_110px_120px_96px] gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-[var(--row-px)] py-2 text-xs font-medium uppercase tracking-wide text-[var(--muted)] md:grid">
+          <span>{t("issues.colTitle")}</span>
+          <span>{t("issues.colScope")}</span>
+          <span>{t("issues.colStatus")}</span>
+          <span>{t("issues.colAssignee")}</span>
+          <span>{t("issues.colUpdated")}</span>
+        </div>
+        {issues.length === 0 ? (
+          <p className="px-[var(--row-px)] py-10 text-center text-sm text-[var(--muted)]">
+            {t("issues.empty")}
+          </p>
+        ) : (
+          issues.map((issue) => (
+            <HoverPrefetchLink
+              key={issue.id}
+              href={`/issues/${issue.id}`}
+              className="block border-b border-[var(--border)] last:border-b-0 hover:bg-[var(--surface)]"
+            >
+              <div className="space-y-2.5 px-[var(--row-px)] py-3 md:hidden">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 flex-1 text-sm font-medium leading-snug text-[var(--ink)]">
+                    {issue.title}
+                  </p>
+                  <div className="shrink-0">
+                    <StatusBadge status={issue.status as AppIssueStatus} />
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <ScopeBadge scope={issue.scope as AppIssueScope} />
+                  <span className="rounded-md bg-[var(--hover)] px-2 py-0.5 text-xs text-[var(--muted)]">
+                    {issue.assignee?.name ?? t("common.unassigned")}
+                  </span>
+                </div>
+                <p className="text-xs text-[var(--muted)]">
+                  {issue.createdBy.name}
+                  <span className="mx-1.5 text-[var(--border-strong)]">·</span>
+                  {t("common.messagesCount", { count: issue._count.messages })}
+                  <span className="mx-1.5 text-[var(--border-strong)]">·</span>
+                  {formatDistanceToNow(new Date(issue.updatedAt), {
+                    addSuffix: true,
+                    locale: dateLocale,
+                  })}
+                </p>
+              </div>
+
+              <div className="hidden grid-cols-[minmax(0,1fr)_88px_110px_120px_96px] items-center gap-3 px-[var(--row-px)] py-[var(--row-py)] md:grid">
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-[var(--ink)]">
+                    {issue.title}
+                  </p>
+                  <p className="truncate text-xs text-[var(--muted)]">
+                    {t("common.byAuthorMessages", {
+                      name: issue.createdBy.name,
+                      count: issue._count.messages,
+                    })}
+                  </p>
+                </div>
+                <ScopeBadge scope={issue.scope as AppIssueScope} />
+                <StatusBadge status={issue.status as AppIssueStatus} />
+                <p className="truncate text-sm text-[var(--muted)]">
+                  {issue.assignee?.name ?? t("common.unassigned")}
+                </p>
+                <p className="text-xs text-[var(--muted)]">
+                  {formatDistanceToNow(new Date(issue.updatedAt), {
+                    addSuffix: true,
+                    locale: dateLocale,
+                  })}
+                </p>
+              </div>
+            </HoverPrefetchLink>
+          ))
+        )}
+      </div>
+
+      {total > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-[var(--muted)]">
+          <p>
+            {t("common.showingRangeOf", {
+              from: (page - 1) * PAGE_SIZE + 1,
+              to: Math.min(page * PAGE_SIZE, total),
+              total,
+            })}
+          </p>
+          <div className="flex gap-2">
+            {hasPrev ? (
+              <Link
+                href={buildFilterHref(filterBase, { page: String(page - 1) })}
+                prefetch
+                className="rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface)]"
+              >
+                {t("common.previous")}
+              </Link>
+            ) : (
+              <span className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--muted)] opacity-50">
+                {t("common.previous")}
+              </span>
+            )}
+            <span className="px-2 py-1.5 text-xs">
+              {t("common.pageOf", { page, totalPages })}
+            </span>
+            {hasNext ? (
+              <Link
+                href={buildFilterHref(filterBase, { page: String(page + 1) })}
+                prefetch
+                className="rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface)]"
+              >
+                {t("common.next")}
+              </Link>
+            ) : (
+              <span className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--muted)] opacity-50">
+                {t("common.next")}
+              </span>
+            )}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function IssuesLoadingFallback() {
+  const t = useT();
+  return <PageLoading label={t("issues.loading")} />;
+}

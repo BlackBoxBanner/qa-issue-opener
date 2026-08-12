@@ -11,7 +11,9 @@ import {
   MediaUrlsField,
   cleanMediaUrls,
 } from "@/components/media-urls-field";
-import { ISSUE_SCOPES, type AppIssueScope } from "@/lib/types";
+import { useT } from "@/i18n/locale-provider";
+import { localizedIssueScopes, mapApiError } from "@/i18n/labels";
+import { type AppIssueScope } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export default function NewIssueForm({
@@ -21,6 +23,7 @@ export default function NewIssueForm({
   mediaHint: string;
   requireMedia: boolean;
 }) {
+  const t = useT();
   const router = useRouter();
   const { data: session, status } = useSession();
   const [title, setTitle] = useState("");
@@ -30,6 +33,7 @@ export default function NewIssueForm({
   const [mediaUrls, setMediaUrls] = useState<string[]>([""]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const scopes = localizedIssueScopes(t);
 
   useEffect(() => {
     if (status === "authenticated") {
@@ -43,12 +47,12 @@ export default function NewIssueForm({
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (!scope) {
-      setError("Choose a scope for this issue");
+      setError(t("errors.chooseScope"));
       return;
     }
     const cleaned = cleanMediaUrls(mediaUrls);
     if (requireMedia && cleaned.length === 0) {
-      setError("Add at least one media URL");
+      setError(t("errors.addMediaUrl"));
       return;
     }
     setLoading(true);
@@ -67,7 +71,12 @@ export default function NewIssueForm({
     setLoading(false);
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      setError(typeof data.error === "string" ? data.error : "Could not create issue");
+      setError(
+        mapApiError(
+          typeof data.error === "string" ? data.error : "Could not create issue",
+          t,
+        ),
+      );
       return;
     }
     const data = await res.json();
@@ -79,11 +88,14 @@ export default function NewIssueForm({
     <div className="mx-auto max-w-2xl space-y-4">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-[var(--ink)]">
-          Create issue
+          {t("issues.createTitle")}
         </h1>
         <p className="text-sm text-[var(--muted)]">
-          Fields marked Required must be filled before creating. Media is{" "}
-          {requireMedia ? "required" : "optional"} for this workspace.
+          {t("issues.createSubtitle", {
+            mediaPolicy: requireMedia
+              ? t("issues.mediaRequired")
+              : t("issues.mediaOptional"),
+          })}
         </p>
       </div>
 
@@ -93,16 +105,14 @@ export default function NewIssueForm({
       >
         <fieldset className="space-y-2">
           <legend className="inline-flex flex-wrap items-center gap-1.5 text-sm font-medium text-[var(--ink)]">
-            <span>Scope</span>
+            <span>{t("issues.scope")}</span>
             <span className="rounded bg-[var(--danger-soft)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--danger)]">
-              Required
+              {t("common.required")}
             </span>
           </legend>
-          <p className="text-xs text-[var(--muted)]">
-            Backend, storefront, vendor, admin, or other
-          </p>
+          <p className="text-xs text-[var(--muted)]">{t("issues.scopeHint")}</p>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {ISSUE_SCOPES.map((option) => {
+            {scopes.map((option) => {
               const selected = scope === option.value;
               return (
                 <button
@@ -130,7 +140,7 @@ export default function NewIssueForm({
 
         <div className="space-y-1.5">
           <Label htmlFor="title" required>
-            Title
+            {t("issues.titleLabel")}
           </Label>
           <Input
             id="title"
@@ -138,12 +148,12 @@ export default function NewIssueForm({
             onChange={(e) => setTitle(e.target.value)}
             required
             minLength={3}
-            placeholder="Short reproducible summary"
+            placeholder={t("issues.titlePlaceholder")}
           />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="description" required>
-            Description
+            {t("issues.description")}
           </Label>
           <Textarea
             id="description"
@@ -152,15 +162,15 @@ export default function NewIssueForm({
             required
             minLength={10}
             rows={4}
-            placeholder="What happened? Expected vs actual, environment, impact…"
+            placeholder={t("issues.descriptionPlaceholder")}
           />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="reproductionSteps" required>
-            How to recreate
+            {t("issues.howToRecreate")}
           </Label>
           <p className="text-xs text-[var(--muted)]">
-            Numbered steps so a developer can reproduce the issue.
+            {t("issues.howToRecreateHint")}
           </p>
           <Textarea
             id="reproductionSteps"
@@ -169,7 +179,7 @@ export default function NewIssueForm({
             required
             minLength={10}
             rows={6}
-            placeholder={"1. Go to …\n2. Click …\n3. See error …"}
+            placeholder={t("issues.howToRecreatePlaceholder")}
           />
         </div>
 
@@ -182,7 +192,7 @@ export default function NewIssueForm({
 
         {error ? <p className="text-sm text-[var(--danger)]">{error}</p> : null}
         <Button type="submit" disabled={loading || !scope}>
-          {loading ? "Creating…" : "Create issue"}
+          {loading ? t("common.creating") : t("issues.submit")}
         </Button>
       </form>
     </div>

@@ -21,13 +21,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useT } from "@/i18n/locale-provider";
 import {
-  formatIssueStatusLabel,
-  getStatusMeta,
-  ISSUE_SCOPES,
-  type AppIssueScope,
-  type AppIssueStatus,
-} from "@/lib/types";
+  localizedIssueScopes,
+  mapApiError,
+  statusDescription,
+  statusLabel,
+} from "@/i18n/labels";
+import type { AppIssueScope, AppIssueStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type IssueDetail = {
@@ -71,6 +72,7 @@ export function IssueDetailClient({
   historySlot: ReactNode;
   chatSlot: ReactNode;
 }) {
+  const t = useT();
   const router = useRouter();
   const [issue, setIssue] = useState(initial);
   const [title, setTitle] = useState(initial.title);
@@ -89,6 +91,7 @@ export function IssueDetailClient({
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState(false);
+  const scopes = localizedIssueScopes(t);
 
   async function saveEdits(e: FormEvent) {
     e.preventDefault();
@@ -108,7 +111,10 @@ export function IssueDetailClient({
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         toast.error(
-          typeof data.error === "string" ? data.error : "Update failed",
+          mapApiError(
+            typeof data.error === "string" ? data.error : "Update failed",
+            t,
+          ),
         );
         return;
       }
@@ -116,7 +122,7 @@ export function IssueDetailClient({
       setIssue((prev) => ({ ...prev, ...data.issue }));
       setMediaUrls(data.issue.mediaUrls?.length ? data.issue.mediaUrls : [""]);
       setEditing(false);
-      toast.success("Issue updated");
+      toast.success(t("toasts.issueUpdated"));
       router.refresh();
     } finally {
       setSaving(false);
@@ -137,11 +143,18 @@ export function IssueDetailClient({
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         toast.error(
-          typeof data.error === "string" ? data.error : "Status update failed",
+          mapApiError(
+            typeof data.error === "string"
+              ? data.error
+              : "Status update failed",
+            t,
+          ),
         );
         return;
       }
-      toast.success(`Moved to ${formatIssueStatusLabel(next)}`);
+      toast.success(
+        t("toasts.movedTo", { status: statusLabel(next, t) }),
+      );
       setNote("");
       router.refresh();
     } finally {
@@ -152,7 +165,7 @@ export function IssueDetailClient({
   async function saveAssignee() {
     const nextId = assigneeId || null;
     if (nextId === (issue.assigneeId ?? null)) {
-      toast.message("Assignee unchanged");
+      toast.message(t("toasts.assigneeUnchanged"));
       return;
     }
     setSaving(true);
@@ -165,7 +178,12 @@ export function IssueDetailClient({
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         toast.error(
-          typeof data.error === "string" ? data.error : "Assignee update failed",
+          mapApiError(
+            typeof data.error === "string"
+              ? data.error
+              : "Assignee update failed",
+            t,
+          ),
         );
         return;
       }
@@ -178,8 +196,8 @@ export function IssueDetailClient({
       }));
       toast.success(
         data.issue.assignee
-          ? `Assigned to ${data.issue.assignee.name}`
-          : "Issue unassigned",
+          ? t("toasts.assignedTo", { name: data.issue.assignee.name })
+          : t("toasts.issueUnassigned"),
       );
       router.refresh();
     } finally {
@@ -188,7 +206,6 @@ export function IssueDetailClient({
   }
 
   const locked = Boolean(issue.acknowledgedAt) && !canEdit;
-  const statusMeta = getStatusMeta(issue.status);
   const assigneeDirty = (assigneeId || null) !== (issue.assigneeId ?? null);
 
   return (
@@ -199,7 +216,7 @@ export function IssueDetailClient({
           className="inline-flex items-center gap-1.5 text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
         >
           <ArrowLeft className="h-4 w-4" />
-          Issues
+          {t("issues.breadcrumbIssues")}
         </Link>
         <span className="text-[var(--border-strong)]">/</span>
         <span className="truncate text-sm text-[var(--muted)]">
@@ -216,7 +233,7 @@ export function IssueDetailClient({
               {locked ? (
                 <span className="inline-flex items-center gap-1 rounded-md bg-[var(--surface)] px-2 py-0.5 text-xs text-[var(--muted)]">
                   <Lock className="h-3 w-3" />
-                  Locked for QA edits
+                  {t("issues.lockedForQa")}
                 </span>
               ) : null}
             </div>
@@ -224,7 +241,7 @@ export function IssueDetailClient({
               {issue.title}
             </h1>
             <p className="max-w-2xl text-sm text-[var(--muted)]">
-              {statusMeta?.description}
+              {statusDescription(issue.status, t)}
             </p>
           </div>
           {canEdit ? (
@@ -233,23 +250,23 @@ export function IssueDetailClient({
               variant={editing ? "secondary" : "outline"}
               onClick={() => setEditing((v) => !v)}
             >
-              {editing ? "Cancel edit" : "Edit issue"}
+              {editing ? t("issues.cancelEdit") : t("issues.editIssue")}
             </Button>
           ) : null}
         </div>
 
         <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <MetaItem label="Reporter" value={issue.createdBy.name} />
+          <MetaItem label={t("issues.reporter")} value={issue.createdBy.name} />
           <MetaItem
-            label="Assignee"
-            value={issue.assignee?.name ?? "Unassigned"}
+            label={t("issues.assignee")}
+            value={issue.assignee?.name ?? t("common.unassigned")}
           />
           <MetaItem
-            label="Created"
+            label={t("issues.created")}
             value={format(new Date(issue.createdAt), "MMM d, yyyy HH:mm")}
           />
           <MetaItem
-            label="Updated"
+            label={t("issues.updated")}
             value={format(new Date(issue.updatedAt), "MMM d, yyyy HH:mm")}
           />
         </dl>
@@ -259,19 +276,21 @@ export function IssueDetailClient({
         <div className="min-w-0 space-y-6">
           {editing && canEdit ? (
             <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-5">
-              <h2 className="text-sm font-semibold text-[var(--ink)]">Edit details</h2>
+              <h2 className="text-sm font-semibold text-[var(--ink)]">
+                {t("issues.editDetails")}
+              </h2>
               <p className="mt-1 text-xs text-[var(--muted)]">
-                Editable until a developer moves this issue into In Progress.
+                {t("issues.editDetailsHint")}
               </p>
               <form onSubmit={saveEdits} className="mt-4 space-y-4">
                 <div className="space-y-1.5">
-                  <Label>Scope</Label>
+                  <Label>{t("issues.scope")}</Label>
                   <select
                     className={selectClass}
                     value={scope}
                     onChange={(e) => setScope(e.target.value as AppIssueScope)}
                   >
-                    {ISSUE_SCOPES.map((option) => (
+                    {scopes.map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.label}
                       </option>
@@ -279,7 +298,7 @@ export function IssueDetailClient({
                   </select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Title</Label>
+                  <Label>{t("issues.titleLabel")}</Label>
                   <Input
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
@@ -288,7 +307,7 @@ export function IssueDetailClient({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Description</Label>
+                  <Label>{t("issues.description")}</Label>
                   <Textarea
                     rows={5}
                     value={description}
@@ -298,7 +317,7 @@ export function IssueDetailClient({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>How to recreate</Label>
+                  <Label>{t("issues.howToRecreate")}</Label>
                   <Textarea
                     rows={6}
                     value={reproductionSteps}
@@ -309,7 +328,7 @@ export function IssueDetailClient({
                 </div>
                 <MediaUrlsField urls={mediaUrls} onChange={setMediaUrls} />
                 <Button type="submit" disabled={saving}>
-                  {saving ? "Saving…" : "Save changes"}
+                  {saving ? t("common.saving") : t("issues.saveChanges")}
                 </Button>
               </form>
             </section>
@@ -317,13 +336,13 @@ export function IssueDetailClient({
             <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
               <div className="border-b border-[var(--border)] px-5 py-3">
                 <h2 className="text-sm font-semibold text-[var(--ink)]">
-                  Description
+                  {t("issues.description")}
                 </h2>
               </div>
               <div className="space-y-5 px-5 py-5">
                 <div>
                   <h3 className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
-                    Description
+                    {t("issues.description")}
                   </h3>
                   <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--ink)]">
                     {issue.description}
@@ -331,7 +350,7 @@ export function IssueDetailClient({
                 </div>
                 <div>
                   <h3 className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
-                    How to recreate
+                    {t("issues.howToRecreate")}
                   </h3>
                   {issue.reproductionSteps.trim() ? (
                     <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--ink)]">
@@ -339,13 +358,13 @@ export function IssueDetailClient({
                     </p>
                   ) : (
                     <p className="mt-2 text-sm text-[var(--muted)]">
-                      No reproduction steps were provided.
+                      {t("issues.noReproductionSteps")}
                     </p>
                   )}
                 </div>
                 <div>
                   <h3 className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
-                    Media
+                    {t("issues.media")}
                   </h3>
                   {issue.mediaUrls.length > 0 ? (
                     <ul className="mt-2 space-y-2">
@@ -367,7 +386,7 @@ export function IssueDetailClient({
                     </ul>
                   ) : (
                     <p className="mt-2 text-sm text-[var(--muted)]">
-                      No media links attached.
+                      {t("issues.noMedia")}
                     </p>
                   )}
                 </div>
@@ -387,29 +406,28 @@ export function IssueDetailClient({
                 </span>
                 <div>
                   <h2 className="text-sm font-semibold text-[var(--ink)]">
-                    Update workflow
+                    {t("issues.updateWorkflow")}
                   </h2>
                   <p className="text-xs text-[var(--muted)]">
-                    Role-based moves for this issue
+                    {t("issues.updateWorkflowHint")}
                   </p>
                 </div>
               </div>
 
               <div className="mb-4 rounded-lg bg-[var(--surface)] px-3 py-2 text-xs leading-5 text-[var(--muted)]">
-                Backlog → In Progress → Deploy Pending → Ready to Ship →
-                Resolved. Cancel available on most steps; Cancel → Re-open.
+                {t("issues.workflowLegend")}
               </div>
 
               <div className="space-y-3">
                 {canAssign ? (
                   <div className="space-y-1.5">
-                    <Label>Assignee</Label>
+                    <Label>{t("issues.assignee")}</Label>
                     <select
                       className={selectClass}
                       value={assigneeId}
                       onChange={(e) => setAssigneeId(e.target.value)}
                     >
-                      <option value="">Unassigned</option>
+                      <option value="">{t("common.unassigned")}</option>
                       {developers.map((d) => (
                         <option key={d.id} value={d.id}>
                           {d.name}
@@ -423,10 +441,12 @@ export function IssueDetailClient({
                       disabled={saving || !assigneeDirty}
                       onClick={() => void saveAssignee()}
                     >
-                      {saving && assigneeDirty ? "Saving…" : "Save assignee"}
+                      {saving && assigneeDirty
+                        ? t("common.saving")
+                        : t("issues.saveAssignee")}
                     </Button>
                     <p className="text-[11px] leading-4 text-[var(--muted)]">
-                      Change who owns this issue without moving status.
+                      {t("issues.assigneeHint")}
                     </p>
                   </div>
                 ) : null}
@@ -439,7 +459,7 @@ export function IssueDetailClient({
                     )}
                   >
                     <div className="space-y-1.5">
-                      <Label>Next status</Label>
+                      <Label>{t("issues.nextStatus")}</Label>
                       <select
                         className={selectClass}
                         value={status}
@@ -450,25 +470,26 @@ export function IssueDetailClient({
                       >
                         {statusOptions.length === 0 ? (
                           <option value={issue.status}>
-                            {formatIssueStatusLabel(issue.status)} — no moves
-                            left
+                            {t("issues.noMovesLeft", {
+                              status: statusLabel(issue.status, t),
+                            })}
                           </option>
                         ) : (
                           statusOptions.map((s) => (
                             <option key={s} value={s}>
-                              {formatIssueStatusLabel(s)}
+                              {statusLabel(s, t)}
                             </option>
                           ))
                         )}
                       </select>
                     </div>
                     <div className="space-y-1.5">
-                      <Label>Note</Label>
+                      <Label>{t("issues.note")}</Label>
                       <Textarea
                         rows={2}
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
-                        placeholder="Optional note for this status change"
+                        placeholder={t("issues.notePlaceholder")}
                       />
                     </div>
                     <Button
@@ -477,7 +498,9 @@ export function IssueDetailClient({
                       disabled={saving || statusOptions.length === 0}
                       onClick={() => updateStatus(status)}
                     >
-                      {saving && !assigneeDirty ? "Updating…" : "Apply status"}
+                      {saving && !assigneeDirty
+                        ? t("common.updating")
+                        : t("issues.applyStatus")}
                     </Button>
                   </div>
                 ) : null}

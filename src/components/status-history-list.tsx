@@ -1,8 +1,9 @@
+"use client";
+
 import { format } from "date-fns";
-import {
-  formatIssueStatusLabel,
-  type AppIssueStatus,
-} from "@/lib/types";
+import { useT } from "@/i18n/locale-provider";
+import { statusLabel } from "@/i18n/labels";
+import type { AppIssueStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export type StatusHistoryItem = {
@@ -19,15 +20,19 @@ export function StatusHistoryList({
 }: {
   items: StatusHistoryItem[];
 }) {
+  const t = useT();
+
   return (
     <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
       <div className="border-b border-[var(--border)] px-5 py-3">
-        <h2 className="text-sm font-semibold text-[var(--ink)]">Activity</h2>
-        <p className="text-xs text-[var(--muted)]">Status changes over time</p>
+        <h2 className="text-sm font-semibold text-[var(--ink)]">
+          {t("issues.activityTitle")}
+        </h2>
+        <p className="text-xs text-[var(--muted)]">{t("issues.activitySubtitle")}</p>
       </div>
       <ol className="relative space-y-0 px-5 py-4">
         {items.length === 0 ? (
-          <p className="text-sm text-[var(--muted)]">No status changes yet.</p>
+          <p className="text-sm text-[var(--muted)]">{t("issues.activityEmpty")}</p>
         ) : (
           items.map((h, index) => (
             <li key={h.id} className="relative flex gap-3 pb-5 last:pb-0">
@@ -47,9 +52,9 @@ export function StatusHistoryList({
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-[var(--ink)]">
                   {h.fromStatus
-                    ? formatIssueStatusLabel(h.fromStatus)
-                    : "Created"}{" "}
-                  → {formatIssueStatusLabel(h.toStatus)}
+                    ? statusLabel(h.fromStatus, t)
+                    : t("issues.activityCreated")}{" "}
+                  → {statusLabel(h.toStatus, t)}
                 </p>
                 <p className="mt-0.5 text-xs text-[var(--muted)]">
                   {h.changedBy.name} ·{" "}

@@ -1,5 +1,8 @@
-import { formatIssueStatusLabel } from "@/lib/types";
+"use client";
+
 import { Badge } from "@/components/ui/badge";
+import { useT } from "@/i18n/locale-provider";
+import { statusLabel } from "@/i18n/labels";
 import { cn } from "@/lib/utils";
 
 const styles: Record<string, string> = {
@@ -13,9 +16,10 @@ const styles: Record<string, string> = {
 };
 
 export function StatusBadge({ status }: { status: string }) {
+  const t = useT();
   return (
     <Badge className={cn(styles[status] ?? "bg-[var(--hover)] text-[var(--muted)]")}>
-      {formatIssueStatusLabel(status)}
+      {statusLabel(status, t)}
     </Badge>
   );
 }

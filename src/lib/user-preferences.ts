@@ -11,6 +11,9 @@ export type ThemePreference = (typeof THEME_VALUES)[number];
 export const DENSITY_VALUES = ["comfortable", "compact"] as const;
 export type DensityPreference = (typeof DENSITY_VALUES)[number];
 
+export const LOCALE_VALUES = ["en", "th"] as const;
+export type LocalePreference = (typeof LOCALE_VALUES)[number];
+
 export const NOTIFICATION_TYPE_VALUES = [
   "ISSUE_CREATED",
   "ISSUE_ACKNOWLEDGED",
@@ -63,6 +66,7 @@ export const NOTIFICATION_TYPE_OPTIONS: Array<{
 export type UserPreferences = {
   theme: ThemePreference;
   density: DensityPreference;
+  locale: LocalePreference;
   defaultIssueScope: "" | "mine" | "assigned";
   defaultIssueStatus: "" | AppIssueStatus;
   defaultIssueArea: "" | AppIssueScope;
@@ -72,6 +76,7 @@ export type UserPreferences = {
 export const DEFAULT_USER_PREFERENCES: UserPreferences = {
   theme: "system",
   density: "comfortable",
+  locale: "en",
   defaultIssueScope: "",
   defaultIssueStatus: "",
   defaultIssueArea: "",
@@ -84,6 +89,10 @@ function isTheme(value: string): value is ThemePreference {
 
 function isDensity(value: string): value is DensityPreference {
   return (DENSITY_VALUES as readonly string[]).includes(value);
+}
+
+function isLocale(value: string): value is LocalePreference {
+  return (LOCALE_VALUES as readonly string[]).includes(value);
 }
 
 function isIssueOwnership(value: string): value is "" | "mine" | "assigned" {
@@ -106,6 +115,7 @@ function isAreaOrEmpty(value: string): value is "" | AppIssueScope {
 export function normalizePreferences(raw: {
   theme: string;
   density: string;
+  locale?: string;
   defaultIssueScope: string;
   defaultIssueStatus: string;
   defaultIssueArea: string;
@@ -117,6 +127,10 @@ export function normalizePreferences(raw: {
     density: isDensity(raw.density)
       ? raw.density
       : DEFAULT_USER_PREFERENCES.density,
+    locale:
+      raw.locale && isLocale(raw.locale)
+        ? raw.locale
+        : DEFAULT_USER_PREFERENCES.locale,
     defaultIssueScope: isIssueOwnership(raw.defaultIssueScope)
       ? raw.defaultIssueScope
       : "",
