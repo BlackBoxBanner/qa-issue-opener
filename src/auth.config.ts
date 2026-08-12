@@ -23,11 +23,15 @@ export const authConfig = {
       }
       return true;
     },
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
       if (user) {
         token.id = user.id!;
         token.role = user.role as AppRole;
         token.username = user.username as string;
+        if (user.name) token.name = user.name;
+      }
+      if (trigger === "update" && session && typeof session.name === "string") {
+        token.name = session.name;
       }
       return token;
     },
@@ -36,6 +40,7 @@ export const authConfig = {
         session.user.id = token.id as string;
         session.user.role = token.role as AppRole;
         session.user.username = token.username as string;
+        if (token.name) session.user.name = token.name as string;
       }
       return session;
     },

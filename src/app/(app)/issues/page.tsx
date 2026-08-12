@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { StatusBadge } from "@/components/status-badge";
@@ -8,6 +9,11 @@ import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { PageLoading } from "@/components/page-loading";
 import { formatDistanceToNow } from "date-fns";
 import { ISSUE_SCOPES, isIssueScope } from "@/lib/types";
+import {
+  buildIssuesHrefFromPreferences,
+  preferencesHaveIssueDefaults,
+} from "@/lib/user-preferences";
+import { getUserPreferences } from "@/lib/user-preferences-server";
 
 const PAGE_SIZE = 50;
 
@@ -16,6 +22,7 @@ type SearchParams = Promise<{
   status?: string;
   area?: string;
   page?: string;
+  all?: string;
 }>;
 
 function buildFilterHref(
@@ -48,6 +55,16 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
   const user = session!.user;
   const sp = await searchParams;
 
+  const hasFilterParams = Boolean(
+    sp.scope || sp.status || sp.area || sp.page || sp.all,
+  );
+  if (!hasFilterParams) {
+    const prefs = await getUserPreferences(user.id);
+    if (preferencesHaveIssueDefaults(prefs)) {
+      redirect(buildIssuesHrefFromPreferences(prefs));
+    }
+  }
+
   const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
   const skip = (page - 1) * PAGE_SIZE;
 
@@ -67,6 +84,7 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
     scope: sp.scope,
     status: sp.status,
     area: sp.area,
+    all: !sp.scope && !sp.status && !sp.area ? "1" : undefined,
   };
 
   const [issues, total] = await Promise.all([
@@ -94,7 +112,11 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
   const hasNext = page < totalPages;
 
   const ownershipFilters = [
-    { href: "/issues", label: "All", active: !sp.scope && !sp.status && !sp.area },
+    {
+      href: "/issues?all=1",
+      label: "All",
+      active: !sp.scope && !sp.status && !sp.area,
+    },
     {
       href: "/issues?scope=mine",
       label: "My issues",
@@ -141,7 +163,10 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
   ];
 
   const areaFilters = ISSUE_SCOPES.map((scope) => ({
-    href: `/issues?area=${scope.value}`,
+    href: buildFilterHref(
+      { scope: sp.scope, status: sp.status },
+      { area: scope.value },
+    ),
     label: scope.label,
     active: sp.area === scope.value,
   }));
@@ -178,7 +203,7 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
                 className={`rounded-md border px-3 py-1.5 text-xs font-medium ${
                   f.active
                     ? "border-[var(--primary)] bg-[var(--primary)] text-white"
-                    : "border-[var(--border)] bg-white text-[var(--muted)] hover:text-[var(--ink)]"
+                    : "border-[var(--border)] bg-[var(--surface-raised)] text-[var(--muted)] hover:text-[var(--ink)]"
                 }`}
               >
                 {f.label}
@@ -194,7 +219,7 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
               className={`rounded-md border px-3 py-1.5 text-xs font-medium ${
                 f.active
                   ? "border-[var(--primary)] bg-[var(--primary)] text-white"
-                  : "border-[var(--border)] bg-white text-[var(--muted)] hover:text-[var(--ink)]"
+                  : "border-[var(--border)] bg-[var(--surface-raised)] text-[var(--muted)] hover:text-[var(--ink)]"
               }`}
             >
               {f.label}
@@ -203,8 +228,8 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-white">
-        <div className="hidden grid-cols-[1fr_100px_110px_140px_100px] gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-medium uppercase tracking-wide text-[var(--muted)] md:grid">
+      <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
+        <div className="hidden grid-cols-[1fr_100px_110px_140px_100px] gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-[var(--row-px)] py-2 text-xs font-medium uppercase tracking-wide text-[var(--muted)] md:grid">
           <span>Title</span>
           <span>Scope</span>
           <span>Status</span>
@@ -212,7 +237,7 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
           <span>Updated</span>
         </div>
         {issues.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-[var(--muted)]">
+          <p className="px-[var(--row-px)] py-10 text-center text-sm text-[var(--muted)]">
             No issues match this filter.
           </p>
         ) : (
@@ -220,7 +245,7 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
             <HoverPrefetchLink
               key={issue.id}
               href={`/issues/${issue.id}`}
-              className="grid gap-2 border-b border-[var(--border)] px-4 py-3 last:border-b-0 hover:bg-[var(--surface)] md:grid-cols-[1fr_100px_110px_140px_100px] md:items-center md:gap-3"
+              className="grid gap-2 border-b border-[var(--border)] px-[var(--row-px)] py-[var(--row-py)] last:border-b-0 hover:bg-[var(--surface)] md:grid-cols-[1fr_100px_110px_140px_100px] md:items-center md:gap-3"
             >
               <div className="min-w-0">
                 <p className="truncate font-medium text-[var(--ink)]">{issue.title}</p>
@@ -252,7 +277,7 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
               <Link
                 href={buildFilterHref(filterBase, { page: String(page - 1) })}
                 prefetch
-                className="rounded-md border border-[var(--border)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface)]"
+                className="rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface)]"
               >
                 Previous
               </Link>
@@ -268,7 +293,7 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
               <Link
                 href={buildFilterHref(filterBase, { page: String(page + 1) })}
                 prefetch
-                className="rounded-md border border-[var(--border)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface)]"
+                className="rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface)]"
               >
                 Next
               </Link>

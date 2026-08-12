@@ -7,6 +7,7 @@ import {
   ListChecks,
   LogOut,
   Menu,
+  Settings,
   Settings2,
   Shield,
   Users,
@@ -53,6 +54,12 @@ const links: NavItem[] = [
     label: "New issue",
     icon: Bug,
     roles: ["QA"],
+  },
+  {
+    href: "/settings",
+    label: "Settings",
+    icon: Settings,
+    match: (pathname) => pathname.startsWith("/settings"),
   },
   {
     href: "/admin",
@@ -114,7 +121,7 @@ export function AppShell({
     <NavigationPendingProvider>
       <div className="min-h-screen bg-[var(--bg)]">
         <PrefetchRoutes hrefs={warmHrefs} />
-        <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-white/90 backdrop-blur">
+        <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[color-mix(in_oklch,var(--surface-raised)_90%,transparent)] backdrop-blur">
           <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
             <div className="flex items-center gap-3">
               <Button
@@ -141,12 +148,16 @@ export function AppShell({
             </div>
             <div className="flex items-center gap-2">
               <NotificationBell />
-              <div className="hidden text-right sm:block">
+              <PendingNavLink
+                href="/settings"
+                className="hidden rounded-md px-2 py-1 text-right transition-colors hover:bg-[var(--surface)] sm:block"
+                title="Open settings"
+              >
                 <p className="text-sm font-medium text-[var(--ink)]">{user.name}</p>
                 <p className="text-[11px] uppercase tracking-wide text-[var(--muted)]">
                   {user.role}
                 </p>
-              </div>
+              </PendingNavLink>
               <Button
                 type="button"
                 variant="outline"
@@ -163,7 +174,7 @@ export function AppShell({
         <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 md:grid-cols-[220px_1fr]">
           <aside
             className={cn(
-              "h-fit rounded-xl border border-[var(--border)] bg-white p-2 md:sticky md:top-[4.5rem] md:block",
+              "h-fit rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-2 md:sticky md:top-[4.5rem] md:block",
               open ? "block" : "hidden",
             )}
           >

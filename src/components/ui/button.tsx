@@ -10,9 +10,9 @@ const buttonVariants = cva(
         default:
           "bg-[var(--primary)] text-white hover:bg-[var(--primary-hover)]",
         secondary:
-          "bg-[var(--surface)] text-[var(--ink)] border border-[var(--border)] hover:bg-[oklch(0.96_0.008_270)]",
+          "bg-[var(--surface)] text-[var(--ink)] border border-[var(--border)] hover:opacity-90",
         outline:
-          "border border-[var(--border-strong)] bg-white text-[var(--ink)] hover:bg-[var(--surface)]",
+          "border border-[var(--border-strong)] bg-[var(--surface-raised)] text-[var(--ink)] hover:bg-[var(--surface)]",
         ghost: "text-[var(--ink)] hover:bg-[var(--surface)]",
         danger: "bg-[var(--danger)] text-white hover:opacity-90",
       },

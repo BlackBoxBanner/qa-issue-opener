@@ -11,6 +11,13 @@ type NotifyInput = {
 };
 
 export async function createNotification(input: NotifyInput) {
+  const prefs = await prisma.userPreference.findUnique({
+    where: { userId: input.userId },
+    select: { mutedNotificationTypes: true },
+  });
+  if (prefs?.mutedNotificationTypes.includes(input.type)) {
+    return null;
+  }
   return prisma.notification.create({ data: input });
 }
 
@@ -20,8 +27,22 @@ export async function notifyUsers(
 ) {
   const unique = [...new Set(userIds)].filter(Boolean);
   if (unique.length === 0) return;
+
+  const prefs = await prisma.userPreference.findMany({
+    where: { userId: { in: unique } },
+    select: { userId: true, mutedNotificationTypes: true },
+  });
+  const mutedByUser = new Map(
+    prefs.map((p) => [p.userId, new Set(p.mutedNotificationTypes)]),
+  );
+
+  const recipients = unique.filter(
+    (userId) => !mutedByUser.get(userId)?.has(payload.type),
+  );
+  if (recipients.length === 0) return;
+
   await prisma.notification.createMany({
-    data: unique.map((userId) => ({ ...payload, userId })),
+    data: recipients.map((userId) => ({ ...payload, userId })),
   });
 }
 

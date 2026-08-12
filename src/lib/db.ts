@@ -24,7 +24,20 @@ function createPrismaClient() {
   return new PrismaClient({ adapter });
 }
 
-export const prisma = globalForDb.prisma ?? createPrismaClient();
+function getPrismaClient() {
+  const existing = globalForDb.prisma;
+  // After `prisma generate` adds models, a warm global client can miss new delegates.
+  if (existing?.userPreference) return existing;
+  const client = createPrismaClient();
+  globalForDb.prisma = client;
+  return client;
+}
 
-// Reuse across warm serverless invocations (not only in development).
-globalForDb.prisma = prisma;
+/** Lazily resolves so schema regenerates during `next dev` pick up new models. */
+export const prisma = new Proxy({} as PrismaClient, {
+  get(_target, prop, receiver) {
+    const client = getPrismaClient();
+    const value = Reflect.get(client, prop, receiver);
+    return typeof value === "function" ? value.bind(client) : value;
+  },
+});

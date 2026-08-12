@@ -56,8 +56,24 @@ model User {
   notifications   Notification[]
   statusChanges   IssueStatusHistory[]
   settingsUpdated AppSetting[]         @relation("SettingUpdater")
+  preference      UserPreference?
 
   @@index([role, active])
+}
+
+model UserPreference {
+  id                     String   @id @default(cuid())
+  userId                 String   @unique
+  theme                  String   @default("system")
+  density                String   @default("comfortable")
+  defaultIssueScope      String   @default("")
+  defaultIssueStatus     String   @default("")
+  defaultIssueArea       String   @default("")
+  mutedNotificationTypes String[] @default([])
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Issue {

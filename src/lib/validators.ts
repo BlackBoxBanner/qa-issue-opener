@@ -81,3 +81,45 @@ export const settingSchema = z.object({
   key: z.string().trim().min(1).max(80),
   value: z.string().trim().max(2000),
 });
+
+export const profileUpdateSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+});
+
+export const passwordChangeSchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: z.string().min(8).max(128),
+});
+
+export const userPreferencesSchema = z.object({
+  theme: z.enum(["system", "light", "dark"]).optional(),
+  density: z.enum(["comfortable", "compact"]).optional(),
+  defaultIssueScope: z.enum(["", "mine", "assigned"]).optional(),
+  defaultIssueStatus: z
+    .enum([
+      "",
+      "OPEN",
+      "IN_PROGRESS",
+      "DEPLOY_PENDING",
+      "READY_TO_SHIP",
+      "RESOLVED",
+      "CLOSED",
+      "REOPENED",
+    ])
+    .optional(),
+  defaultIssueArea: z
+    .enum(["", "BACKEND", "STOREFRONT", "VENDOR", "ADMIN", "OTHER"])
+    .optional(),
+  mutedNotificationTypes: z
+    .array(
+      z.enum([
+        "ISSUE_CREATED",
+        "ISSUE_ACKNOWLEDGED",
+        "ISSUE_STATUS_CHANGED",
+        "ISSUE_REOPENED",
+        "ISSUE_ASSIGNED",
+        "CHAT_MESSAGE",
+      ]),
+    )
+    .optional(),
+});

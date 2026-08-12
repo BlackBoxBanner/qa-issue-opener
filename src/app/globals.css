@@ -20,6 +20,36 @@
   --sidebar: oklch(0.975 0.01 270);
   --background: var(--bg);
   --foreground: var(--ink);
+  --row-py: 0.75rem;
+  --row-px: 1rem;
+  --control-h: 2.5rem;
+}
+
+:root[data-theme="dark"] {
+  --bg: oklch(0.17 0.02 270);
+  --surface: oklch(0.21 0.02 270);
+  --surface-raised: oklch(0.23 0.022 270);
+  --ink: oklch(0.93 0.01 270);
+  --muted: oklch(0.72 0.02 270);
+  --border: oklch(0.32 0.02 270);
+  --border-strong: oklch(0.42 0.025 270);
+  --primary: oklch(0.62 0.12 270);
+  --primary-hover: oklch(0.7 0.11 270);
+  --accent: oklch(0.72 0.1 195);
+  --danger: oklch(0.7 0.16 25);
+  --danger-soft: oklch(0.28 0.05 25);
+  --success: oklch(0.72 0.1 155);
+  --success-soft: oklch(0.28 0.04 155);
+  --focus: oklch(0.68 0.12 270);
+  --sidebar: oklch(0.19 0.02 270);
+  --background: var(--bg);
+  --foreground: var(--ink);
+}
+
+:root[data-density="compact"] {
+  --row-py: 0.5rem;
+  --row-px: 0.75rem;
+  --control-h: 2.25rem;
 }
 
 @theme inline {
@@ -66,4 +96,3 @@ body {
     transform: translateY(0);
   }
 }
-

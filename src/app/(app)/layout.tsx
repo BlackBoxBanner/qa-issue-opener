@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { AppShell } from "@/components/app-shell";
 import { DEFAULT_ORG_NAME, OrgName } from "@/components/org-name";
+import { ThemeSync } from "@/components/theme-sync";
+import { getUserPreferences } from "@/lib/user-preferences-server";
 
 export default async function AppLayout({
   children,
@@ -13,6 +15,8 @@ export default async function AppLayout({
   if (!session?.user) {
     redirect("/login");
   }
+
+  const preferences = await getUserPreferences(session.user.id);
 
   return (
     <AppShell
@@ -28,6 +32,7 @@ export default async function AppLayout({
         </Suspense>
       }
     >
+      <ThemeSync theme={preferences.theme} density={preferences.density} />
       {children}
     </AppShell>
   );
