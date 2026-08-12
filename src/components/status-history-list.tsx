@@ -20,7 +20,7 @@ export function StatusHistoryList({
   items: StatusHistoryItem[];
 }) {
   return (
-    <section className="rounded-xl border border-[var(--border)] bg-white">
+    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
       <div className="border-b border-[var(--border)] px-5 py-3">
         <h2 className="text-sm font-semibold text-[var(--ink)]">Activity</h2>
         <p className="text-xs text-[var(--muted)]">Status changes over time</p>

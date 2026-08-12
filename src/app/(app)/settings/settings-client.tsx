@@ -11,9 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ISSUE_SCOPES, ISSUE_STATUSES } from "@/lib/types";
 import {
-  DENSITY_VALUES,
   NOTIFICATION_TYPE_OPTIONS,
-  THEME_VALUES,
   type UserPreferences,
 } from "@/lib/user-preferences";
 import { cn } from "@/lib/utils";
@@ -132,7 +130,6 @@ export function SettingsClient({
             setPreferences(data.preferences);
             applyAppearance(data.preferences.theme, data.preferences.density);
           }
-          toast.success("Preferences saved");
           router.refresh();
         } catch {
           toast.error("Could not save preferences");
@@ -301,47 +298,81 @@ export function SettingsClient({
         <div>
           <h2 className="text-sm font-semibold text-[var(--ink)]">Appearance</h2>
           <p className="text-sm text-[var(--muted)]">
-            Theme and density for lists and chrome.
+            Theme applies immediately. System follows your OS setting.
           </p>
         </div>
-        <div className="grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:grid-cols-2 sm:p-5">
+        <div className="grid gap-5 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:p-5">
           <div className="space-y-2">
-            <Label htmlFor="theme">Theme</Label>
-            <select
-              id="theme"
-              className="flex h-10 w-full rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 text-sm text-[var(--ink)]"
-              value={preferences.theme}
-                            onChange={(e) =>
-                patchPreferences({
-                  theme: e.target.value as UserPreferences["theme"],
-                })
-              }
+            <Label id="theme-label">Theme</Label>
+            <div
+              role="radiogroup"
+              aria-labelledby="theme-label"
+              className="grid grid-cols-3 gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1"
             >
-              {THEME_VALUES.map((value) => (
-                <option key={value} value={value}>
-                  {value.charAt(0).toUpperCase() + value.slice(1)}
-                </option>
-              ))}
-            </select>
+              {(
+                [
+                  { value: "system", label: "System" },
+                  { value: "light", label: "Light" },
+                  { value: "dark", label: "Dark" },
+                ] as const
+              ).map((option) => {
+                const selected = preferences.theme === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => patchPreferences({ theme: option.value })}
+                    className={cn(
+                      "rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150",
+                      selected
+                        ? "bg-[var(--surface-raised)] text-[var(--ink)] shadow-sm"
+                        : "text-[var(--muted)] hover:text-[var(--ink)]",
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="density">Density</Label>
-            <select
-              id="density"
-              className="flex h-10 w-full rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 text-sm text-[var(--ink)]"
-              value={preferences.density}
-                            onChange={(e) =>
-                patchPreferences({
-                  density: e.target.value as UserPreferences["density"],
-                })
-              }
+            <Label id="density-label">Density</Label>
+            <div
+              role="radiogroup"
+              aria-labelledby="density-label"
+              className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1 sm:max-w-sm"
             >
-              {DENSITY_VALUES.map((value) => (
-                <option key={value} value={value}>
-                  {value.charAt(0).toUpperCase() + value.slice(1)}
-                </option>
-              ))}
-            </select>
+              {(
+                [
+                  { value: "comfortable", label: "Comfortable" },
+                  { value: "compact", label: "Compact" },
+                ] as const
+              ).map((option) => {
+                const selected = preferences.density === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => patchPreferences({ density: option.value })}
+                    className={cn(
+                      "rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150",
+                      selected
+                        ? "bg-[var(--surface-raised)] text-[var(--ink)] shadow-sm"
+                        : "text-[var(--muted)] hover:text-[var(--ink)]",
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-xs text-[var(--muted)]">
+              Compact tightens list rows and controls.
+            </p>
           </div>
         </div>
       </section>

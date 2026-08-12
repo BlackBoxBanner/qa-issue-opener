@@ -48,7 +48,7 @@ type IssueDetail = {
 type Developer = { id: string; name: string; username: string };
 
 const selectClass =
-  "flex h-9 w-full rounded-md border border-[var(--border-strong)] bg-white px-3 text-sm text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]";
+  "flex h-9 w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-raised)] px-3 text-sm text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]";
 
 export function IssueDetailClient({
   issue: initial,
@@ -214,7 +214,7 @@ export function IssueDetailClient({
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
           {editing && canEdit ? (
-            <section className="rounded-xl border border-[var(--border)] bg-white p-5">
+            <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-5">
               <h2 className="text-sm font-semibold text-[var(--ink)]">Edit details</h2>
               <p className="mt-1 text-xs text-[var(--muted)]">
                 Editable until a developer moves this issue into In Progress.
@@ -260,7 +260,7 @@ export function IssueDetailClient({
               </form>
             </section>
           ) : (
-            <section className="rounded-xl border border-[var(--border)] bg-white">
+            <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
               <div className="border-b border-[var(--border)] px-5 py-3">
                 <h2 className="text-sm font-semibold text-[var(--ink)]">
                   Description
@@ -307,7 +307,7 @@ export function IssueDetailClient({
 
         <aside className="space-y-4 xl:sticky xl:top-[4.5rem] xl:self-start">
           {(canUpdateStatus || canReopen) && (
-            <section className="rounded-xl border border-[var(--border)] bg-white p-4">
+            <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4">
               <div className="mb-3 flex items-start gap-2">
                 <span className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-md bg-[var(--primary)] text-white">
                   <UserRound className="h-4 w-4" />

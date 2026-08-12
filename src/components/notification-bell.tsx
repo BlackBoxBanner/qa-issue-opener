@@ -139,7 +139,7 @@ export function NotificationBell() {
                   href={n.issue ? `/issues/${n.issue.id}` : "/dashboard"}
                   className={cn(
                     "block border-b border-[var(--border)] px-3 py-3 transition-colors hover:bg-[var(--surface)]",
-                    !n.read && "bg-[oklch(0.97_0.02_240)]",
+                    !n.read && "bg-[var(--unread)]",
                   )}
                   onClick={() => {
                     void markOneRead(n.id);

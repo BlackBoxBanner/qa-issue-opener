@@ -157,7 +157,7 @@ export function AdminSettingsClient({
         </p>
       </section>
 
-      <div className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-white">
+      <div className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
         {WORKSPACE_SETTINGS.map((field) => {
           const value = draft[field.key] ?? field.defaultValue ?? "";
           const dirty = (draft[field.key] ?? "") !== (baseline[field.key] ?? "");
@@ -171,7 +171,7 @@ export function AdminSettingsClient({
                 <div className="flex items-center gap-2">
                   <Label className="text-[var(--ink)]">{field.label}</Label>
                   {dirty ? (
-                    <span className="rounded bg-[oklch(0.95_0.03_85)] px-1.5 py-0.5 text-[10px] font-medium text-[oklch(0.45_0.08_75)]">
+                    <span className="rounded bg-[var(--warning-soft)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--warning-ink)]">
                       Unsaved
                     </span>
                   ) : null}
@@ -199,12 +199,12 @@ export function AdminSettingsClient({
                       "relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]",
                       value === "true"
                         ? "bg-[var(--primary)]"
-                        : "bg-[oklch(0.88_0.01_270)]",
+                        : "bg-[var(--border-strong)]",
                     )}
                   >
                     <span
                       className={cn(
-                        "inline-block h-5 w-5 rounded-full bg-white shadow transition-transform duration-150",
+                        "inline-block h-5 w-5 rounded-full bg-[var(--surface-raised)] shadow transition-transform duration-150",
                         value === "true" ? "translate-x-6" : "translate-x-1",
                       )}
                     />
@@ -251,7 +251,7 @@ export function AdminSettingsClient({
                 {customSettings.map((setting) => (
                   <li
                     key={setting.id}
-                    className="flex flex-col gap-2 rounded-lg border border-[var(--border)] bg-white p-3 sm:flex-row sm:items-center"
+                    className="flex flex-col gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] p-3 sm:flex-row sm:items-center"
                   >
                     <code className="shrink-0 text-xs text-[var(--muted)]">
                       {setting.key}
@@ -277,7 +277,7 @@ export function AdminSettingsClient({
 
             <form
               onSubmit={onAddCustom}
-              className="grid gap-2 rounded-lg border border-dashed border-[var(--border-strong)] bg-white p-3 sm:grid-cols-[1fr_1fr_auto]"
+              className="grid gap-2 rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--surface-raised)] p-3 sm:grid-cols-[1fr_1fr_auto]"
             >
               <Input
                 value={customKey}
@@ -301,7 +301,7 @@ export function AdminSettingsClient({
       </section>
 
       {isDirty ? (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-white/95 shadow-[0_-8px_24px_oklch(0.2_0.02_270/0.08)] backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-[color-mix(in_oklch,var(--surface-raised)_92%,transparent)] shadow-[0_-8px_24px_oklch(0.2_0.02_270/0.2)] backdrop-blur">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
             <p className="text-sm text-[var(--muted)]">
               {dirtyKeys.length === 1

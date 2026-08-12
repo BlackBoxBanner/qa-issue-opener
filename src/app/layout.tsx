@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { Toaster } from "sonner";
 import { Providers } from "@/components/providers";
+import { AppToaster } from "@/components/app-toaster";
+import {
+  THEME_BOOTSTRAP_SCRIPT,
+  ThemeBootstrap,
+} from "@/components/theme-sync";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -24,12 +28,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }}
+        />
+      </head>
       <body className="min-h-full flex flex-col font-sans">
         <Providers>
+          <ThemeBootstrap />
           {children}
-          <Toaster richColors position="top-right" />
+          <AppToaster />
         </Providers>
       </body>
     </html>

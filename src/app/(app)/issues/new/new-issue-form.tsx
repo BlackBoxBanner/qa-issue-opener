@@ -87,7 +87,7 @@ export default function NewIssueForm({
 
       <form
         onSubmit={onSubmit}
-        className="space-y-5 rounded-xl border border-[var(--border)] bg-white p-5"
+        className="space-y-5 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-5"
       >
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium text-[var(--ink)]">Scope</legend>
@@ -105,7 +105,7 @@ export default function NewIssueForm({
                   className={cn(
                     "rounded-lg border px-3 py-3 text-left transition-colors duration-150",
                     selected
-                      ? "border-[var(--primary)] bg-[oklch(0.97_0.02_270)] ring-1 ring-[var(--primary)]"
+                      ? "border-[var(--primary)] bg-[var(--selected)] ring-1 ring-[var(--primary)]"
                       : "border-[var(--border)] hover:border-[var(--border-strong)] hover:bg-[var(--surface)]",
                   )}
                 >

@@ -3,11 +3,11 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 const styles: Record<AppIssueScope, string> = {
-  BACKEND: "bg-[oklch(0.94_0.03_270)] text-[oklch(0.38_0.1_270)]",
-  STOREFRONT: "bg-[oklch(0.94_0.04_195)] text-[oklch(0.38_0.09_195)]",
-  VENDOR: "bg-[oklch(0.94_0.04_145)] text-[oklch(0.38_0.09_145)]",
-  ADMIN: "bg-[oklch(0.94_0.03_40)] text-[oklch(0.4_0.08_40)]",
-  OTHER: "bg-[oklch(0.94_0.02_85)] text-[oklch(0.4_0.07_75)]",
+  BACKEND: "bg-violet-500/15 text-violet-800 dark:text-violet-300",
+  STOREFRONT: "bg-cyan-500/15 text-cyan-800 dark:text-cyan-300",
+  VENDOR: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300",
+  ADMIN: "bg-orange-500/15 text-orange-900 dark:text-orange-300",
+  OTHER: "bg-[var(--hover)] text-[var(--muted)]",
 };
 
 export function ScopeBadge({ scope }: { scope: string }) {

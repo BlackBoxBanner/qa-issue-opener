@@ -143,7 +143,7 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
       {composerOpen ? (
         <form
           onSubmit={onCreate}
-          className="grid gap-3 rounded-xl border border-[var(--border)] bg-white p-4 sm:grid-cols-2"
+          className="grid gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:grid-cols-2"
         >
           <div className="space-y-1.5 sm:col-span-2">
             <p className="text-sm font-medium text-[var(--ink)]">New account</p>
@@ -189,7 +189,7 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
             <Label htmlFor="admin-role">Role</Label>
             <select
               id="admin-role"
-              className="flex h-9 w-full rounded-md border border-[var(--border-strong)] bg-white px-3 text-sm text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
+              className="flex h-9 w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-raised)] px-3 text-sm text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
               value={role}
               onChange={(e) => setRole(e.target.value as "QA" | "DEVELOPER")}
             >
@@ -238,8 +238,8 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
               className={cn(
                 "rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
                 roleFilter === value
-                  ? "bg-[var(--primary)] text-white"
-                  : "bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--ink)]",
+                  ? "bg-[var(--primary)] text-[var(--primary-fg)]"
+                  : "bg-[var(--surface)] text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--ink)]",
               )}
             >
               {label}
@@ -260,8 +260,8 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
               className={cn(
                 "rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
                 statusFilter === value
-                  ? "bg-[var(--ink)] text-white"
-                  : "bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--ink)]",
+                  ? "bg-[var(--primary)] text-[var(--primary-fg)]"
+                  : "bg-[var(--surface)] text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--ink)]",
               )}
             >
               {label}
@@ -270,7 +270,7 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-white">
+      <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
         <div className="hidden grid-cols-[1.4fr_1fr_100px_110px_100px] gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs font-medium text-[var(--muted)] md:grid">
           <span>Person</span>
           <span>Role / activity</span>
@@ -300,11 +300,12 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
                 <span
                   className={cn(
                     "inline-flex rounded-md px-2 py-0.5 text-xs font-medium",
-                    user.role === "QA" && "bg-[oklch(0.94_0.03_195)] text-[oklch(0.4_0.08_195)]",
+                    user.role === "QA" &&
+                      "bg-cyan-500/15 text-cyan-800 dark:text-cyan-300",
                     user.role === "DEVELOPER" &&
-                      "bg-[oklch(0.94_0.03_270)] text-[oklch(0.4_0.1_270)]",
+                      "bg-violet-500/15 text-violet-800 dark:text-violet-300",
                     user.role === "ADMIN" &&
-                      "bg-[oklch(0.94_0.02_85)] text-[oklch(0.42_0.08_75)]",
+                      "bg-amber-500/15 text-amber-900 dark:text-amber-300",
                   )}
                 >
                   {user.role === "DEVELOPER" ? "Developer" : user.role}

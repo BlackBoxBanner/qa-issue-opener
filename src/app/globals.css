@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* data-theme on <html> — not Tailwind's prefers-color-scheme class */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 :root {
   /* Ops console — cool office LEDs, dense, trustworthy */
   --bg: oklch(1 0 0);
@@ -11,6 +14,7 @@
   --border-strong: oklch(0.75 0.02 270);
   --primary: oklch(0.34 0.13 270);
   --primary-hover: oklch(0.28 0.13 270);
+  --primary-fg: oklch(0.99 0 0);
   --accent: oklch(0.45 0.11 195);
   --danger: oklch(0.5 0.19 25);
   --danger-soft: oklch(0.96 0.02 25);
@@ -18,6 +22,12 @@
   --success-soft: oklch(0.96 0.03 155);
   --focus: oklch(0.5 0.14 270);
   --sidebar: oklch(0.975 0.01 270);
+  --hover: oklch(0.95 0.01 270);
+  --selected: oklch(0.94 0.025 270);
+  --unread: oklch(0.96 0.02 240);
+  --warning-soft: oklch(0.95 0.03 85);
+  --warning-ink: oklch(0.45 0.08 75);
+  --login-glow: oklch(0.92 0.03 250);
   --background: var(--bg);
   --foreground: var(--ink);
   --row-py: 0.75rem;
@@ -26,22 +36,29 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: oklch(0.17 0.02 270);
-  --surface: oklch(0.21 0.02 270);
-  --surface-raised: oklch(0.23 0.022 270);
-  --ink: oklch(0.93 0.01 270);
-  --muted: oklch(0.72 0.02 270);
-  --border: oklch(0.32 0.02 270);
-  --border-strong: oklch(0.42 0.025 270);
-  --primary: oklch(0.62 0.12 270);
-  --primary-hover: oklch(0.7 0.11 270);
-  --accent: oklch(0.72 0.1 195);
-  --danger: oklch(0.7 0.16 25);
+  --bg: oklch(0.16 0.02 270);
+  --surface: oklch(0.2 0.022 270);
+  --surface-raised: oklch(0.24 0.024 270);
+  --ink: oklch(0.94 0.01 270);
+  --muted: oklch(0.7 0.02 270);
+  --border: oklch(0.34 0.02 270);
+  --border-strong: oklch(0.45 0.025 270);
+  --primary: oklch(0.68 0.12 270);
+  --primary-hover: oklch(0.74 0.11 270);
+  --primary-fg: oklch(0.16 0.02 270);
+  --accent: oklch(0.74 0.1 195);
+  --danger: oklch(0.72 0.16 25);
   --danger-soft: oklch(0.28 0.05 25);
-  --success: oklch(0.72 0.1 155);
+  --success: oklch(0.74 0.1 155);
   --success-soft: oklch(0.28 0.04 155);
-  --focus: oklch(0.68 0.12 270);
-  --sidebar: oklch(0.19 0.02 270);
+  --focus: oklch(0.7 0.12 270);
+  --sidebar: oklch(0.18 0.02 270);
+  --hover: oklch(0.27 0.022 270);
+  --selected: oklch(0.3 0.04 270);
+  --unread: oklch(0.28 0.04 250);
+  --warning-soft: oklch(0.3 0.05 85);
+  --warning-ink: oklch(0.85 0.08 85);
+  --login-glow: oklch(0.28 0.04 270);
   --background: var(--bg);
   --foreground: var(--ink);
 }

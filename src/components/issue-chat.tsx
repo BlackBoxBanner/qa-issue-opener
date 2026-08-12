@@ -120,7 +120,7 @@ export function IssueChat({
   }
 
   return (
-    <div className="flex h-[28rem] flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-white">
+    <div className="flex h-[28rem] flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
       <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] px-4 py-3">
         <div>
           <h3 className="text-sm font-semibold text-[var(--ink)]">Issue chat</h3>

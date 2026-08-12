@@ -6,6 +6,9 @@ import type {
   ThemePreference,
 } from "@/lib/user-preferences";
 
+export const THEME_STORAGE_KEY = "qa-theme";
+export const DENSITY_STORAGE_KEY = "qa-density";
+
 function resolveTheme(theme: ThemePreference): "light" | "dark" {
   if (theme === "light" || theme === "dark") return theme;
   if (typeof window === "undefined") return "light";
@@ -19,10 +22,20 @@ export function applyAppearance(
   density: DensityPreference,
 ) {
   const root = document.documentElement;
-  root.dataset.theme = resolveTheme(theme);
+  const resolved = resolveTheme(theme);
+  root.dataset.theme = resolved;
   root.dataset.density = density;
-  root.style.colorScheme = root.dataset.theme;
+  root.style.colorScheme = resolved;
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
+    localStorage.setItem(DENSITY_STORAGE_KEY, density);
+  } catch {
+    /* private mode / blocked storage */
+  }
 }
+
+/** Inline bootstrap for root layout — keeps first paint aligned with preference. */
+export const THEME_BOOTSTRAP_SCRIPT = `(function(){try{var t=localStorage.getItem("${THEME_STORAGE_KEY}");var d=localStorage.getItem("${DENSITY_STORAGE_KEY}")||"comfortable";var r=t==="dark"||t==="light"?t:(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");var e=document.documentElement;e.dataset.theme=r;e.dataset.density=d;e.style.colorScheme=r;}catch(e){}})();`;
 
 export function ThemeSync({
   theme,
@@ -41,6 +54,41 @@ export function ThemeSync({
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, [theme, density]);
+
+  return null;
+}
+
+/** Applies cached/system theme on public routes (e.g. login) without DB prefs. */
+export function ThemeBootstrap() {
+  useEffect(() => {
+    try {
+      const theme = (localStorage.getItem(THEME_STORAGE_KEY) ||
+        "system") as ThemePreference;
+      const density = (localStorage.getItem(DENSITY_STORAGE_KEY) ||
+        "comfortable") as DensityPreference;
+      applyAppearance(
+        theme === "light" || theme === "dark" || theme === "system"
+          ? theme
+          : "system",
+        density === "compact" || density === "comfortable"
+          ? density
+          : "comfortable",
+      );
+    } catch {
+      applyAppearance("system", "comfortable");
+    }
+
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = () => {
+      const theme = (localStorage.getItem(THEME_STORAGE_KEY) ||
+        "system") as ThemePreference;
+      if (theme === "system" || !theme) {
+        applyAppearance("system", "comfortable");
+      }
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   return null;
 }

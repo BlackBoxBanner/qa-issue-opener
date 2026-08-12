@@ -56,8 +56,8 @@ async function DashboardContent() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Status report</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="text-2xl font-semibold text-[var(--ink)]">Status report</h1>
+          <p className="text-sm text-[var(--muted)]">
             Counts, assignments, and recent activity across the issue pipeline.
           </p>
         </div>
@@ -65,7 +65,7 @@ async function DashboardContent() {
           <Link
             href="/issues/new"
             prefetch
-            className="inline-flex h-10 items-center rounded-md bg-[var(--primary)] px-4 text-sm font-medium text-white hover:bg-[var(--primary-hover)]"
+            className="inline-flex h-10 items-center rounded-md bg-[var(--primary)] px-4 text-sm font-medium text-[var(--primary-fg)] hover:bg-[var(--primary-hover)]"
           >
             New issue
           </Link>
@@ -90,17 +90,17 @@ async function DashboardContent() {
         </CardHeader>
         <CardContent className="space-y-3">
           {recent.length === 0 ? (
-            <p className="text-sm text-slate-500">No issues yet.</p>
+            <p className="text-sm text-[var(--muted)]">No issues yet.</p>
           ) : (
             recent.map((issue) => (
               <HoverPrefetchLink
                 key={issue.id}
                 href={`/issues/${issue.id}`}
-                className="flex flex-col gap-2 rounded-lg border border-slate-100 px-3 py-3 hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-2 rounded-lg border border-[var(--border)] px-3 py-3 transition-colors hover:bg-[var(--hover)] sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
-                  <p className="truncate font-medium text-slate-900">{issue.title}</p>
-                  <p className="text-xs text-slate-500">
+                  <p className="truncate font-medium text-[var(--ink)]">{issue.title}</p>
+                  <p className="text-xs text-[var(--muted)]">
                     {issue.createdBy.name}
                     {issue.assignee ? ` → ${issue.assignee.name}` : " · unassigned"} ·{" "}
                     {formatDistanceToNow(issue.updatedAt, { addSuffix: true })}
