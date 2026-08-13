@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -38,12 +39,26 @@ export function NavigationPendingProvider({
 }) {
   const pathname = usePathname();
   const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const [seenPathname, setSeenPathname] = useState(pathname);
+
+  // Shared layout keeps this provider mounted. Clear pending on any route
+  // change (arrival, back, or diverted nav) during render to avoid a flash.
+  if (pathname !== seenPathname) {
+    setSeenPathname(pathname);
+    if (pendingHref !== null) setPendingHref(null);
+  }
+
+  // Back/forward can abort an in-flight navigation without a pathname change.
+  useEffect(() => {
+    const clearPending = () => setPendingHref(null);
+    window.addEventListener("popstate", clearPending);
+    return () => window.removeEventListener("popstate", clearPending);
+  }, []);
 
   const isPending = useCallback(
     (href: string) => {
       if (!pendingHref) return false;
       const target = normalizePath(pendingHref);
-      // Arrived at destination — no longer pending
       if (target === normalizePath(pathname)) return false;
       return target === normalizePath(href);
     },
