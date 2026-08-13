@@ -17,7 +17,7 @@ import {
   THEME_VALUES,
 } from "@/lib/user-preferences";
 import { cn } from "@/lib/utils";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 function readTheme(): ThemePreference {
   try {
@@ -26,6 +26,23 @@ function readTheme(): ThemePreference {
   } catch {
     /* ignore */
   }
+  return "system";
+}
+
+function subscribeAppearance(onStoreChange: () => void) {
+  window.addEventListener("qa-appearance", onStoreChange);
+  window.addEventListener("storage", onStoreChange);
+  return () => {
+    window.removeEventListener("qa-appearance", onStoreChange);
+    window.removeEventListener("storage", onStoreChange);
+  };
+}
+
+function getThemeSnapshot(): ThemePreference {
+  return readTheme();
+}
+
+function getServerThemeSnapshot(): ThemePreference {
   return "system";
 }
 
@@ -72,27 +89,15 @@ export function AppearanceToggles({
 }) {
   const { status } = useSession();
   const { locale, setLocale, t } = useLocale();
-  const [theme, setTheme] = useState<ThemePreference>("system");
-
-  useEffect(() => {
-    setTheme(readTheme());
-    const onAppearance = (e: Event) => {
-      const detail = (e as CustomEvent<{ theme?: ThemePreference }>).detail;
-      if (detail?.theme) setTheme(detail.theme);
-      else setTheme(readTheme());
-    };
-    window.addEventListener("qa-appearance", onAppearance);
-    window.addEventListener("storage", onAppearance);
-    return () => {
-      window.removeEventListener("qa-appearance", onAppearance);
-      window.removeEventListener("storage", onAppearance);
-    };
-  }, []);
+  const theme = useSyncExternalStore(
+    subscribeAppearance,
+    getThemeSnapshot,
+    getServerThemeSnapshot,
+  );
 
   function cycleTheme() {
     const idx = THEME_VALUES.indexOf(theme);
     const next = THEME_VALUES[(idx + 1) % THEME_VALUES.length];
-    setTheme(next);
     applyAppearance(next, readDensity());
     if (status === "authenticated") {
       void persistPreferences({ theme: next }, (code) => {

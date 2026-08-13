@@ -360,6 +360,7 @@ export function AdminSettingsClient({
                       className="sm:flex-1"
                       value={draft[setting.key] ?? setting.value}
                       onChange={(e) => setField(setting.key, e.target.value)}
+                      placeholder={t("admin.customValuePlaceholder")}
                     />
                     <Button
                       type="button"

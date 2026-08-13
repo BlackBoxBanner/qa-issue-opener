@@ -9,6 +9,13 @@ import { applyAppearance } from "@/components/theme-sync";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { applyLocale, useLocale } from "@/i18n/locale-provider";
 import {
   localizedIssueScopes,
@@ -25,6 +32,8 @@ import {
   type PreferenceNotificationType,
 } from "@/lib/user-preferences";
 import { cn } from "@/lib/utils";
+
+const NO_DEFAULT = "__none__";
 
 type ProfileUser = {
   id: string;
@@ -54,13 +63,8 @@ export function SettingsClient({
   const nameDirty = name.trim() !== user.name;
   const statuses = localizedIssueStatuses(t);
   const scopes = localizedIssueScopes(t);
-
-  // Keep settings form in sync when header toggles change locale/theme.
-  useEffect(() => {
-    setPreferences((prev) =>
-      prev.locale === locale ? prev : { ...prev, locale },
-    );
-  }, [locale]);
+  const preferencesRef = useRef(preferences);
+  const saveChainRef = useRef(Promise.resolve());
 
   useEffect(() => {
     const onAppearance = (e: Event) => {
@@ -68,11 +72,15 @@ export function SettingsClient({
         e as CustomEvent<{ theme?: ThemePreference; density?: DensityPreference }>
       ).detail;
       if (!detail) return;
-      setPreferences((prev) => ({
-        ...prev,
-        ...(detail.theme ? { theme: detail.theme } : {}),
-        ...(detail.density ? { density: detail.density } : {}),
-      }));
+      setPreferences((prev) => {
+        const next = {
+          ...prev,
+          ...(detail.theme ? { theme: detail.theme } : {}),
+          ...(detail.density ? { density: detail.density } : {}),
+        };
+        preferencesRef.current = next;
+        return next;
+      });
     };
     window.addEventListener("qa-appearance", onAppearance);
     return () => window.removeEventListener("qa-appearance", onAppearance);
@@ -138,11 +146,6 @@ export function SettingsClient({
       }
     });
   }
-
-  const preferencesRef = useRef(preferences);
-  const saveChainRef = useRef(Promise.resolve());
-
-  preferencesRef.current = preferences;
 
   function patchPreferences(patch: Partial<UserPreferences>) {
     const next = { ...preferencesRef.current, ...patch };
@@ -222,6 +225,7 @@ export function SettingsClient({
                 required
                 minLength={2}
                 maxLength={80}
+                placeholder={t("settings.displayNamePlaceholder")}
               />
               <p className="text-xs text-[var(--muted)]">
                 {t("common.usernameRoleMeta", {
@@ -256,6 +260,7 @@ export function SettingsClient({
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 required
+                placeholder={t("settings.currentPasswordPlaceholder")}
               />
             </div>
             <div className="space-y-2">
@@ -268,6 +273,7 @@ export function SettingsClient({
                 onChange={(e) => setNewPassword(e.target.value)}
                 required
                 minLength={8}
+                placeholder={t("settings.newPasswordPlaceholder")}
               />
             </div>
             <div className="space-y-2">
@@ -282,6 +288,7 @@ export function SettingsClient({
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
                 minLength={8}
+                placeholder={t("settings.confirmPasswordPlaceholder")}
               />
             </div>
             <div>
@@ -484,63 +491,83 @@ export function SettingsClient({
         <div className="grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:grid-cols-3 sm:p-5">
           <div className="space-y-2">
             <Label htmlFor="default-scope">{t("settings.ownership")}</Label>
-            <select
-              id="default-scope"
-              className="flex h-10 w-full rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 text-sm text-[var(--ink)]"
-              value={preferences.defaultIssueScope}
-              onChange={(e) =>
+            <Select
+              value={preferences.defaultIssueScope || NO_DEFAULT}
+              onValueChange={(value) =>
                 patchPreferences({
-                  defaultIssueScope: e.target
-                    .value as UserPreferences["defaultIssueScope"],
+                  defaultIssueScope: (value === NO_DEFAULT
+                    ? ""
+                    : value) as UserPreferences["defaultIssueScope"],
                 })
               }
             >
-              <option value="">{t("settings.noDefault")}</option>
-              <option value="mine">{t("settings.myIssues")}</option>
-              <option value="assigned">{t("settings.assignedToMe")}</option>
-            </select>
+              <SelectTrigger id="default-scope">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_DEFAULT}>
+                  {t("settings.noDefault")}
+                </SelectItem>
+                <SelectItem value="mine">{t("settings.myIssues")}</SelectItem>
+                <SelectItem value="assigned">
+                  {t("settings.assignedToMe")}
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <div className="space-y-2">
             <Label htmlFor="default-status">{t("settings.status")}</Label>
-            <select
-              id="default-status"
-              className="flex h-10 w-full rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 text-sm text-[var(--ink)]"
-              value={preferences.defaultIssueStatus}
-              onChange={(e) =>
+            <Select
+              value={preferences.defaultIssueStatus || NO_DEFAULT}
+              onValueChange={(value) =>
                 patchPreferences({
-                  defaultIssueStatus: e.target
-                    .value as UserPreferences["defaultIssueStatus"],
+                  defaultIssueStatus: (value === NO_DEFAULT
+                    ? ""
+                    : value) as UserPreferences["defaultIssueStatus"],
                 })
               }
             >
-              <option value="">{t("settings.noDefault")}</option>
-              {statuses.map((status) => (
-                <option key={status.value} value={status.value}>
-                  {status.label}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger id="default-status">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_DEFAULT}>
+                  {t("settings.noDefault")}
+                </SelectItem>
+                {statuses.map((status) => (
+                  <SelectItem key={status.value} value={status.value}>
+                    {status.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="space-y-2">
             <Label htmlFor="default-area">{t("settings.area")}</Label>
-            <select
-              id="default-area"
-              className="flex h-10 w-full rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 text-sm text-[var(--ink)]"
-              value={preferences.defaultIssueArea}
-              onChange={(e) =>
+            <Select
+              value={preferences.defaultIssueArea || NO_DEFAULT}
+              onValueChange={(value) =>
                 patchPreferences({
-                  defaultIssueArea: e.target
-                    .value as UserPreferences["defaultIssueArea"],
+                  defaultIssueArea: (value === NO_DEFAULT
+                    ? ""
+                    : value) as UserPreferences["defaultIssueArea"],
                 })
               }
             >
-              <option value="">{t("settings.noDefault")}</option>
-              {scopes.map((scope) => (
-                <option key={scope.value} value={scope.value}>
-                  {scope.label}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger id="default-area">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_DEFAULT}>
+                  {t("settings.noDefault")}
+                </SelectItem>
+                {scopes.map((scope) => (
+                  <SelectItem key={scope.value} value={scope.value}>
+                    {scope.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
       </section>

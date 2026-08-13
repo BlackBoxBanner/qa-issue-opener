@@ -6,6 +6,13 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useT } from "@/i18n/locale-provider";
 import { mapApiError, roleLabel } from "@/i18n/labels";
 import { cn } from "@/lib/utils";
@@ -220,15 +227,22 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="admin-role">{t("admin.role")}</Label>
-            <select
-              id="admin-role"
-              className="flex h-9 w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-raised)] px-3 text-sm text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
+            <Select
               value={role}
-              onChange={(e) => setRole(e.target.value as "QA" | "DEVELOPER")}
+              onValueChange={(value) =>
+                setRole(value as "QA" | "DEVELOPER")
+              }
             >
-              <option value="QA">{t("admin.roleQaTester")}</option>
-              <option value="DEVELOPER">{t("admin.roleDeveloper")}</option>
-            </select>
+              <SelectTrigger id="admin-role">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="QA">{t("admin.roleQaTester")}</SelectItem>
+                <SelectItem value="DEVELOPER">
+                  {t("admin.roleDeveloper")}
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <div className="flex items-center gap-2 sm:col-span-2">
             <Button type="submit" disabled={pending}>

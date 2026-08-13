@@ -20,6 +20,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/i18n/locale-provider";
 import {
@@ -50,8 +58,7 @@ type IssueDetail = {
 
 type Developer = { id: string; name: string; username: string };
 
-const selectClass =
-  "flex h-9 w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-raised)] px-3 text-sm text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]";
+const UNASSIGNED = "__unassigned__";
 
 export function IssueDetailClient({
   issue: initial,
@@ -284,18 +291,24 @@ export function IssueDetailClient({
               </p>
               <form onSubmit={saveEdits} className="mt-4 space-y-4">
                 <div className="space-y-1.5">
-                  <Label>{t("issues.scope")}</Label>
-                  <select
-                    className={selectClass}
+                  <Label htmlFor="issue-scope">{t("issues.scope")}</Label>
+                  <Select
                     value={scope}
-                    onChange={(e) => setScope(e.target.value as AppIssueScope)}
+                    onValueChange={(value) =>
+                      setScope(value as AppIssueScope)
+                    }
                   >
-                    {scopes.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger id="issue-scope">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {scopes.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="space-y-1.5">
                   <Label>{t("issues.titleLabel")}</Label>
@@ -304,6 +317,7 @@ export function IssueDetailClient({
                     onChange={(e) => setTitle(e.target.value)}
                     required
                     minLength={3}
+                    placeholder={t("issues.titlePlaceholder")}
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -314,6 +328,7 @@ export function IssueDetailClient({
                     onChange={(e) => setDescription(e.target.value)}
                     required
                     minLength={10}
+                    placeholder={t("issues.descriptionPlaceholder")}
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -324,6 +339,7 @@ export function IssueDetailClient({
                     onChange={(e) => setReproductionSteps(e.target.value)}
                     required
                     minLength={10}
+                    placeholder={t("issues.howToRecreatePlaceholder")}
                   />
                 </div>
                 <MediaUrlsField urls={mediaUrls} onChange={setMediaUrls} />
@@ -414,26 +430,42 @@ export function IssueDetailClient({
                 </div>
               </div>
 
-              <div className="mb-4 rounded-lg bg-[var(--surface)] px-3 py-2 text-xs leading-5 text-[var(--muted)]">
-                {t("issues.workflowLegend")}
-              </div>
-
               <div className="space-y-3">
                 {canAssign ? (
                   <div className="space-y-1.5">
-                    <Label>{t("issues.assignee")}</Label>
-                    <select
-                      className={selectClass}
-                      value={assigneeId}
-                      onChange={(e) => setAssigneeId(e.target.value)}
+                    <Label htmlFor="issue-assignee">{t("issues.assignee")}</Label>
+                    <Select
+                      value={assigneeId || UNASSIGNED}
+                      onValueChange={(value) =>
+                        setAssigneeId(value === UNASSIGNED ? "" : value)
+                      }
+                      disabled={saving}
                     >
-                      <option value="">{t("common.unassigned")}</option>
-                      {developers.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          {d.name}
-                        </option>
-                      ))}
-                    </select>
+                      <SelectTrigger id="issue-assignee">
+                        <SelectValue placeholder={t("common.unassigned")} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem
+                          value={UNASSIGNED}
+                          textValue={t("common.unassigned")}
+                        >
+                          <AssigneeOption
+                            name={t("common.unassigned")}
+                            unassigned
+                          />
+                        </SelectItem>
+                        {developers.length > 0 ? <SelectSeparator /> : null}
+                        {developers.map((developer) => (
+                          <SelectItem
+                            key={developer.id}
+                            value={developer.id}
+                            textValue={developer.name}
+                          >
+                            <AssigneeOption name={developer.name} />
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <Button
                       type="button"
                       variant="outline"
@@ -459,29 +491,39 @@ export function IssueDetailClient({
                     )}
                   >
                     <div className="space-y-1.5">
-                      <Label>{t("issues.nextStatus")}</Label>
-                      <select
-                        className={selectClass}
+                      <Label htmlFor="issue-next-status">
+                        {t("issues.nextStatus")}
+                      </Label>
+                      <Select
                         value={status}
-                        onChange={(e) =>
-                          setStatus(e.target.value as AppIssueStatus)
+                        onValueChange={(value) =>
+                          setStatus(value as AppIssueStatus)
                         }
                         disabled={statusOptions.length === 0}
                       >
-                        {statusOptions.length === 0 ? (
-                          <option value={issue.status}>
-                            {t("issues.noMovesLeft", {
+                        <SelectTrigger id="issue-next-status">
+                          <SelectValue
+                            placeholder={t("issues.noMovesLeft", {
                               status: statusLabel(issue.status, t),
                             })}
-                          </option>
-                        ) : (
-                          statusOptions.map((s) => (
-                            <option key={s} value={s}>
-                              {statusLabel(s, t)}
-                            </option>
-                          ))
-                        )}
-                      </select>
+                          />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {statusOptions.length === 0 ? (
+                            <SelectItem value={issue.status} disabled>
+                              {t("issues.noMovesLeft", {
+                                status: statusLabel(issue.status, t),
+                              })}
+                            </SelectItem>
+                          ) : (
+                            statusOptions.map((option) => (
+                              <SelectItem key={option} value={option}>
+                                {statusLabel(option, t)}
+                              </SelectItem>
+                            ))
+                          )}
+                        </SelectContent>
+                      </Select>
                     </div>
                     <div className="space-y-1.5">
                       <Label>{t("issues.note")}</Label>
@@ -512,6 +554,39 @@ export function IssueDetailClient({
         </aside>
       </div>
     </div>
+  );
+}
+
+function personInitials(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
+}
+
+function AssigneeOption({
+  name,
+  unassigned = false,
+}: {
+  name: string;
+  unassigned?: boolean;
+}) {
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <span
+        className={cn(
+          "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold",
+          unassigned
+            ? "bg-[var(--hover)] text-[var(--muted)]"
+            : "bg-[var(--surface)] text-[var(--ink)] ring-1 ring-[var(--border)]",
+        )}
+      >
+        {unassigned ? <UserRound className="h-3.5 w-3.5" /> : personInitials(name)}
+      </span>
+      <span className="truncate">{name}</span>
+    </span>
   );
 }
 

@@ -187,7 +187,13 @@ export function AppShell({
   const t = useT();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [menuPath, setMenuPath] = useState(pathname);
   const drawerId = useId();
+
+  if (pathname !== menuPath) {
+    setMenuPath(pathname);
+    setOpen(false);
+  }
 
   const nav = useMemo(
     () => links.filter((link) => !link.roles || link.roles.includes(user.role)),
@@ -202,10 +208,6 @@ export function AppShell({
       ]),
     ),
   ];
-
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
 
   useEffect(() => {
     if (!open) return;

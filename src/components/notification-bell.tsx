@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import * as Popover from "@radix-ui/react-popover";
 import { Bell } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { enUS, th } from "date-fns/locale";
@@ -98,31 +99,37 @@ export function NotificationBell() {
   }
 
   return (
-    <div className="relative">
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="relative"
-        onClick={() => {
-          setOpen((v) => {
-            const next = !v;
-            if (next) void load();
-            return next;
-          });
-        }}
-        aria-label={t("notifications.ariaLabel")}
-      >
-        <Bell className="h-5 w-5" />
-        {unread > 0 ? (
-          <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-semibold text-white">
-            {unread > 9 ? "9+" : unread}
-          </span>
-        ) : null}
-      </Button>
+    <Popover.Root
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) void load();
+      }}
+    >
+      <Popover.Trigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="relative"
+          aria-label={t("notifications.ariaLabel")}
+        >
+          <Bell className="h-5 w-5" />
+          {unread > 0 ? (
+            <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-semibold text-white">
+              {unread > 9 ? "9+" : unread}
+            </span>
+          ) : null}
+        </Button>
+      </Popover.Trigger>
 
-      {open ? (
-        <div className="absolute right-0 z-50 mt-2 w-[min(100vw-2rem,22rem)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] shadow-lg">
+      <Popover.Portal>
+        <Popover.Content
+          align="end"
+          sideOffset={8}
+          collisionPadding={8}
+          className="z-50 w-[min(100vw-2rem,22rem)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] shadow-lg outline-none"
+        >
           <div className="flex items-center justify-between border-b border-[var(--border)] px-3 py-2">
             <p className="text-sm font-semibold text-[var(--ink)]">
               {t("notifications.title")}
@@ -173,8 +180,8 @@ export function NotificationBell() {
               })
             )}
           </div>
-        </div>
-      ) : null}
-    </div>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
