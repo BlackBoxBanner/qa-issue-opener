@@ -244,7 +244,7 @@ export function IssueDetailClient({
                 </span>
               ) : null}
             </div>
-            <h1 className="text-balance text-2xl font-semibold tracking-tight text-[var(--ink)]">
+            <h1 className="text-balance text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-2xl">
               {issue.title}
             </h1>
             <p className="max-w-2xl text-sm text-[var(--muted)]">
@@ -254,6 +254,7 @@ export function IssueDetailClient({
           {canEdit ? (
             <Button
               type="button"
+              className="w-full sm:w-auto"
               variant={editing ? "secondary" : "outline"}
               onClick={() => setEditing((v) => !v)}
             >
@@ -282,7 +283,7 @@ export function IssueDetailClient({
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(260px,340px)]">
         <div className="min-w-0 space-y-6">
           {editing && canEdit ? (
-            <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-5">
+            <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:p-5">
               <h2 className="text-sm font-semibold text-[var(--ink)]">
                 {t("issues.editDetails")}
               </h2>
@@ -350,12 +351,12 @@ export function IssueDetailClient({
             </section>
           ) : (
             <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
-              <div className="border-b border-[var(--border)] px-5 py-3">
+              <div className="border-b border-[var(--border)] px-4 py-3 sm:px-5">
                 <h2 className="text-sm font-semibold text-[var(--ink)]">
                   {t("issues.description")}
                 </h2>
               </div>
-              <div className="space-y-5 px-5 py-5">
+              <div className="space-y-5 px-4 py-4 sm:px-5 sm:py-5">
                 <div>
                   <h3 className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
                     {t("issues.description")}
@@ -413,7 +414,7 @@ export function IssueDetailClient({
           {historySlot}
         </div>
 
-        <aside className="min-w-0 space-y-4 lg:sticky lg:top-[4.5rem] lg:self-start">
+        <aside className="min-w-0 space-y-4 lg:sticky lg:top-[calc(4.5rem+env(safe-area-inset-top))] lg:self-start">
           {(canAssign || canChangeStatus) && (
             <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4">
               <div className="mb-3 flex items-start gap-2">

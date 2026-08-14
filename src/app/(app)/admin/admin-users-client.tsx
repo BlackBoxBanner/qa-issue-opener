@@ -152,12 +152,12 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+        <div className="min-w-0">
           <p className="text-sm font-medium text-[var(--accent)]">
             {t("admin.eyebrow")}
           </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--ink)]">
+          <h1 className="mt-1 text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-2xl">
             {t("admin.peopleTitle")}
           </h1>
           <p className="text-sm text-[var(--muted)]">
@@ -172,7 +172,11 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
             })}
           </p>
         </div>
-        <Button type="button" onClick={() => setComposerOpen((v) => !v)}>
+        <Button
+          type="button"
+          className="w-full sm:w-auto"
+          onClick={() => setComposerOpen((v) => !v)}
+        >
           <UserPlus className="h-4 w-4" />
           {composerOpen ? t("admin.closeForm") : t("admin.addPerson")}
         </Button>
@@ -276,7 +280,7 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
               type="button"
               onClick={() => setRoleFilter(value)}
               className={cn(
-                "rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+                "inline-flex min-h-10 items-center rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
                 roleFilter === value
                   ? "bg-[var(--primary)] text-[var(--primary-fg)]"
                   : "bg-[var(--surface)] text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--ink)]",
@@ -292,7 +296,7 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
               type="button"
               onClick={() => setStatusFilter(value)}
               className={cn(
-                "rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+                "inline-flex min-h-10 items-center rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
                 statusFilter === value
                   ? "bg-[var(--primary)] text-[var(--primary-fg)]"
                   : "bg-[var(--surface)] text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--ink)]",
@@ -305,7 +309,7 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
       </div>
 
       <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
-        <div className="hidden grid-cols-[1.4fr_1fr_100px_110px_100px] gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs font-medium text-[var(--muted)] md:grid">
+        <div className="hidden grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_100px_110px_100px] gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs font-medium text-[var(--muted)] lg:grid">
           <span>{t("admin.colPerson")}</span>
           <span>{t("admin.colRoleActivity")}</span>
           <span>{t("admin.colStatus")}</span>
@@ -326,7 +330,7 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
           filtered.map((user) => (
             <div
               key={user.id}
-              className="grid gap-3 border-b border-[var(--border)] px-4 py-3 last:border-b-0 md:grid-cols-[1.4fr_1fr_100px_110px_100px] md:items-center"
+              className="grid gap-3 border-b border-[var(--border)] px-4 py-3 last:border-b-0 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_100px_110px_100px] lg:items-center"
             >
               <div className="min-w-0">
                 <p className="truncate font-medium text-[var(--ink)]">{user.name}</p>
@@ -369,11 +373,12 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
                   assigned: user._count.issuesAssigned,
                 })}
               </p>
-              <div className="md:text-right">
+              <div className="lg:text-right">
                 <Button
                   type="button"
                   size="sm"
                   variant="danger"
+                  className="w-full lg:w-auto"
                   disabled={pending}
                   onClick={() => onDeleteUser(user)}
                 >

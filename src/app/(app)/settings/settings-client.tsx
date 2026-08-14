@@ -198,7 +198,7 @@ export function SettingsClient({
         <p className="text-sm font-medium text-[var(--accent)]">
           {t("settings.eyebrow")}
         </p>
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--ink)]">
+        <h1 className="text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-2xl">
           {t("settings.title")}
         </h1>
         <p className="text-sm text-[var(--muted)]">{t("settings.subtitle")}</p>
@@ -234,7 +234,11 @@ export function SettingsClient({
                 })}
               </p>
             </div>
-            <Button type="submit" disabled={pending || !nameDirty}>
+            <Button
+              type="submit"
+              className="w-full sm:w-auto"
+              disabled={pending || !nameDirty}
+            >
               <Save className="h-4 w-4" />
               {t("settings.saveName")}
             </Button>
@@ -292,7 +296,7 @@ export function SettingsClient({
               />
             </div>
             <div>
-              <Button type="submit" variant="secondary" disabled={pending}>
+              <Button type="submit" variant="secondary" className="w-full sm:w-auto" disabled={pending}>
                 {t("settings.changePassword")}
               </Button>
             </div>
@@ -333,7 +337,7 @@ export function SettingsClient({
                   aria-checked={!muted}
                   onClick={() => toggleMute(value)}
                   className={cn(
-                    "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]",
+                    "relative inline-flex h-11 w-[3.25rem] shrink-0 items-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]",
                     !muted
                       ? "bg-[var(--primary)]"
                       : "bg-[var(--border-strong)]",
@@ -342,7 +346,7 @@ export function SettingsClient({
                   <span
                     className={cn(
                       "inline-block h-5 w-5 rounded-full bg-[var(--surface-raised)] shadow transition-transform duration-150",
-                      !muted ? "translate-x-6" : "translate-x-1",
+                      !muted ? "translate-x-7" : "translate-x-1.5",
                     )}
                   />
                   <span className="sr-only">
@@ -389,7 +393,7 @@ export function SettingsClient({
                     aria-checked={selected}
                     onClick={() => patchPreferences({ locale: option.value })}
                     className={cn(
-                      "rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150",
+                      "rounded-md px-3 py-2.5 text-sm font-medium transition-colors duration-150 min-h-11",
                       selected
                         ? "bg-[var(--surface-raised)] text-[var(--ink)] shadow-sm"
                         : "text-[var(--muted)] hover:text-[var(--ink)]",
@@ -406,7 +410,7 @@ export function SettingsClient({
             <div
               role="radiogroup"
               aria-labelledby="theme-label"
-              className="grid grid-cols-3 gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1"
+              className="grid grid-cols-3 gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1 sm:max-w-md"
             >
               {(
                 [
@@ -424,7 +428,7 @@ export function SettingsClient({
                     aria-checked={selected}
                     onClick={() => patchPreferences({ theme: option.value })}
                     className={cn(
-                      "rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150",
+                      "rounded-md px-3 py-2.5 text-sm font-medium transition-colors duration-150 min-h-11",
                       selected
                         ? "bg-[var(--surface-raised)] text-[var(--ink)] shadow-sm"
                         : "text-[var(--muted)] hover:text-[var(--ink)]",
@@ -461,7 +465,7 @@ export function SettingsClient({
                     aria-checked={selected}
                     onClick={() => patchPreferences({ density: option.value })}
                     className={cn(
-                      "rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150",
+                      "rounded-md px-3 py-2.5 text-sm font-medium transition-colors duration-150 min-h-11",
                       selected
                         ? "bg-[var(--surface-raised)] text-[var(--ink)] shadow-sm"
                         : "text-[var(--muted)] hover:text-[var(--ink)]",
@@ -488,7 +492,7 @@ export function SettingsClient({
             {t("settings.defaultsSubtitle")}
           </p>
         </div>
-        <div className="grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:grid-cols-3 sm:p-5">
+        <div className="grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:p-5 md:grid-cols-3">
           <div className="space-y-2">
             <Label htmlFor="default-scope">{t("settings.ownership")}</Label>
             <Select

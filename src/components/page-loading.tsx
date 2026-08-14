@@ -80,7 +80,7 @@ export function HistoryLoading() {
 export function ChatLoading() {
   return (
     <div
-      className="flex h-[28rem] flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]"
+      className="flex h-[min(28rem,calc(100dvh-12rem))] min-h-[18rem] flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]"
       aria-busy="true"
       aria-label="Loading chat"
     >

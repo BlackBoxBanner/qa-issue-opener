@@ -164,7 +164,7 @@ export function IssuesListClient({
                 key={f.href}
                 href={f.href}
                 prefetch
-                className={`shrink-0 rounded-md border px-3 py-1.5 text-xs font-medium ${
+                className={`inline-flex min-h-10 shrink-0 items-center rounded-md border px-3 py-1.5 text-xs font-medium ${
                   f.active
                     ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]"
                     : "border-[var(--border)] bg-[var(--surface-raised)] text-[var(--muted)] hover:text-[var(--ink)]"
@@ -180,11 +180,11 @@ export function IssuesListClient({
               key={f.href}
               href={f.href}
               prefetch
-              className={`shrink-0 rounded-md border px-3 py-1.5 text-xs font-medium ${
-                f.active
-                  ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]"
-                  : "border-[var(--border)] bg-[var(--surface-raised)] text-[var(--muted)] hover:text-[var(--ink)]"
-              }`}
+              className={`inline-flex min-h-10 shrink-0 items-center rounded-md border px-3 py-1.5 text-xs font-medium ${
+                  f.active
+                    ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]"
+                    : "border-[var(--border)] bg-[var(--surface-raised)] text-[var(--muted)] hover:text-[var(--ink)]"
+                }`}
             >
               {f.label}
             </Link>
@@ -193,7 +193,7 @@ export function IssuesListClient({
       </div>
 
       <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
-        <div className="hidden grid-cols-[minmax(0,1fr)_88px_110px_120px_96px] gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-[var(--row-px)] py-2 text-xs font-medium uppercase tracking-wide text-[var(--muted)] md:grid">
+        <div className="hidden grid-cols-[minmax(0,1fr)_88px_110px_120px_96px] gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-[var(--row-px)] py-2 text-xs font-medium uppercase tracking-wide text-[var(--muted)] lg:grid">
           <span>{t("issues.colTitle")}</span>
           <span>{t("issues.colScope")}</span>
           <span>{t("issues.colStatus")}</span>
@@ -211,7 +211,7 @@ export function IssuesListClient({
               href={`/issues/${issue.id}`}
               className="block border-b border-[var(--border)] last:border-b-0 hover:bg-[var(--surface)]"
             >
-              <div className="space-y-2.5 px-[var(--row-px)] py-3 md:hidden">
+              <div className="space-y-2.5 px-[var(--row-px)] py-3 lg:hidden">
                 <div className="flex items-start justify-between gap-3">
                   <p className="min-w-0 flex-1 text-sm font-medium leading-snug text-[var(--ink)]">
                     {issue.title}
@@ -238,7 +238,7 @@ export function IssuesListClient({
                 </p>
               </div>
 
-              <div className="hidden grid-cols-[minmax(0,1fr)_88px_110px_120px_96px] items-center gap-3 px-[var(--row-px)] py-[var(--row-py)] md:grid">
+              <div className="hidden grid-cols-[minmax(0,1fr)_88px_110px_120px_96px] items-center gap-3 px-[var(--row-px)] py-[var(--row-py)] lg:grid">
                 <div className="min-w-0">
                   <p className="truncate font-medium text-[var(--ink)]">
                     {issue.title}
@@ -268,7 +268,7 @@ export function IssuesListClient({
       </div>
 
       {total > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-[var(--muted)]">
+        <div className="flex flex-col gap-3 text-sm text-[var(--muted)] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <p>
             {t("common.showingRangeOf", {
               from: (page - 1) * PAGE_SIZE + 1,

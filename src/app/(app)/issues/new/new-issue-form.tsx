@@ -87,7 +87,7 @@ export default function NewIssueForm({
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--ink)]">
+        <h1 className="text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-2xl">
           {t("issues.createTitle")}
         </h1>
         <p className="text-sm text-[var(--muted)]">
@@ -101,7 +101,7 @@ export default function NewIssueForm({
 
       <form
         onSubmit={onSubmit}
-        className="space-y-5 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-5"
+        className="space-y-5 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:p-5"
       >
         <fieldset className="space-y-2">
           <legend className="inline-flex flex-wrap items-center gap-1.5 text-sm font-medium text-[var(--ink)]">
@@ -191,7 +191,7 @@ export default function NewIssueForm({
         />
 
         {error ? <p className="text-sm text-[var(--danger)]">{error}</p> : null}
-        <Button type="submit" disabled={loading || !scope}>
+        <Button type="submit" className="w-full sm:w-auto" disabled={loading || !scope}>
           {loading ? t("common.creating") : t("issues.submit")}
         </Button>
       </form>

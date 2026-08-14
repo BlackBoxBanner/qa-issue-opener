@@ -192,7 +192,7 @@ export function ReportClient({ report }: { report: QaReportStats }) {
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader>
             <CardTitle>{t("report.statusBreakdown")}</CardTitle>
@@ -208,7 +208,7 @@ export function ReportClient({ report }: { report: QaReportStats }) {
                 <HoverPrefetchLink
                   key={status.value}
                   href={`/issues?scope=mine&status=${status.value}`}
-                  className="block rounded-lg border border-[var(--border)] px-3 py-2 transition-colors hover:bg-[var(--hover)]"
+                  className="block min-w-0 rounded-lg border border-[var(--border)] px-3 py-2 transition-colors hover:bg-[var(--hover)]"
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
@@ -250,7 +250,7 @@ export function ReportClient({ report }: { report: QaReportStats }) {
                 <HoverPrefetchLink
                   key={scope.value}
                   href={`/issues?scope=mine&area=${scope.value}`}
-                  className="block rounded-lg border border-[var(--border)] px-3 py-2 transition-colors hover:bg-[var(--hover)]"
+                  className="block min-w-0 rounded-lg border border-[var(--border)] px-3 py-2 transition-colors hover:bg-[var(--hover)]"
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
@@ -302,7 +302,7 @@ export function ReportClient({ report }: { report: QaReportStats }) {
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader>
             <CardTitle>{t("report.attentionTitle")}</CardTitle>
@@ -318,17 +318,19 @@ export function ReportClient({ report }: { report: QaReportStats }) {
                 <HoverPrefetchLink
                   key={`${item.id}-${item.reason}`}
                   href={`/issues/${item.id}`}
-                  className="flex flex-col gap-2 rounded-lg border border-[var(--border)] px-3 py-3 transition-colors hover:bg-[var(--hover)] sm:flex-row sm:items-center sm:justify-between"
+                  className="flex min-w-0 flex-col gap-2 rounded-lg border border-[var(--border)] px-3 py-3 transition-colors hover:bg-[var(--hover)] sm:flex-row sm:items-start sm:justify-between"
                 >
-                  <div className="min-w-0">
-                    <p className="truncate font-medium text-[var(--ink)]">
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words font-medium text-[var(--ink)]">
                       {item.title}
                     </p>
-                    <p className="text-xs text-[var(--muted)]">
+                    <p className="mt-0.5 break-words text-xs text-[var(--muted)]">
                       {localizeAttentionReason(item.reason, t)}
                     </p>
                   </div>
-                  <StatusBadge status={item.status} />
+                  <div className="shrink-0">
+                    <StatusBadge status={item.status} />
+                  </div>
                 </HoverPrefetchLink>
               ))
             )}
@@ -350,10 +352,10 @@ export function ReportClient({ report }: { report: QaReportStats }) {
                 <HoverPrefetchLink
                   key={item.id}
                   href={`/issues/${item.id}`}
-                  className="flex flex-col gap-2 rounded-lg border border-[var(--border)] px-3 py-3 transition-colors hover:bg-[var(--hover)]"
+                  className="flex min-w-0 flex-col gap-2 rounded-lg border border-[var(--border)] px-3 py-3 transition-colors hover:bg-[var(--hover)]"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <p className="min-w-0 truncate font-medium text-[var(--ink)]">
+                    <p className="min-w-0 flex-1 break-words font-medium text-[var(--ink)]">
                       {item.title}
                     </p>
                     <span className="shrink-0 text-xs tabular-nums text-[var(--muted)]">
@@ -389,10 +391,10 @@ export function ReportClient({ report }: { report: QaReportStats }) {
               <HoverPrefetchLink
                 key={`${item.id}-${item.resolvedAt}`}
                 href={`/issues/${item.id}`}
-                className="flex flex-col gap-1 rounded-lg border border-[var(--border)] px-3 py-3 transition-colors hover:bg-[var(--hover)] sm:flex-row sm:items-center sm:justify-between"
+                className="flex min-w-0 flex-col gap-1 rounded-lg border border-[var(--border)] px-3 py-3 transition-colors hover:bg-[var(--hover)] sm:flex-row sm:items-start sm:justify-between"
               >
-                <div className="min-w-0">
-                  <p className="truncate font-medium text-[var(--ink)]">
+                <div className="min-w-0 flex-1">
+                  <p className="break-words font-medium text-[var(--ink)]">
                     {item.title}
                   </p>
                   <p className="text-xs text-[var(--muted)]">

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { AppToaster } from "@/components/app-toaster";
@@ -26,6 +26,12 @@ export const metadata: Metadata = {
   title: "QA Issue Opener",
   description:
     "Production issue tracking for QA testers and developers with in-app notifications and chat.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -37,7 +37,7 @@ export function MediaUrlsField({
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Label required={required} optional={!required}>
           {t("issues.mediaLabel")}
         </Label>

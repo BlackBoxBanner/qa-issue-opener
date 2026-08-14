@@ -19,5 +19,5 @@ export function AppToaster() {
     return () => observer.disconnect();
   }, []);
 
-  return <Toaster richColors position="top-right" theme={theme} />;
+  return <Toaster richColors position="top-right" theme={theme} offset={16} />;
 }

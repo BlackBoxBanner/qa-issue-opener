@@ -243,7 +243,7 @@ export function AdminSettingsClient({
         <p className="text-sm font-medium text-[var(--accent)]">
           {t("admin.eyebrow")}
         </p>
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--ink)]">
+        <h1 className="text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-2xl">
           {t("admin.workspaceTitle")}
         </h1>
         <p className="text-sm text-[var(--muted)]">
@@ -392,7 +392,12 @@ export function AdminSettingsClient({
                 placeholder={t("admin.customValuePlaceholder")}
                 required
               />
-              <Button type="submit" variant="secondary" disabled={pending}>
+              <Button
+                type="submit"
+                variant="secondary"
+                className="w-full sm:w-auto"
+                disabled={pending}
+              >
                 <Plus className="h-4 w-4" />
                 {t("common.add")}
               </Button>
@@ -445,7 +450,7 @@ export function AdminSettingsClient({
                 variant="danger"
                 disabled={!wipeEnabled || pending || wiping !== null}
                 onClick={() => onWipe(item.action)}
-                className="shrink-0"
+                className="w-full shrink-0 sm:w-auto"
               >
                 <Trash2 className="h-4 w-4" />
                 {wiping === item.action
@@ -458,14 +463,14 @@ export function AdminSettingsClient({
       </section>
 
       {isDirty ? (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-[color-mix(in_oklch,var(--surface-raised)_92%,transparent)] shadow-[0_-8px_24px_oklch(0.2_0.02_270/0.2)] backdrop-blur">
-          <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-            <p className="text-sm text-[var(--muted)]">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-[color-mix(in_oklch,var(--surface-raised)_92%,transparent)] pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_oklch(0.2_0.02_270/0.2)] backdrop-blur">
+          <div className="mx-auto flex max-w-5xl flex-col-reverse gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-center text-sm text-[var(--muted)] sm:text-left">
               {dirtyKeys.length === 1
                 ? t("common.unsavedChange_one")
                 : t("common.unsavedChange_other", { count: dirtyKeys.length })}
             </p>
-            <div className="flex items-center gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
               <Button
                 type="button"
                 variant="ghost"

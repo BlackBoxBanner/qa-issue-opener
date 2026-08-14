@@ -108,7 +108,7 @@ export function DashboardClient({
         <h2 className="text-sm font-semibold text-[var(--ink)]">
           {t("dashboard.workflow")}
         </h2>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-7">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
           {statusTiles.map((tile) => (
             <HoverPrefetchLink
               key={tile.href}
@@ -169,10 +169,10 @@ export function DashboardClient({
               <HoverPrefetchLink
                 key={issue.id}
                 href={`/issues/${issue.id}`}
-                className="flex flex-col gap-2 rounded-lg border border-[var(--border)] px-3 py-3 transition-colors hover:bg-[var(--hover)] sm:flex-row sm:items-center sm:justify-between"
+                className="flex min-w-0 flex-col gap-2 rounded-lg border border-[var(--border)] px-3 py-3 transition-colors hover:bg-[var(--hover)] sm:flex-row sm:items-start sm:justify-between"
               >
-                <div className="min-w-0">
-                  <p className="truncate font-medium text-[var(--ink)]">
+                <div className="min-w-0 flex-1">
+                  <p className="break-words font-medium text-[var(--ink)]">
                     {issue.title}
                   </p>
                   <p className="text-xs text-[var(--muted)]">

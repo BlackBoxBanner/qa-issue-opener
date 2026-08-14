@@ -189,6 +189,7 @@ const en = {
     chatEmpty:
       "No messages yet. Start the conversation, then refresh to see replies.",
     chatPlaceholder: "Write a message…",
+    chatSend: "Send message",
     chatLoadingAria: "Loading chat",
     watchOnYoutube: "Watch on YouTube",
     youtubePreviewAlt: "YouTube video preview",

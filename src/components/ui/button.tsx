@@ -17,10 +17,10 @@ const buttonVariants = cva(
         danger: "bg-[var(--danger)] text-white hover:opacity-90",
       },
       size: {
-        default: "h-9 px-3.5 py-2",
-        sm: "h-8 rounded-md px-3 text-xs",
-        lg: "h-10 rounded-md px-5",
-        icon: "h-9 w-9",
+        default: "h-[var(--control-h)] min-h-[var(--control-h)] px-3.5 py-2",
+        sm: "h-8 min-h-8 rounded-md px-3 text-xs [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:min-h-10",
+        lg: "h-10 min-h-10 rounded-md px-5",
+        icon: "h-[var(--control-h)] w-[var(--control-h)] min-h-[var(--control-h)] min-w-[var(--control-h)]",
       },
     },
     defaultVariants: {

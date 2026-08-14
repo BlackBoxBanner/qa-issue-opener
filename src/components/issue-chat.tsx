@@ -124,8 +124,8 @@ export function IssueChat({
   }
 
   return (
-    <div className="flex h-[28rem] flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
-      <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] px-4 py-3">
+    <div className="flex h-[min(28rem,calc(100dvh-12rem))] min-h-[18rem] flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
+      <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] px-3 py-3 sm:px-4">
         <div>
           <h3 className="text-sm font-semibold text-[var(--ink)]">
             {t("issues.chatTitle")}
@@ -209,6 +209,7 @@ export function IssueChat({
           type="submit"
           disabled={sending || refreshing || !body.trim()}
           className="self-end"
+          aria-label={t("issues.chatSend")}
         >
           <Send className="h-4 w-4" />
         </Button>

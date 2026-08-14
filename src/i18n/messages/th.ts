@@ -188,6 +188,7 @@ const th: Messages = {
     chatLoadOlder: "โหลดข้อความเก่ากว่า",
     chatEmpty: "ยังไม่มีข้อความ เริ่มสนทนาแล้วกดรีเฟรชเพื่อดูการตอบกลับ",
     chatPlaceholder: "เขียนข้อความ…",
+    chatSend: "ส่งข้อความ",
     chatLoadingAria: "กำลังโหลดแชท",
     watchOnYoutube: "ดูบน YouTube",
     youtubePreviewAlt: "ตัวอย่างวิดีโอ YouTube",
