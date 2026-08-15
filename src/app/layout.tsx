@@ -62,7 +62,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           {children}
           <AppToaster />
         </Providers>
-      </body>
+      {/* impeccable-live-start */}
+<script src="http://localhost:8400/live.js?token=eae0b956-a35a-46a8-871f-bdc0f64d5231"></script>
+{/* impeccable-live-end */}
+</body>
     </html>
   );
 }

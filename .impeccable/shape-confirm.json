@@ -1,0 +1,31 @@
+{
+  "title": "Confirm the shape brief",
+  "question": "Whole-product Operate brief: keep the violet ops-console look; plan every screen; tighten role-true next actions (assumed after round 2 sat unanswered). Shape will not write code. Confirm or reject.",
+  "options": [
+    {
+      "id": "confirm",
+      "label": "Confirm this brief",
+      "kicker": "LOCK",
+      "thesis": "Inherit the code-defined world. Plan Login through Admin so each role’s next action is obvious; issue detail is the workbench; chat and bell stay the loop. No new features.",
+      "palette": ["#ffffff", "#f4f3f8", "#3a2d8a", "#2a7a78"],
+      "materials": ["Geist", "sidebar shell", "status badges"],
+      "viewport": "Role home with actionable counts, then issue detail with legal status/assign above evidence and chat.",
+      "risk": "Round-2 intent was assumed. Use steer if list-scan or document-only was the real goal."
+    },
+    {
+      "id": "reject-redesign",
+      "label": "Wrong — I wanted a new look",
+      "thesis": "Discard this extend brief. Next step is a replacement visual-world round, not this plan.",
+      "palette": ["#111111", "#eeeeee", "#2563eb"],
+      "materials": ["anti-reference incumbent"],
+      "viewport": "Stop shape-as-extend; user must re-enter new-work direction.",
+      "risk": "Throws away the extend-whole choice from round 1."
+    }
+  ],
+  "steer": true,
+  "canon": false,
+  "buildPath": {
+    "value": "code",
+    "toggle": true
+  }
+}

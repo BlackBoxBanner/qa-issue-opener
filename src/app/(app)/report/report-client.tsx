@@ -1,12 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { enUS, th } from "date-fns/locale";
+import { ActionCountTile } from "@/components/action-count-tile";
 import { PageLoading } from "@/components/page-loading";
 import { StatusBadge } from "@/components/status-badge";
 import { ScopeBadge } from "@/components/scope-badge";
 import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
+import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   Card,
   CardContent,
@@ -43,34 +46,6 @@ function localizeAttentionReason(reason: string, t: (key: string) => string) {
   }
 }
 
-function StatTile({
-  label,
-  value,
-  hint,
-  href,
-}: {
-  label: string;
-  value: string | number;
-  hint?: string;
-  href?: string;
-}) {
-  const body = (
-    <Card className="h-full transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--hover)]">
-      <CardHeader className="gap-1 p-3 pb-3 sm:p-4">
-        <CardDescription className="text-[11px] sm:text-xs">{label}</CardDescription>
-        <CardTitle className="text-2xl tabular-nums sm:text-3xl">{value}</CardTitle>
-        {hint ? <p className="text-xs text-[var(--muted)]">{hint}</p> : null}
-      </CardHeader>
-    </Card>
-  );
-  if (!href) return body;
-  return (
-    <HoverPrefetchLink href={href} className="block h-full min-w-0">
-      {body}
-    </HoverPrefetchLink>
-  );
-}
-
 export function ReportLoadingFallback() {
   const t = useT();
   return <PageLoading label={t("report.loading")} rows={6} />;
@@ -82,12 +57,21 @@ export function ReportClient({ report }: { report: QaReportStats }) {
   const dateLocale = locale === "th" ? th : enUS;
   const statuses = localizedIssueStatuses(t);
   const scopes = localizedIssueScopes(t);
+  const empty = report.totals.reported === 0;
+  const featured =
+    report.totals.waitingVerification > 0
+      ? "verify"
+      : report.totals.reopened > 0
+        ? "reopened"
+        : report.totals.inPipeline > 0
+          ? "pipeline"
+          : null;
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold text-[var(--ink)] sm:text-2xl">
+          <h1 className="text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-2xl">
             {t("report.title")}
           </h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
@@ -102,45 +86,126 @@ export function ReportClient({ report }: { report: QaReportStats }) {
         <Link
           href="/issues/new"
           prefetch
-          className="inline-flex h-10 w-full shrink-0 items-center justify-center rounded-md bg-[var(--primary)] px-4 text-sm font-medium text-[var(--primary-fg)] hover:bg-[var(--primary-hover)] sm:w-auto"
+          className={cn(buttonVariants(), "w-full sm:w-auto")}
         >
           {t("report.newIssue")}
         </Link>
       </div>
 
+      {empty ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("report.emptyHome")}</CardTitle>
+            <div className="pt-2">
+              <Link href="/issues/new" prefetch className={cn(buttonVariants())}>
+                {t("report.newIssue")}
+              </Link>
+            </div>
+          </CardHeader>
+        </Card>
+      ) : (
+        <>
+          <section className="space-y-3">
+            <h2 className="text-sm font-semibold text-[var(--ink)]">
+              {t("report.nextActions")}
+            </h2>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <ActionCountTile
+                label={t("report.readyToVerify")}
+                value={report.totals.waitingVerification}
+                href="/issues?scope=mine&status=READY_TO_SHIP"
+                hint={t("report.readyToVerifyHint")}
+                featured={featured === "verify"}
+              />
+              <ActionCountTile
+                label={t("report.reopened")}
+                value={report.totals.reopened}
+                href="/issues?scope=mine&status=REOPENED"
+                featured={featured === "reopened"}
+              />
+              <ActionCountTile
+                label={t("report.inPipeline")}
+                value={report.totals.inPipeline}
+                href="/issues?scope=mine"
+                hint={t("report.inPipelineHint")}
+                featured={featured === "pipeline"}
+              />
+            </div>
+          </section>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>{t("report.attentionTitle")}</CardTitle>
+              <CardDescription>{t("report.attentionSubtitle")}</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {report.attention.length === 0 ? (
+                <p className="text-sm text-[var(--muted)]">
+                  {t("report.attentionEmpty")}
+                </p>
+              ) : (
+                report.attention.map((item) => (
+                  <HoverPrefetchLink
+                    key={`${item.id}-${item.reason}`}
+                    href={`/issues/${item.id}`}
+                    className="flex min-w-0 flex-col gap-2 rounded-lg border border-[var(--border)] px-3 py-3 transition-colors hover:bg-[var(--hover)] sm:flex-row sm:items-start sm:justify-between"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words font-medium text-[var(--ink)]">
+                        {item.title}
+                      </p>
+                      <p className="mt-0.5 break-words text-xs text-[var(--muted)]">
+                        {localizeAttentionReason(item.reason, t)}
+                      </p>
+                    </div>
+                    <div className="shrink-0">
+                      <StatusBadge status={item.status} />
+                    </div>
+                  </HoverPrefetchLink>
+                ))
+              )}
+            </CardContent>
+          </Card>
+        </>
+      )}
+
+      <details className="group rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
+        <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-[var(--ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2 sm:px-5 [&::-webkit-details-marker]:hidden">
+          {t("report.moreStats")}
+        </summary>
+        <div className="space-y-6 border-t border-[var(--border)] px-4 py-4 sm:px-5 sm:py-5">
       <section className="space-y-3">
         <h2 className="text-sm font-semibold text-[var(--ink)]">
           {t("report.overview")}
         </h2>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-          <StatTile
+          <ActionCountTile
             label={t("report.reported")}
             value={report.totals.reported}
             href="/issues?scope=mine"
+            quiet
           />
-          <StatTile
-            label={t("report.inPipeline")}
-            value={report.totals.inPipeline}
-            hint={t("report.inPipelineHint")}
+          <ActionCountTile
+            label={t("report.resolved")}
+            value={report.totals.resolved}
+            quiet
           />
-          <StatTile
-            label={t("report.readyToVerify")}
-            value={report.totals.waitingVerification}
-            href="/issues?scope=mine&status=READY_TO_SHIP"
-            hint={t("report.readyToVerifyHint")}
+          <ActionCountTile
+            label={t("report.cancelled")}
+            value={report.totals.cancelled}
+            quiet
           />
-          <StatTile label={t("report.resolved")} value={report.totals.resolved} />
-          <StatTile label={t("report.cancelled")} value={report.totals.cancelled} />
-          <StatTile label={t("report.reopened")} value={report.totals.reopened} />
-          <StatTile
+          <ActionCountTile
             label={t("report.resolveRate")}
             value={pct(report.rates.resolveRate)}
             hint={t("report.resolveRateHint")}
+            quiet
           />
-          <StatTile
+          <ActionCountTile
             label={t("report.reopenRate")}
             value={pct(report.rates.reopenRate)}
             hint={t("report.reopenRateHint")}
+            quiet
           />
         </div>
       </section>
@@ -150,20 +215,23 @@ export function ReportClient({ report }: { report: QaReportStats }) {
           {t("report.qualityTitle")}
         </h2>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <StatTile
+          <ActionCountTile
             label={t("report.withMedia")}
             value={`${report.totals.withMedia}/${report.totals.reported}`}
             hint={pct(report.rates.mediaCoverage)}
+            quiet
           />
-          <StatTile
+          <ActionCountTile
             label={t("report.withHowToRecreate")}
             value={`${report.totals.withReproductionSteps}/${report.totals.reported}`}
             hint={pct(report.rates.reproductionCoverage)}
+            quiet
           />
-          <StatTile
+          <ActionCountTile
             label={t("report.cancelRate")}
             value={pct(report.rates.cancelRate)}
             hint={t("report.cancelRateHint")}
+            quiet
           />
         </div>
       </section>
@@ -173,21 +241,25 @@ export function ReportClient({ report }: { report: QaReportStats }) {
           {t("report.throughput")}
         </h2>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <StatTile
+          <ActionCountTile
             label={t("report.created7d")}
             value={report.throughput.createdLast7Days}
+            quiet
           />
-          <StatTile
+          <ActionCountTile
             label={t("report.created30d")}
             value={report.throughput.createdLast30Days}
+            quiet
           />
-          <StatTile
+          <ActionCountTile
             label={t("report.resolved7d")}
             value={report.throughput.resolvedLast7Days}
+            quiet
           />
-          <StatTile
+          <ActionCountTile
             label={t("report.resolved30d")}
             value={report.throughput.resolvedLast30Days}
+            quiet
           />
         </div>
       </section>
@@ -283,60 +355,30 @@ export function ReportClient({ report }: { report: QaReportStats }) {
           {t("report.agingBacklog")}
         </h2>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <StatTile
+          <ActionCountTile
             label={t("report.openOver3Days")}
             value={report.aging.over3Days}
+            quiet
           />
-          <StatTile
+          <ActionCountTile
             label={t("report.openOver7Days")}
             value={report.aging.over7Days}
+            quiet
           />
-          <StatTile
+          <ActionCountTile
             label={t("report.openOver14Days")}
             value={report.aging.over14Days}
+            quiet
           />
-          <StatTile
+          <ActionCountTile
             label={t("report.avgOpenAge")}
             value={t("common.ageDays", { days: report.aging.avgOpenAgeDays })}
+            quiet
           />
         </div>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("report.attentionTitle")}</CardTitle>
-            <CardDescription>{t("report.attentionSubtitle")}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {report.attention.length === 0 ? (
-              <p className="text-sm text-[var(--muted)]">
-                {t("report.attentionEmpty")}
-              </p>
-            ) : (
-              report.attention.map((item) => (
-                <HoverPrefetchLink
-                  key={`${item.id}-${item.reason}`}
-                  href={`/issues/${item.id}`}
-                  className="flex min-w-0 flex-col gap-2 rounded-lg border border-[var(--border)] px-3 py-3 transition-colors hover:bg-[var(--hover)] sm:flex-row sm:items-start sm:justify-between"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="break-words font-medium text-[var(--ink)]">
-                      {item.title}
-                    </p>
-                    <p className="mt-0.5 break-words text-xs text-[var(--muted)]">
-                      {localizeAttentionReason(item.reason, t)}
-                    </p>
-                  </div>
-                  <div className="shrink-0">
-                    <StatusBadge status={item.status} />
-                  </div>
-                </HoverPrefetchLink>
-              ))
-            )}
-          </CardContent>
-        </Card>
-
         <Card>
           <CardHeader>
             <CardTitle>{t("report.oldestTitle")}</CardTitle>
@@ -374,45 +416,47 @@ export function ReportClient({ report }: { report: QaReportStats }) {
             )}
           </CardContent>
         </Card>
-      </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("report.recentlyResolved")}</CardTitle>
-          <CardDescription>{t("report.recentlyResolvedSubtitle")}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {report.recentResolved.length === 0 ? (
-            <p className="text-sm text-[var(--muted)]">
-              {t("report.recentlyResolvedEmpty")}
-            </p>
-          ) : (
-            report.recentResolved.map((item) => (
-              <HoverPrefetchLink
-                key={`${item.id}-${item.resolvedAt}`}
-                href={`/issues/${item.id}`}
-                className="flex min-w-0 flex-col gap-1 rounded-lg border border-[var(--border)] px-3 py-3 transition-colors hover:bg-[var(--hover)] sm:flex-row sm:items-start sm:justify-between"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="break-words font-medium text-[var(--ink)]">
-                    {item.title}
-                  </p>
-                  <p className="text-xs text-[var(--muted)]">
-                    {t("common.resolvedAgo", {
-                      scope: scopeLabel(item.scope, t),
-                      when: formatDistanceToNow(new Date(item.resolvedAt), {
-                        addSuffix: true,
-                        locale: dateLocale,
-                      }),
-                    })}
-                  </p>
-                </div>
-                <StatusBadge status={"RESOLVED" as AppIssueStatus} />
-              </HoverPrefetchLink>
-            ))
-          )}
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("report.recentlyResolved")}</CardTitle>
+            <CardDescription>{t("report.recentlyResolvedSubtitle")}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {report.recentResolved.length === 0 ? (
+              <p className="text-sm text-[var(--muted)]">
+                {t("report.recentlyResolvedEmpty")}
+              </p>
+            ) : (
+              report.recentResolved.map((item) => (
+                <HoverPrefetchLink
+                  key={`${item.id}-${item.resolvedAt}`}
+                  href={`/issues/${item.id}`}
+                  className="flex min-w-0 flex-col gap-1 rounded-lg border border-[var(--border)] px-3 py-3 transition-colors hover:bg-[var(--hover)] sm:flex-row sm:items-start sm:justify-between"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words font-medium text-[var(--ink)]">
+                      {item.title}
+                    </p>
+                    <p className="text-xs text-[var(--muted)]">
+                      {t("common.resolvedAgo", {
+                        scope: scopeLabel(item.scope, t),
+                        when: formatDistanceToNow(new Date(item.resolvedAt), {
+                          addSuffix: true,
+                          locale: dateLocale,
+                        }),
+                      })}
+                    </p>
+                  </div>
+                  <StatusBadge status={"RESOLVED" as AppIssueStatus} />
+                </HoverPrefetchLink>
+              ))
+            )}
+          </CardContent>
+        </Card>
+      </div>
+        </div>
+      </details>
     </div>
   );
 }

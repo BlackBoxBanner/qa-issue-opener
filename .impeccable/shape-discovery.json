@@ -1,0 +1,49 @@
+{
+  "title": "Shape QA Issue Opener",
+  "question": "Bare shape: I read this as Operate-mode planning for the whole internal tracker. PRODUCT.md is settled; DESIGN.md is missing but the app already has a cool violet ops-console look (Geist, light/dark, compact density). Confirm two things that change the brief.",
+  "options": [
+    {
+      "id": "extend-issues",
+      "label": "Keep the look, shape the issue loop",
+      "kicker": "LIKELY READING",
+      "thesis": "Document and preserve the code-defined ops console. Plan UX for the daily loop: list, create, detail + chat, role-true next actions.",
+      "palette": ["#ffffff", "#f4f3f8", "#3a2d8a", "#2a7a78"],
+      "materials": ["existing tokens", "sidebar shell", "status badges"],
+      "viewport": "Issues list and issue detail remain the primary surfaces; login, settings, and admin stay in the same world without a new identity.",
+      "risk": "If you wanted a full visual replacement, this locks the incumbent look as authority."
+    },
+    {
+      "id": "extend-whole",
+      "label": "Keep the look, shape every screen",
+      "thesis": "Same visual world, but the brief covers Issues, Report/Dashboard, Settings, Admin, and Login as one consistent Operate product.",
+      "palette": ["#ffffff", "#f4f3f8", "#3a2d8a", "#2a7a78"],
+      "materials": ["existing tokens", "full app shell"],
+      "viewport": "A product-wide UX plan: every role’s home, empty/loading/error, and the handoff from report to verification.",
+      "risk": "Broader brief; later build work is larger."
+    },
+    {
+      "id": "redesign-issues",
+      "label": "Replace the look, start with the issue loop",
+      "thesis": "Treat today’s UI as anti-reference. New visual world via a later direction round, scoped to the issue workflow first.",
+      "palette": ["#111111", "#eeeeee", "#2563eb"],
+      "materials": ["new world TBD", "issue loop first"],
+      "viewport": "Issue list and detail become the first surface of a replacement identity; other screens inherit later.",
+      "risk": "Shape then enters a full new-work direction tournament before any brief is locked."
+    },
+    {
+      "id": "redesign-whole",
+      "label": "Replace the look for the whole product",
+      "thesis": "Replacement visual world for the entire authenticated app, still Operate: role-true, bilingual, URL evidence, in-app bells.",
+      "palette": ["#111111", "#eeeeee", "#2563eb"],
+      "materials": ["new world TBD", "all routes"],
+      "viewport": "Login through Admin all get a new identity; product truth in PRODUCT.md stays.",
+      "risk": "Largest scope; nothing visual is inherited except as evidence of what the product is."
+    }
+  ],
+  "steer": true,
+  "canon": false,
+  "buildPath": {
+    "value": "code",
+    "toggle": true
+  }
+}

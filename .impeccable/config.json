@@ -1,0 +1,21 @@
+{
+  "buildPath": "code",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font-size",
+        "value": "11px",
+        "createdAt": "2026-08-15T05:13:37.110Z",
+        "reason": "DESIGN.md label ramp includes 11px uppercase meta/kickers"
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "10px",
+        "createdAt": "2026-08-15T05:13:37.143Z",
+        "reason": "DESIGN.md documents 10px required/optional tags"
+      }
+    ]
+  }
+}

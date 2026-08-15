@@ -1,0 +1,549 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-08-15T05:03:00.000Z",
+  "title": "Design System: QA Issue Opener",
+  "extensions": {
+    "colorMeta": {
+      "bg": {
+        "role": "neutral",
+        "displayName": "Office Paper",
+        "canonical": "oklch(1 0 0)",
+        "tonalRamp": [
+          "oklch(0.16 0.02 270)",
+          "oklch(0.28 0.02 270)",
+          "oklch(0.42 0.015 270)",
+          "oklch(0.58 0.012 270)",
+          "oklch(0.74 0.01 270)",
+          "oklch(0.88 0.008 270)",
+          "oklch(0.95 0.006 270)",
+          "oklch(1 0 0)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Cool Wash",
+        "canonical": "oklch(0.97 0.008 270)",
+        "tonalRamp": [
+          "oklch(0.2 0.022 270)",
+          "oklch(0.32 0.02 270)",
+          "oklch(0.46 0.016 270)",
+          "oklch(0.6 0.012 270)",
+          "oklch(0.76 0.01 270)",
+          "oklch(0.88 0.01 270)",
+          "oklch(0.94 0.009 270)",
+          "oklch(0.97 0.008 270)"
+        ]
+      },
+      "surface-raised": {
+        "role": "neutral",
+        "displayName": "Raised Paper",
+        "canonical": "oklch(1 0 0)",
+        "tonalRamp": [
+          "oklch(0.24 0.024 270)",
+          "oklch(0.36 0.02 270)",
+          "oklch(0.5 0.016 270)",
+          "oklch(0.64 0.012 270)",
+          "oklch(0.78 0.01 270)",
+          "oklch(0.9 0.008 270)",
+          "oklch(0.96 0.004 270)",
+          "oklch(1 0 0)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Console Ink",
+        "canonical": "oklch(0.18 0.025 270)",
+        "tonalRamp": [
+          "oklch(0.18 0.025 270)",
+          "oklch(0.28 0.025 270)",
+          "oklch(0.38 0.025 270)",
+          "oklch(0.5 0.02 270)",
+          "oklch(0.64 0.018 270)",
+          "oklch(0.78 0.014 270)",
+          "oklch(0.88 0.012 270)",
+          "oklch(0.94 0.01 270)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Quiet Ink",
+        "canonical": "oklch(0.38 0.025 270)",
+        "tonalRamp": [
+          "oklch(0.28 0.025 270)",
+          "oklch(0.38 0.025 270)",
+          "oklch(0.48 0.022 270)",
+          "oklch(0.58 0.02 270)",
+          "oklch(0.68 0.018 270)",
+          "oklch(0.78 0.016 270)",
+          "oklch(0.86 0.014 270)",
+          "oklch(0.94 0.01 270)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "oklch(0.88 0.012 270)",
+        "tonalRamp": [
+          "oklch(0.34 0.02 270)",
+          "oklch(0.45 0.02 270)",
+          "oklch(0.55 0.018 270)",
+          "oklch(0.65 0.016 270)",
+          "oklch(0.75 0.014 270)",
+          "oklch(0.82 0.012 270)",
+          "oklch(0.88 0.012 270)",
+          "oklch(0.94 0.01 270)"
+        ]
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "Field Stroke",
+        "canonical": "oklch(0.75 0.02 270)",
+        "tonalRamp": [
+          "oklch(0.4 0.025 270)",
+          "oklch(0.48 0.024 270)",
+          "oklch(0.56 0.022 270)",
+          "oklch(0.64 0.02 270)",
+          "oklch(0.72 0.02 270)",
+          "oklch(0.75 0.02 270)",
+          "oklch(0.84 0.016 270)",
+          "oklch(0.92 0.012 270)"
+        ]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Deep Console Violet",
+        "canonical": "oklch(0.34 0.13 270)",
+        "tonalRamp": [
+          "oklch(0.22 0.13 270)",
+          "oklch(0.28 0.13 270)",
+          "oklch(0.34 0.13 270)",
+          "oklch(0.45 0.125 270)",
+          "oklch(0.56 0.12 270)",
+          "oklch(0.68 0.12 270)",
+          "oklch(0.8 0.08 270)",
+          "oklch(0.94 0.04 270)"
+        ]
+      },
+      "primary-hover": {
+        "role": "primary",
+        "displayName": "Pressed Violet",
+        "canonical": "oklch(0.28 0.13 270)",
+        "tonalRamp": [
+          "oklch(0.18 0.13 270)",
+          "oklch(0.22 0.13 270)",
+          "oklch(0.28 0.13 270)",
+          "oklch(0.38 0.125 270)",
+          "oklch(0.5 0.12 270)",
+          "oklch(0.64 0.11 270)",
+          "oklch(0.78 0.08 270)",
+          "oklch(0.92 0.04 270)"
+        ]
+      },
+      "primary-fg": {
+        "role": "primary",
+        "displayName": "On-Violet",
+        "canonical": "oklch(0.99 0 0)",
+        "tonalRamp": [
+          "oklch(0.16 0.02 270)",
+          "oklch(0.28 0.02 270)",
+          "oklch(0.42 0.015 270)",
+          "oklch(0.58 0.01 270)",
+          "oklch(0.74 0.008 270)",
+          "oklch(0.86 0.005 270)",
+          "oklch(0.94 0.002 270)",
+          "oklch(0.99 0 0)"
+        ]
+      },
+      "accent": {
+        "role": "secondary",
+        "displayName": "Ops Teal",
+        "canonical": "oklch(0.45 0.11 195)",
+        "tonalRamp": [
+          "oklch(0.22 0.11 195)",
+          "oklch(0.32 0.11 195)",
+          "oklch(0.45 0.11 195)",
+          "oklch(0.55 0.105 195)",
+          "oklch(0.65 0.1 195)",
+          "oklch(0.74 0.1 195)",
+          "oklch(0.84 0.06 195)",
+          "oklch(0.95 0.03 195)"
+        ]
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Signal Rose",
+        "canonical": "oklch(0.5 0.19 25)",
+        "tonalRamp": [
+          "oklch(0.28 0.12 25)",
+          "oklch(0.38 0.16 25)",
+          "oklch(0.5 0.19 25)",
+          "oklch(0.6 0.18 25)",
+          "oklch(0.72 0.16 25)",
+          "oklch(0.82 0.1 25)",
+          "oklch(0.9 0.05 25)",
+          "oklch(0.96 0.02 25)"
+        ]
+      },
+      "danger-soft": {
+        "role": "tertiary",
+        "displayName": "Soft Rose Well",
+        "canonical": "oklch(0.96 0.02 25)",
+        "tonalRamp": [
+          "oklch(0.28 0.05 25)",
+          "oklch(0.4 0.05 25)",
+          "oklch(0.52 0.04 25)",
+          "oklch(0.64 0.035 25)",
+          "oklch(0.76 0.03 25)",
+          "oklch(0.86 0.025 25)",
+          "oklch(0.92 0.022 25)",
+          "oklch(0.96 0.02 25)"
+        ]
+      },
+      "success": {
+        "role": "tertiary",
+        "displayName": "Signal Green",
+        "canonical": "oklch(0.45 0.12 155)",
+        "tonalRamp": [
+          "oklch(0.28 0.08 155)",
+          "oklch(0.36 0.1 155)",
+          "oklch(0.45 0.12 155)",
+          "oklch(0.56 0.11 155)",
+          "oklch(0.66 0.1 155)",
+          "oklch(0.74 0.1 155)",
+          "oklch(0.86 0.06 155)",
+          "oklch(0.96 0.03 155)"
+        ]
+      },
+      "success-soft": {
+        "role": "tertiary",
+        "displayName": "Soft Green Well",
+        "canonical": "oklch(0.96 0.03 155)",
+        "tonalRamp": [
+          "oklch(0.28 0.04 155)",
+          "oklch(0.4 0.04 155)",
+          "oklch(0.52 0.035 155)",
+          "oklch(0.64 0.032 155)",
+          "oklch(0.76 0.03 155)",
+          "oklch(0.86 0.03 155)",
+          "oklch(0.92 0.03 155)",
+          "oklch(0.96 0.03 155)"
+        ]
+      },
+      "focus": {
+        "role": "primary",
+        "displayName": "Focus Violet",
+        "canonical": "oklch(0.5 0.14 270)",
+        "tonalRamp": [
+          "oklch(0.28 0.14 270)",
+          "oklch(0.38 0.14 270)",
+          "oklch(0.5 0.14 270)",
+          "oklch(0.58 0.13 270)",
+          "oklch(0.66 0.125 270)",
+          "oklch(0.74 0.12 270)",
+          "oklch(0.84 0.08 270)",
+          "oklch(0.94 0.04 270)"
+        ]
+      },
+      "sidebar": {
+        "role": "neutral",
+        "displayName": "Sidebar Wash",
+        "canonical": "oklch(0.975 0.01 270)",
+        "tonalRamp": [
+          "oklch(0.18 0.02 270)",
+          "oklch(0.3 0.018 270)",
+          "oklch(0.44 0.015 270)",
+          "oklch(0.58 0.012 270)",
+          "oklch(0.72 0.01 270)",
+          "oklch(0.86 0.01 270)",
+          "oklch(0.94 0.01 270)",
+          "oklch(0.975 0.01 270)"
+        ]
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Hover Veil",
+        "canonical": "oklch(0.95 0.01 270)",
+        "tonalRamp": [
+          "oklch(0.27 0.022 270)",
+          "oklch(0.38 0.02 270)",
+          "oklch(0.5 0.016 270)",
+          "oklch(0.62 0.014 270)",
+          "oklch(0.74 0.012 270)",
+          "oklch(0.84 0.011 270)",
+          "oklch(0.9 0.01 270)",
+          "oklch(0.95 0.01 270)"
+        ]
+      },
+      "selected": {
+        "role": "neutral",
+        "displayName": "Selected Veil",
+        "canonical": "oklch(0.94 0.025 270)",
+        "tonalRamp": [
+          "oklch(0.3 0.04 270)",
+          "oklch(0.4 0.035 270)",
+          "oklch(0.52 0.032 270)",
+          "oklch(0.64 0.03 270)",
+          "oklch(0.76 0.028 270)",
+          "oklch(0.86 0.026 270)",
+          "oklch(0.9 0.025 270)",
+          "oklch(0.94 0.025 270)"
+        ]
+      },
+      "unread": {
+        "role": "neutral",
+        "displayName": "Unread Veil",
+        "canonical": "oklch(0.96 0.02 240)",
+        "tonalRamp": [
+          "oklch(0.28 0.04 250)",
+          "oklch(0.4 0.035 245)",
+          "oklch(0.52 0.03 242)",
+          "oklch(0.64 0.026 240)",
+          "oklch(0.76 0.024 240)",
+          "oklch(0.86 0.022 240)",
+          "oklch(0.92 0.02 240)",
+          "oklch(0.96 0.02 240)"
+        ]
+      },
+      "warning-soft": {
+        "role": "tertiary",
+        "displayName": "Soft Amber Well",
+        "canonical": "oklch(0.95 0.03 85)",
+        "tonalRamp": [
+          "oklch(0.3 0.05 85)",
+          "oklch(0.42 0.045 85)",
+          "oklch(0.54 0.04 85)",
+          "oklch(0.66 0.036 85)",
+          "oklch(0.78 0.033 85)",
+          "oklch(0.86 0.032 85)",
+          "oklch(0.91 0.031 85)",
+          "oklch(0.95 0.03 85)"
+        ]
+      },
+      "warning-ink": {
+        "role": "tertiary",
+        "displayName": "Amber Ink",
+        "canonical": "oklch(0.45 0.08 75)",
+        "tonalRamp": [
+          "oklch(0.32 0.08 75)",
+          "oklch(0.45 0.08 75)",
+          "oklch(0.55 0.08 80)",
+          "oklch(0.65 0.08 82)",
+          "oklch(0.75 0.08 84)",
+          "oklch(0.85 0.08 85)",
+          "oklch(0.9 0.05 85)",
+          "oklch(0.96 0.03 85)"
+        ]
+      },
+      "login-glow": {
+        "role": "neutral",
+        "displayName": "Login Glow",
+        "canonical": "oklch(0.92 0.03 250)",
+        "tonalRamp": [
+          "oklch(0.28 0.04 270)",
+          "oklch(0.4 0.038 260)",
+          "oklch(0.52 0.036 255)",
+          "oklch(0.64 0.034 252)",
+          "oklch(0.76 0.032 250)",
+          "oklch(0.84 0.031 250)",
+          "oklch(0.88 0.03 250)",
+          "oklch(0.92 0.03 250)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page titles only (text-xl / sm:text-2xl, tracking-tight). No marketing hero."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Login title and compact page heads."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card titles, section heads, issue titles in lists."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "UI copy, table cells, default buttons (text-sm)."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Badges, uppercase role/kicker meta, small tags."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Setting keys and technical literals in Geist Mono."
+      }
+    },
+    "shadows": [
+      {
+        "name": "rest-card",
+        "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+        "purpose": "Cards, selected segmented pills, small switch knobs."
+      },
+      {
+        "name": "overlay",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "purpose": "Select menus and notification popover."
+      },
+      {
+        "name": "drawer",
+        "value": "0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)",
+        "purpose": "Mobile navigation drawer."
+      },
+      {
+        "name": "sticky-save",
+        "value": "0 -8px 24px oklch(0.2 0.02 270 / 0.2)",
+        "purpose": "Admin workspace sticky save bar only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-standard",
+        "value": "150ms ease-out",
+        "purpose": "Button, input, toggle, and color transitions."
+      },
+      {
+        "name": "ease-drawer",
+        "value": "200ms ease-out",
+        "purpose": "Mobile nav drawer translate and scrim opacity."
+      },
+      {
+        "name": "fade-slide",
+        "value": "fadeSlide 160ms ease-out",
+        "purpose": "Select content open: 4px rise + fade."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "max-w-6xl", "value": "72rem" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Filled violet control for the allowed next action.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">Save changes</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: var(--control-h, 2.5rem); min-height: var(--control-h, 2.5rem); padding: 0.5rem 0.875rem; border: none; border-radius: 0.375rem; background: var(--primary); color: var(--primary-fg); font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background-color 150ms ease-out, opacity 150ms ease-out; } .ds-btn-primary:hover { background: var(--primary-hover); } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--focus); } .ds-btn-primary:disabled { opacity: 0.5; pointer-events: none; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary action with field-strength stroke.",
+      "html": "<button class=\"ds-btn-outline\" type=\"button\">Sign out</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: var(--control-h, 2.5rem); min-height: var(--control-h, 2.5rem); padding: 0.5rem 0.875rem; border: 1px solid var(--border-strong); border-radius: 0.375rem; background: var(--surface-raised); color: var(--ink); font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background-color 150ms ease-out; } .ds-btn-outline:hover { background: var(--surface); } .ds-btn-outline:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--focus); }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Icon and quiet header actions.",
+      "html": "<button class=\"ds-btn-ghost\" type=\"button\">Menu</button>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; height: var(--control-h, 2.5rem); min-height: var(--control-h, 2.5rem); min-width: var(--control-h, 2.5rem); padding: 0 0.75rem; border: none; border-radius: 0.375rem; background: transparent; color: var(--ink); font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background-color 150ms ease-out; } .ds-btn-ghost:hover { background: var(--surface); } .ds-btn-ghost:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--focus); }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Raised field with strong stroke and violet focus ring.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Username</span><input class=\"ds-input\" placeholder=\"qa\" /></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 0.5rem; } .ds-field-label { font-size: 0.875rem; font-weight: 500; color: var(--ink); } .ds-input { height: var(--control-h, 2.5rem); min-height: var(--control-h, 2.5rem); width: 100%; padding: 0.5rem 0.75rem; border: 1px solid var(--border-strong); border-radius: 0.375rem; background: var(--surface-raised); color: var(--ink); font-size: 0.875rem; } .ds-input::placeholder { color: var(--muted); } .ds-input:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus); } .ds-input:disabled { opacity: 0.5; }"
+    },
+    {
+      "name": "Raised Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Default work surface: hairline, raised paper, 12px radius.",
+      "html": "<article class=\"ds-card\"><h3 class=\"ds-card-title\">Unassigned</h3><p class=\"ds-card-meta\">Waiting for a developer</p><p class=\"ds-card-stat\">12</p></article>",
+      "css": ".ds-card { overflow: hidden; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface-raised); box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); padding: 1.25rem; } .ds-card-title { margin: 0; font-size: 1rem; font-weight: 600; color: var(--ink); } .ds-card-meta { margin: 0.25rem 0 0; font-size: 0.75rem; color: var(--muted); } .ds-card-stat { margin: 0.5rem 0 0; font-size: 1.125rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Semantic tint badge for status, severity, or scope.",
+      "html": "<span class=\"ds-chip ds-chip-progress\">In Progress</span>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; border-radius: 0.375rem; padding: 0.125rem 0.5rem; font-size: 0.75rem; font-weight: 500; background: var(--hover); color: var(--muted); } .ds-chip-progress { background: color-mix(in oklab, oklch(0.75 0.15 85) 15%, transparent); color: oklch(0.45 0.1 75); }"
+    },
+    {
+      "name": "Sidebar Nav",
+      "kind": "nav",
+      "refersTo": "nav-active",
+      "description": "Role nav: current item is filled violet; idle is muted.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item ds-nav-item-active\" href=\"#\">Issues</a><a class=\"ds-nav-item\" href=\"#\">Settings</a></nav>",
+      "css": ".ds-nav { display: flex; flex-direction: column; gap: 0.125rem; padding: 0.5rem; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface-raised); } .ds-nav-item { display: flex; align-items: center; padding: 0.5rem 0.75rem; border-radius: 0.375rem; color: var(--muted); text-decoration: none; font-size: 0.875rem; } .ds-nav-item:hover { background: var(--surface); color: var(--ink); } .ds-nav-item-active { background: var(--primary); color: var(--primary-fg); font-weight: 500; } .ds-nav-item:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus); }"
+    },
+    {
+      "name": "Issue Chat",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Workbench chat: own bubbles in primary, others on wash.",
+      "html": "<div class=\"ds-chat\"><div class=\"ds-chat-head\">Issue chat</div><div class=\"ds-bubble ds-bubble-theirs\">Reproduced on staging.</div><div class=\"ds-bubble ds-bubble-mine\">Picking this up now.</div></div>",
+      "css": ".ds-chat { display: flex; flex-direction: column; gap: 0.5rem; min-height: 12rem; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface-raised); overflow: hidden; } .ds-chat-head { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); font-size: 0.875rem; font-weight: 600; color: var(--ink); } .ds-bubble { max-width: 80%; margin: 0 0.75rem; padding: 0.5rem 0.75rem; border-radius: 0.375rem; font-size: 0.875rem; } .ds-bubble-theirs { align-self: flex-start; background: var(--surface); color: var(--ink); } .ds-bubble-mine { align-self: flex-end; background: var(--primary); color: var(--primary-fg); margin-bottom: 0.75rem; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Cool Office Console",
+    "overview": "This is an internal ops desk under cool office LEDs: trustworthy, dense, and bilingual. Personality lives in violet-tinted neutrals, a single deep-violet action color, Geist’s technical sans, and hairline borders — not in illustration, marketing type, or decorative chrome. Light and dark are first-class; density (comfortable vs compact) is a user preference, not a separate brand.\n\nThe system is Operate-mode UI. Surfaces stack as raised paper on a cool wash. Controls share one height token. Status, severity, and scope speak through small tinted chips, while primary violet is reserved for the current allowed action (nav current, submit, selected scope tile). Motion is short (150–200ms ease-out) and honors prefers-reduced-motion. Confirmed visual rejections: generic public bug-tracker chrome, marketing voice, replacing Geist or the violet hue family without an explicit redesign.",
+    "keyCharacteristics": [
+      "Cool violet neutrals (hue ~270) on every structural surface",
+      "Geist Sans + Geist Mono; no display serif",
+      "Hairline borders + tonal layers; shadows only for overlays and rest cards",
+      "Shared control height (--control-h) with compact and coarse overrides",
+      "Light/dark via data-theme on <html>, not prefers-color-scheme class",
+      "English and Thai as equal layout citizens (truncate, wrap, 16px inputs on small screens)"
+    ],
+    "rules": [
+      {
+        "name": "The Cool Hue Rule",
+        "body": "Structural color stays on hue ~270. Warmth is reserved for semantic chips and danger — never for page chrome.",
+        "section": "colors"
+      },
+      {
+        "name": "The Scarce Violet Rule",
+        "body": "Filled primary occupies a small fraction of any screen: the allowed next action, current nav, or a logo mark. Everything else is ink, mute, and hairline.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Family Rule",
+        "body": "Geist Sans for UI; Geist Mono for literals. Do not introduce a serif, a second sans, or display italics.",
+        "section": "typography"
+      },
+      {
+        "name": "The Shared Height Rule",
+        "body": "Interactive controls share --control-h. Do not mix arbitrary 36/40/44px buttons on the same toolbar.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "At rest, structure comes from border + surface tokens. Shadows are for floating layers and a whisper under cards — never a heavy drop under every row.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Soft Desk Rule",
+        "body": "Prefer 6–12px radii. No sharp editorial squares; no oversized squircle marketing cards.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do bind color through CSS variables (var(--primary), var(--ink), …) so light/dark stay one implementation.",
+      "Do keep page titles Geist 600, text-xl sm:text-2xl, tracking-tight.",
+      "Do use PageLoading skeleton shells for route loading.",
+      "Do leave 16px computed font on text fields below 768px (iOS zoom guard).",
+      "Do let Thai wrap (break-words, min-w-0) instead of shrinking type to fit."
+    ],
+    "donts": [
+      "Don't introduce a second brand hue for chrome or a serif display face.",
+      "Don't put severity or marketing gradients on the app shell.",
+      "Don't use a centered spinner as the only loading pattern.",
+      "Don't set QA-facing severity controls or upload dropzones as visual patterns — product forbids those features.",
+      "Don't theme via Tailwind dark: class on <html>; the switch is data-theme."
+    ]
+  }
+}

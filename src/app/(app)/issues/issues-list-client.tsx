@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { enUS, th } from "date-fns/locale";
@@ -10,7 +11,14 @@ import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { PageLoading } from "@/components/page-loading";
 import { useLocale, useT } from "@/i18n/locale-provider";
 import { statusLabel, scopeLabel } from "@/i18n/labels";
-import { ISSUE_SCOPES, type AppIssueScope, type AppIssueSeverity, type AppIssueStatus } from "@/lib/types";
+import {
+  ISSUE_SCOPES,
+  type AppIssueScope,
+  type AppIssueSeverity,
+  type AppIssueStatus,
+} from "@/lib/types";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 50;
 
@@ -37,6 +45,17 @@ function buildFilterHref(
   }
   const qs = params.toString();
   return qs ? `/issues?${qs}` : "/issues";
+}
+
+function chipClass(active: boolean, dashed = false) {
+  return cn(
+    "inline-flex min-h-10 shrink-0 items-center rounded-md border px-3 py-1.5 text-xs font-medium",
+    active
+      ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]"
+      : dashed
+        ? "border-dashed border-[var(--border)] bg-transparent text-[var(--muted)] hover:text-[var(--ink)]"
+        : "border-[var(--border)] bg-[var(--surface-raised)] text-[var(--muted)] hover:text-[var(--ink)]",
+  );
 }
 
 export function IssuesListClient({
@@ -72,8 +91,18 @@ export function IssuesListClient({
   const t = useT();
   const { locale } = useLocale();
   const dateLocale = locale === "th" ? th : enUS;
+  const settledActive =
+    sp.status === "RESOLVED" || sp.status === "CLOSED";
+  const [moreOpen, setMoreOpen] = useState(
+    Boolean(sp.area) || settledActive,
+  );
 
   const ownershipFilters = [
+    {
+      href: "/issues?scope=needs",
+      label: t("issues.filterNeedsMe"),
+      active: sp.scope === "needs",
+    },
     {
       href: "/issues?all=1",
       label: t("issues.filterAll"),
@@ -91,42 +120,17 @@ export function IssuesListClient({
       show: userRole === "DEVELOPER" || userRole === "ADMIN",
       active: sp.scope === "assigned",
     },
-    {
-      href: "/issues?status=OPEN",
-      label: statusLabel("OPEN", t),
-      active: sp.status === "OPEN",
-    },
-    {
-      href: "/issues?status=IN_PROGRESS",
-      label: statusLabel("IN_PROGRESS", t),
-      active: sp.status === "IN_PROGRESS",
-    },
-    {
-      href: "/issues?status=DEPLOY_PENDING",
-      label: statusLabel("DEPLOY_PENDING", t),
-      active: sp.status === "DEPLOY_PENDING",
-    },
-    {
-      href: "/issues?status=READY_TO_SHIP",
-      label: statusLabel("READY_TO_SHIP", t),
-      active: sp.status === "READY_TO_SHIP",
-    },
-    {
-      href: "/issues?status=RESOLVED",
-      label: statusLabel("RESOLVED", t),
-      active: sp.status === "RESOLVED",
-    },
-    {
-      href: "/issues?status=CLOSED",
-      label: statusLabel("CLOSED", t),
-      active: sp.status === "CLOSED",
-    },
-    {
-      href: "/issues?status=REOPENED",
-      label: statusLabel("REOPENED", t),
-      active: sp.status === "REOPENED",
-    },
   ];
+
+  const liveStatusFilters = [
+    "OPEN",
+    "IN_PROGRESS",
+    "DEPLOY_PENDING",
+    "READY_TO_SHIP",
+    "REOPENED",
+  ] as const;
+
+  const settledStatusFilters = ["RESOLVED", "CLOSED"] as const;
 
   const areaFilters = ISSUE_SCOPES.map((scope) => ({
     href: buildFilterHref(
@@ -141,7 +145,7 @@ export function IssuesListClient({
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold text-[var(--ink)] sm:text-2xl">
+          <h1 className="text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-2xl">
             {t("issues.title")}
           </h1>
           <p className="text-sm text-[var(--muted)]">{t("issues.subtitle")}</p>
@@ -150,7 +154,7 @@ export function IssuesListClient({
           <Link
             href="/issues/new"
             prefetch
-            className="inline-flex h-10 w-full shrink-0 items-center justify-center rounded-md bg-[var(--primary)] px-4 text-sm font-medium text-[var(--primary-fg)] hover:bg-[var(--primary-hover)] sm:w-auto"
+            className={cn(buttonVariants(), "w-full sm:w-auto")}
           >
             {t("issues.newIssue")}
           </Link>
@@ -166,32 +170,76 @@ export function IssuesListClient({
                 key={f.href}
                 href={f.href}
                 prefetch
-                className={`inline-flex min-h-10 shrink-0 items-center rounded-md border px-3 py-1.5 text-xs font-medium ${
-                  f.active
-                    ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]"
-                    : "border-[var(--border)] bg-[var(--surface-raised)] text-[var(--muted)] hover:text-[var(--ink)]"
-                }`}
+                className={chipClass(f.active)}
               >
                 {f.label}
               </Link>
             ))}
         </div>
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
-          {areaFilters.map((f) => (
-            <Link
-              key={f.href}
-              href={f.href}
-              prefetch
-              className={`inline-flex min-h-10 shrink-0 items-center rounded-md border px-3 py-1.5 text-xs font-medium ${
-                  f.active
-                    ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]"
-                    : "border-[var(--border)] bg-[var(--surface-raised)] text-[var(--muted)] hover:text-[var(--ink)]"
-                }`}
-            >
-              {f.label}
-            </Link>
-          ))}
+          {liveStatusFilters.map((status) => {
+            const href = buildFilterHref(
+              { scope: sp.scope, area: sp.area },
+              { status },
+            );
+            const active = sp.status === status;
+            return (
+              <Link
+                key={href}
+                href={href}
+                prefetch
+                className={chipClass(active)}
+              >
+                {statusLabel(status, t)}
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            className={chipClass(moreOpen || Boolean(sp.area) || settledActive, true)}
+            onClick={() => setMoreOpen((open) => !open)}
+            aria-expanded={moreOpen}
+          >
+            {moreOpen
+              ? t("issues.hideMoreFilters")
+              : t("issues.moreFilters")}
+          </button>
         </div>
+        {moreOpen ? (
+          <div className="space-y-2">
+            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
+              {settledStatusFilters.map((status) => {
+                const href = buildFilterHref(
+                  { scope: sp.scope, area: sp.area },
+                  { status },
+                );
+                const active = sp.status === status;
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    prefetch
+                    className={chipClass(active, true)}
+                  >
+                    {statusLabel(status, t)}
+                  </Link>
+                );
+              })}
+            </div>
+            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
+              {areaFilters.map((f) => (
+                <Link
+                  key={f.href}
+                  href={f.href}
+                  prefetch
+                  className={chipClass(f.active)}
+                >
+                  {f.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+        ) : null}
       </div>
 
       <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
@@ -203,9 +251,23 @@ export function IssuesListClient({
           <span>{t("issues.colUpdated")}</span>
         </div>
         {issues.length === 0 ? (
-          <p className="px-[var(--row-px)] py-10 text-center text-sm text-[var(--muted)]">
-            {t("issues.empty")}
-          </p>
+          <div className="space-y-3 px-[var(--row-px)] py-10 text-center">
+            <p className="text-sm text-[var(--muted)]">
+              {sp.scope || sp.status || sp.area
+                ? t("issues.empty")
+                : t("issues.emptyFirst")}
+            </p>
+            <div className="flex flex-col items-center justify-center gap-2 sm:flex-row">
+              {sp.scope || sp.status || sp.area ? (
+                <Link
+                  href="/issues?all=1"
+                  className={cn(buttonVariants({ variant: "outline" }))}
+                >
+                  {t("issues.clearFilters")}
+                </Link>
+              ) : null}
+            </div>
+          </div>
         ) : (
           issues.map((issue) => (
             <HoverPrefetchLink
@@ -229,7 +291,7 @@ export function IssuesListClient({
                     {issue.assignee?.name ?? t("common.unassigned")}
                   </span>
                 </div>
-                <p className="text-xs text-[var(--muted)]">
+                <p className="text-xs text-[var(--muted)]" suppressHydrationWarning>
                   {issue.createdBy.name}
                   <span className="mx-1.5 text-[var(--border-strong)]">·</span>
                   {t("common.messagesCount", { count: issue._count.messages })}
@@ -261,7 +323,7 @@ export function IssuesListClient({
                 <p className="truncate text-sm text-[var(--muted)]">
                   {issue.assignee?.name ?? t("common.unassigned")}
                 </p>
-                <p className="text-xs text-[var(--muted)]">
+                <p className="text-xs text-[var(--muted)]" suppressHydrationWarning>
                   {formatDistanceToNow(new Date(issue.updatedAt), {
                     addSuffix: true,
                     locale: dateLocale,

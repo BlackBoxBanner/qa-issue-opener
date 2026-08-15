@@ -18,6 +18,16 @@ type Message = {
   author: { id: string; name: string; role: string };
 };
 
+function mergeMessages(prev: Message[], incoming: Message[]) {
+  const byId = new Map(prev.map((message) => [message.id, message]));
+  for (const message of incoming) {
+    byId.set(message.id, message);
+  }
+  return [...byId.values()].sort(
+    (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+  );
+}
+
 export function IssueChat({
   issueId,
   initialMessages,
@@ -45,6 +55,45 @@ export function IssueChat({
     if (!list) return;
     list.scrollTop = list.scrollHeight;
   }, [messages.length]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
+
+    async function pullLatest() {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const res = await fetch(`/api/issues/${issueId}/messages?limit=50`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled) return;
+        const incoming: Message[] = data.messages ?? [];
+        setMessages((prev) => mergeMessages(prev, incoming));
+        if (!hasMore) {
+          setHasMore(Boolean(data.hasMore));
+        }
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
+
+    const interval = window.setInterval(() => {
+      void pullLatest();
+    }, 8000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void pullLatest();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [issueId, hasMore]);
 
   async function refreshMessages() {
     setRefreshing(true);
@@ -124,19 +173,21 @@ export function IssueChat({
   }
 
   return (
-    <div className="flex h-[min(28rem,calc(100dvh-12rem))] min-h-[18rem] flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
+    <div className="flex h-[min(32rem,calc(100dvh-11rem))] min-h-[18rem] flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
       <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] px-3 py-3 sm:px-4">
-        <div>
-          <h3 className="text-sm font-semibold text-[var(--ink)]">
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold text-[var(--ink)]">
             {t("issues.chatTitle")}
-          </h3>
-          <p className="text-xs text-[var(--muted)]">{t("issues.chatSubtitle")}</p>
+          </h2>
+          <p className="mt-0.5 text-xs text-[var(--muted)]">
+            {t("issues.chatSubtitle")}
+          </p>
         </div>
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           size="sm"
-          onClick={refreshMessages}
+          onClick={() => void refreshMessages()}
           disabled={refreshing || sending}
         >
           <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} />
@@ -207,10 +258,10 @@ export function IssueChat({
         <Button
           type="submit"
           disabled={sending || refreshing || !body.trim()}
-          className="self-end"
-          aria-label={t("issues.chatSend")}
+          className="self-end gap-1.5 px-3"
         >
           <Send className="h-4 w-4" />
+          {t("issues.chatSend")}
         </Button>
       </form>
     </div>

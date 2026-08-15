@@ -5,7 +5,7 @@ import { issueCreateSchema } from "@/lib/validators";
 import { notifyRole } from "@/lib/notifications";
 import { getSettingBool, getSettingValue } from "@/lib/settings";
 import { revalidateIssueCaches } from "@/lib/revalidate-issues";
-import { isIssueScope } from "@/lib/types";
+import { buildIssueListWhere } from "@/lib/issue-list-where";
 
 const PAGE_SIZE = 50;
 
@@ -19,20 +19,13 @@ export async function GET(req: Request) {
     const page = Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1);
     const skip = (page - 1) * PAGE_SIZE;
 
-    const where: Record<string, unknown> = {};
-    if (status) where.status = status;
-    if (area && isIssueScope(area)) {
-      where.scope = area;
-    }
-    if (ownership === "mine" && (user.role === "QA" || user.role === "ADMIN")) {
-      where.createdById = user.id;
-    }
-    if (
-      ownership === "assigned" &&
-      (user.role === "DEVELOPER" || user.role === "ADMIN")
-    ) {
-      where.assigneeId = user.id;
-    }
+    const where = buildIssueListWhere({
+      role: user.role,
+      userId: user.id,
+      scope: ownership ?? undefined,
+      status: status ?? undefined,
+      area: area ?? undefined,
+    });
 
     const [issues, total] = await Promise.all([
       prisma.issue.findMany({

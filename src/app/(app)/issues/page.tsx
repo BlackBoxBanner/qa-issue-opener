@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
-import { isIssueScope } from "@/lib/types";
+import { buildIssueListWhere } from "@/lib/issue-list-where";
 import {
   buildIssuesHrefFromPreferences,
   preferencesHaveIssueDefaults,
@@ -48,22 +48,19 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
     if (preferencesHaveIssueDefaults(prefs)) {
       redirect(buildIssuesHrefFromPreferences(prefs));
     }
+    redirect("/issues?scope=needs");
   }
 
   const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
   const skip = (page - 1) * PAGE_SIZE;
 
-  const where: Record<string, unknown> = {};
-  if (sp.status) where.status = sp.status;
-  if (sp.area && isIssueScope(sp.area)) {
-    where.scope = sp.area;
-  }
-  if (sp.scope === "mine" && (user.role === "QA" || user.role === "ADMIN")) {
-    where.createdById = user.id;
-  }
-  if (sp.scope === "assigned" && (user.role === "DEVELOPER" || user.role === "ADMIN")) {
-    where.assigneeId = user.id;
-  }
+  const where = buildIssueListWhere({
+    role: user.role,
+    userId: user.id,
+    scope: sp.scope,
+    status: sp.status,
+    area: sp.area,
+  });
 
   const filterBase = {
     scope: sp.scope,

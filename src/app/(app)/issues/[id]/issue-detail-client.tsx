@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   ExternalLink,
   Lock,
-  ShieldAlert,
   Trash2,
   UserRound,
 } from "lucide-react";
@@ -37,7 +36,6 @@ import {
   localizedIssueScopes,
   localizedIssueSeverities,
   mapApiError,
-  statusDescription,
   statusLabel,
 } from "@/i18n/labels";
 import type { AppIssueScope, AppIssueSeverity, AppIssueStatus } from "@/lib/types";
@@ -113,6 +111,7 @@ export function IssueDetailClient({
   const [assigneeId, setAssigneeId] = useState(initial.assigneeId ?? "");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+  const [savingStatus, setSavingStatus] = useState(false);
   const [savingSeverity, setSavingSeverity] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -157,7 +156,8 @@ export function IssueDetailClient({
   }
 
   async function updateStatus(next: AppIssueStatus) {
-    setSaving(true);
+    if (!issue.assigneeId) return;
+    setSavingStatus(true);
     try {
       const res = await fetch(`/api/issues/${issue.id}/status`, {
         method: "POST",
@@ -185,7 +185,7 @@ export function IssueDetailClient({
       setNote("");
       router.refresh();
     } finally {
-      setSaving(false);
+      setSavingStatus(false);
     }
   }
 
@@ -299,6 +299,24 @@ export function IssueDetailClient({
   const locked = Boolean(issue.acknowledgedAt) && !canEdit;
   const assigneeDirty = (assigneeId || null) !== (issue.assigneeId ?? null);
   const severityDirty = (severity || null) !== (issue.severity ?? null);
+  const showWorkbench =
+    canAssign || canChangeStatus || canEditSeverity || locked || canEdit;
+  const statusGated = canChangeStatus && !issue.assigneeId;
+  const emphasizeAssign = canAssign && !issue.assigneeId;
+  const emphasizeSeverity =
+    !emphasizeAssign && canEditSeverity && !issue.severity;
+  const emphasizeStatus =
+    canChangeStatus && !statusGated && !emphasizeAssign && !emphasizeSeverity;
+  const nextAction = (() => {
+    if (emphasizeAssign) return t("issues.nextAssign");
+    if (emphasizeSeverity) return t("issues.nextTriage");
+    if (canChangeStatus && issue.status === "READY_TO_SHIP") {
+      return t("issues.nextVerify");
+    }
+    if (canChangeStatus) return t("issues.nextMoveStatus");
+    if (canEdit) return t("issues.nextEditReport");
+    return t("issues.nextChatWait");
+  })();
 
   return (
     <div className="space-y-5">
@@ -316,7 +334,7 @@ export function IssueDetailClient({
         </span>
       </div>
 
-      <header className="space-y-4 border-b border-[var(--border)] pb-5">
+      <header className="space-y-4 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1 space-y-3">
             <div className="flex flex-wrap items-center gap-2">
@@ -333,9 +351,7 @@ export function IssueDetailClient({
             <h1 className="text-balance text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-2xl">
               {issue.title}
             </h1>
-            <p className="max-w-2xl text-sm text-[var(--muted)]">
-              {statusDescription(issue.status, t)}
-            </p>
+            <p className="max-w-prose text-sm text-[var(--muted)]">{nextAction}</p>
           </div>
           {canEdit || canDelete ? (
             <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
@@ -365,7 +381,222 @@ export function IssueDetailClient({
           ) : null}
         </div>
 
-        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {showWorkbench ? (
+          <section className="space-y-3 border-t border-[var(--border)] pt-4">
+            <h2 className="text-sm font-semibold text-[var(--ink)]">
+              {t("issues.nowTitle")}
+            </h2>
+            {locked ? (
+              <p className="flex items-start gap-2 rounded-lg bg-[var(--surface)] px-3 py-2 text-sm text-[var(--muted)]">
+                <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+                {t("issues.lockedExplain")}
+              </p>
+            ) : null}
+            <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] shadow-sm">
+                  {canAssign ? (
+                    <div className="border-b border-[var(--border)] px-4 py-2.5">
+                      <div className="grid items-start gap-x-4 gap-y-2 md:grid-cols-[8.5rem_minmax(0,1fr)] md:items-center">
+                        <div>
+                          <Label htmlFor="issue-assignee">{t("issues.assignee")}</Label>
+                          <p className="mt-0.5 text-xs text-[var(--muted)]">
+                            {t("issues.assigneeHint")}
+                          </p>
+                        </div>
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center md:col-start-2">
+                          <div className="min-w-0 flex-1">
+                            <Select
+                              value={assigneeId || UNASSIGNED}
+                              onValueChange={(value) =>
+                                setAssigneeId(value === UNASSIGNED ? "" : value)
+                              }
+                              disabled={saving}
+                            >
+                              <SelectTrigger id="issue-assignee">
+                                <SelectValue placeholder={t("common.unassigned")} />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem
+                                  value={UNASSIGNED}
+                                  textValue={t("common.unassigned")}
+                                >
+                                  <AssigneeOption
+                                    name={t("common.unassigned")}
+                                    unassigned
+                                  />
+                                </SelectItem>
+                                {developers.length > 0 ? <SelectSeparator /> : null}
+                                {developers.map((developer) => (
+                                  <SelectItem
+                                    key={developer.id}
+                                    value={developer.id}
+                                    textValue={developer.name}
+                                  >
+                                    <AssigneeOption name={developer.name} />
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <Button
+                            type="button"
+                            variant={
+                              emphasizeAssign && assigneeDirty ? "default" : "outline"
+                            }
+                            className="w-full sm:w-auto"
+                            disabled={saving || !assigneeDirty}
+                            onClick={() => void saveAssignee()}
+                          >
+                            {saving
+                              ? t("common.saving")
+                              : emphasizeAssign
+                                ? t("issues.assignOwner")
+                                : t("issues.saveAssignee")}
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : null}
+                  {canEditSeverity ? (
+                    <form
+                      className="border-b border-[var(--border)] px-4 py-2.5"
+                      onSubmit={(e) => void saveSeverity(e)}
+                    >
+                      <div className="grid items-start gap-x-4 gap-y-2 md:grid-cols-[8.5rem_minmax(0,1fr)] md:items-center">
+                        <Label htmlFor="issue-severity">{t("issues.severity")}</Label>
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center md:col-start-2">
+                          <div className="min-w-0 flex-1">
+                            <Select
+                              value={severity || UNSET_SEVERITY}
+                              onValueChange={(value) =>
+                                setSeverity(
+                                  value === UNSET_SEVERITY
+                                    ? ""
+                                    : (value as AppIssueSeverity),
+                                )
+                              }
+                              disabled={savingSeverity}
+                            >
+                              <SelectTrigger id="issue-severity">
+                                <SelectValue placeholder={t("issues.severityUnset")} />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem
+                                  value={UNSET_SEVERITY}
+                                  textValue={t("issues.severityUnset")}
+                                >
+                                  {t("issues.severityUnset")}
+                                </SelectItem>
+                                {severities.map((option) => (
+                                  <SelectItem key={option.value} value={option.value}>
+                                    {option.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <Button
+                            type="submit"
+                            variant={
+                              emphasizeSeverity && severityDirty
+                                ? "default"
+                                : "outline"
+                            }
+                            className="w-full sm:w-auto"
+                            disabled={savingSeverity || !severityDirty}
+                          >
+                            {savingSeverity
+                              ? t("common.saving")
+                              : t("issues.saveSeverity")}
+                          </Button>
+                        </div>
+                      </div>
+                    </form>
+                  ) : null}
+                  {canChangeStatus ? (
+                    <div
+                      className={cn(
+                        "px-4 py-2.5",
+                        statusGated && "opacity-70",
+                      )}
+                    >
+                      <div className="grid items-start gap-x-4 gap-y-2 md:grid-cols-[8.5rem_minmax(0,1fr)] md:items-center">
+                        <div>
+                          <Label htmlFor="issue-next-status">
+                            {t("issues.nextStatus")}
+                          </Label>
+                          {statusGated ? (
+                            <p className="mt-0.5 text-xs text-[var(--muted)]">
+                              {t("issues.statusNeedsAssignee")}
+                            </p>
+                          ) : null}
+                        </div>
+                        <div className="flex flex-col gap-2 md:col-start-2">
+                          <Select
+                            value={status}
+                            onValueChange={(value) =>
+                              setStatus(value as AppIssueStatus)
+                            }
+                            disabled={
+                              statusGated ||
+                              savingStatus ||
+                              statusOptions.length === 0
+                            }
+                          >
+                            <SelectTrigger id="issue-next-status">
+                              <SelectValue
+                                placeholder={t("issues.noMovesLeft", {
+                                  status: statusLabel(issue.status, t),
+                                })}
+                              />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {statusOptions.length === 0 ? (
+                                <SelectItem value={issue.status} disabled>
+                                  {t("issues.noMovesLeft", {
+                                    status: statusLabel(issue.status, t),
+                                  })}
+                                </SelectItem>
+                              ) : (
+                                statusOptions.map((option) => (
+                                  <SelectItem key={option} value={option}>
+                                    {statusLabel(option, t)}
+                                  </SelectItem>
+                                ))
+                              )}
+                            </SelectContent>
+                          </Select>
+                          <Textarea
+                            id="issue-status-note"
+                            rows={2}
+                            value={note}
+                            onChange={(e) => setNote(e.target.value)}
+                            placeholder={t("issues.notePlaceholder")}
+                            disabled={statusGated || savingStatus}
+                          />
+                          <Button
+                            type="button"
+                            variant={emphasizeStatus ? "default" : "outline"}
+                            className="w-full sm:w-auto sm:self-start"
+                            disabled={
+                              statusGated ||
+                              savingStatus ||
+                              statusOptions.length === 0
+                            }
+                            onClick={() => updateStatus(status)}
+                          >
+                            {savingStatus
+                              ? t("common.updating")
+                              : t("issues.applyStatus")}
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : null}
+            </div>
+          </section>
+        ) : null}
+
+        <dl className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
           <MetaItem label={t("issues.reporter")} value={issue.createdBy.name} />
           <MetaItem
             label={t("issues.assignee")}
@@ -382,382 +613,179 @@ export function IssueDetailClient({
         </dl>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(260px,340px)]">
-        <div className="min-w-0 space-y-6">
-          {editing && canEdit ? (
-            <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:p-5">
-              <h2 className="text-sm font-semibold text-[var(--ink)]">
-                {t("issues.editDetails")}
-              </h2>
-              <p className="mt-1 text-xs text-[var(--muted)]">
-                {t("issues.editDetailsHint")}
-              </p>
-              <form onSubmit={saveEdits} className="mt-4 space-y-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="issue-scope">{t("issues.scope")}</Label>
-                  <Select
-                    value={scope}
-                    onValueChange={(value) =>
-                      setScope(value as AppIssueScope)
-                    }
-                  >
-                    <SelectTrigger id="issue-scope">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {scopes.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label>{t("issues.titleLabel")}</Label>
-                  <Input
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    required
-                    minLength={3}
-                    placeholder={t("issues.titlePlaceholder")}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>{t("issues.expectedResult")}</Label>
-                  <Textarea
-                    rows={3}
-                    value={expectedResult}
-                    onChange={(e) => setExpectedResult(e.target.value)}
-                    required
-                    minLength={3}
-                    placeholder={t("issues.expectedResultPlaceholder")}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>{t("issues.actualResult")}</Label>
-                  <Textarea
-                    rows={3}
-                    value={actualResult}
-                    onChange={(e) => setActualResult(e.target.value)}
-                    required
-                    minLength={3}
-                    placeholder={t("issues.actualResultPlaceholder")}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>{t("issues.howToRecreate")}</Label>
-                  <Textarea
-                    rows={6}
-                    value={reproductionSteps}
-                    onChange={(e) => setReproductionSteps(e.target.value)}
-                    required
-                    minLength={10}
-                    placeholder={t("issues.howToRecreatePlaceholder")}
-                  />
-                </div>
-                <MediaUrlsField urls={mediaUrls} onChange={setMediaUrls} />
-                <Button type="submit" disabled={saving}>
-                  {saving ? t("common.saving") : t("issues.saveChanges")}
-                </Button>
-              </form>
-            </section>
-          ) : (
-            <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
-              <div className="border-b border-[var(--border)] px-4 py-3 sm:px-5">
+      <div className="space-y-6">
+            {editing && canEdit ? (
+              <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:p-5">
                 <h2 className="text-sm font-semibold text-[var(--ink)]">
-                  {t("issues.reportSection")}
+                  {t("issues.editDetails")}
                 </h2>
-              </div>
-              <div className="space-y-5 px-4 py-4 sm:px-5 sm:py-5">
-                {issue.description.trim() ? (
-                  <div>
-                    <h3 className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
-                      {t("issues.description")}
-                    </h3>
-                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--ink)]">
-                      {issue.description}
-                    </p>
-                  </div>
-                ) : null}
-                <div>
-                  <h3 className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
-                    {t("issues.expectedResult")}
-                  </h3>
-                  {issue.expectedResult.trim() ? (
-                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--ink)]">
-                      {issue.expectedResult}
-                    </p>
-                  ) : (
-                    <p className="mt-2 text-sm text-[var(--muted)]">
-                      {t("issues.noExpectedResult")}
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <h3 className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
-                    {t("issues.actualResult")}
-                  </h3>
-                  {issue.actualResult.trim() ? (
-                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--ink)]">
-                      {issue.actualResult}
-                    </p>
-                  ) : (
-                    <p className="mt-2 text-sm text-[var(--muted)]">
-                      {t("issues.noActualResult")}
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <h3 className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
-                    {t("issues.howToRecreate")}
-                  </h3>
-                  {issue.reproductionSteps.trim() ? (
-                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--ink)]">
-                      {issue.reproductionSteps}
-                    </p>
-                  ) : (
-                    <p className="mt-2 text-sm text-[var(--muted)]">
-                      {t("issues.noReproductionSteps")}
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <h3 className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
-                    {t("issues.media")}
-                  </h3>
-                  {issue.mediaUrls.length > 0 ? (
-                    <ul className="mt-2 space-y-2">
-                      {issue.mediaUrls.map((url, index) => (
-                        <li key={`${url}-${index}`}>
-                          <a
-                            href={url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="group flex items-start gap-2 rounded-lg border border-[var(--border)] px-3 py-2 text-sm transition-colors hover:bg-[var(--surface)]"
-                          >
-                            <ExternalLink className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
-                            <span className="break-all text-[var(--ink)] group-hover:underline">
-                              {url}
-                            </span>
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="mt-2 text-sm text-[var(--muted)]">
-                      {t("issues.noMedia")}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </section>
-          )}
-
-          {historySlot}
-        </div>
-
-        <aside className="min-w-0 space-y-4 lg:sticky lg:top-[calc(4.5rem+env(safe-area-inset-top))] lg:self-start">
-          {canEditSeverity ? (
-            <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4">
-              <div className="mb-3 flex items-start gap-2">
-                <span className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-md bg-[var(--primary)] text-[var(--primary-fg)]">
-                  <ShieldAlert className="h-4 w-4" />
-                </span>
-                <div>
-                  <h2 className="text-sm font-semibold text-[var(--ink)]">
-                    {t("issues.severity")}
-                  </h2>
-                  <p className="text-xs text-[var(--muted)]">
-                    {t("issues.severityFormHint")}
-                  </p>
-                </div>
-              </div>
-              <form className="space-y-1.5" onSubmit={(e) => void saveSeverity(e)}>
-                <Label htmlFor="issue-severity">{t("issues.severity")}</Label>
-                <Select
-                  value={severity || UNSET_SEVERITY}
-                  onValueChange={(value) =>
-                    setSeverity(
-                      value === UNSET_SEVERITY
-                        ? ""
-                        : (value as AppIssueSeverity),
-                    )
-                  }
-                  disabled={savingSeverity}
-                >
-                  <SelectTrigger id="issue-severity">
-                    <SelectValue placeholder={t("issues.severityUnset")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem
-                      value={UNSET_SEVERITY}
-                      textValue={t("issues.severityUnset")}
-                    >
-                      {t("issues.severityUnset")}
-                    </SelectItem>
-                    {severities.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Button
-                  type="submit"
-                  variant="outline"
-                  className="w-full"
-                  disabled={savingSeverity || !severityDirty}
-                >
-                  {savingSeverity
-                    ? t("common.saving")
-                    : t("issues.saveSeverity")}
-                </Button>
-                <p className="text-[11px] leading-4 text-[var(--muted)]">
-                  {t("issues.severityHint")}
+                <p className="mt-1 text-xs text-[var(--muted)]">
+                  {t("issues.editDetailsHint")}
                 </p>
-              </form>
-            </section>
-          ) : null}
-
-          {(canAssign || canChangeStatus) && (
-            <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4">
-              <div className="mb-3 flex items-start gap-2">
-                <span className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-md bg-[var(--primary)] text-[var(--primary-fg)]">
-                  <UserRound className="h-4 w-4" />
-                </span>
-                <div>
-                  <h2 className="text-sm font-semibold text-[var(--ink)]">
-                    {t("issues.updateWorkflow")}
-                  </h2>
-                  <p className="text-xs text-[var(--muted)]">
-                    {t("issues.updateWorkflowHint")}
-                  </p>
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                {canAssign ? (
+                <form onSubmit={saveEdits} className="mt-4 space-y-4">
                   <div className="space-y-1.5">
-                    <Label htmlFor="issue-assignee">{t("issues.assignee")}</Label>
+                    <Label htmlFor="issue-scope">{t("issues.scope")}</Label>
                     <Select
-                      value={assigneeId || UNASSIGNED}
+                      value={scope}
                       onValueChange={(value) =>
-                        setAssigneeId(value === UNASSIGNED ? "" : value)
+                        setScope(value as AppIssueScope)
                       }
-                      disabled={saving}
                     >
-                      <SelectTrigger id="issue-assignee">
-                        <SelectValue placeholder={t("common.unassigned")} />
+                      <SelectTrigger id="issue-scope">
+                        <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem
-                          value={UNASSIGNED}
-                          textValue={t("common.unassigned")}
-                        >
-                          <AssigneeOption
-                            name={t("common.unassigned")}
-                            unassigned
-                          />
-                        </SelectItem>
-                        {developers.length > 0 ? <SelectSeparator /> : null}
-                        {developers.map((developer) => (
-                          <SelectItem
-                            key={developer.id}
-                            value={developer.id}
-                            textValue={developer.name}
-                          >
-                            <AssigneeOption name={developer.name} />
+                        {scopes.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="w-full"
-                      disabled={saving || !assigneeDirty}
-                      onClick={() => void saveAssignee()}
-                    >
-                      {saving && assigneeDirty
-                        ? t("common.saving")
-                        : t("issues.saveAssignee")}
-                    </Button>
-                    <p className="text-[11px] leading-4 text-[var(--muted)]">
-                      {t("issues.assigneeHint")}
-                    </p>
                   </div>
-                ) : null}
-
-                {canChangeStatus ? (
-                  <div
-                    className={cn(
-                      "space-y-3",
-                      canAssign && "border-t border-[var(--border)] pt-3",
+                  <div className="space-y-1.5">
+                    <Label>{t("issues.titleLabel")}</Label>
+                    <Input
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      required
+                      minLength={3}
+                      placeholder={t("issues.titlePlaceholder")}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>{t("issues.expectedResult")}</Label>
+                    <Textarea
+                      rows={3}
+                      value={expectedResult}
+                      onChange={(e) => setExpectedResult(e.target.value)}
+                      required
+                      minLength={3}
+                      placeholder={t("issues.expectedResultPlaceholder")}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>{t("issues.actualResult")}</Label>
+                    <Textarea
+                      rows={3}
+                      value={actualResult}
+                      onChange={(e) => setActualResult(e.target.value)}
+                      required
+                      minLength={3}
+                      placeholder={t("issues.actualResultPlaceholder")}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>{t("issues.howToRecreate")}</Label>
+                    <Textarea
+                      rows={6}
+                      value={reproductionSteps}
+                      onChange={(e) => setReproductionSteps(e.target.value)}
+                      required
+                      minLength={10}
+                      placeholder={t("issues.howToRecreatePlaceholder")}
+                    />
+                  </div>
+                  <MediaUrlsField urls={mediaUrls} onChange={setMediaUrls} />
+                  <Button type="submit" disabled={saving}>
+                    {saving ? t("common.saving") : t("issues.saveChanges")}
+                  </Button>
+                </form>
+              </section>
+            ) : (
+              <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
+                <div className="border-b border-[var(--border)] px-4 py-3 sm:px-5">
+                  <h2 className="text-sm font-semibold text-[var(--ink)]">
+                    {t("issues.reportSection")}
+                  </h2>
+                </div>
+                <div className="space-y-5 px-4 py-4 sm:px-5 sm:py-5">
+                  {issue.description.trim() ? (
+                    <div>
+                      <h3 className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
+                        {t("issues.description")}
+                      </h3>
+                      <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--ink)]">
+                        {issue.description}
+                      </p>
+                    </div>
+                  ) : null}
+                  <div>
+                    <h3 className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
+                      {t("issues.expectedResult")}
+                    </h3>
+                    {issue.expectedResult.trim() ? (
+                      <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--ink)]">
+                        {issue.expectedResult}
+                      </p>
+                    ) : (
+                      <p className="mt-2 text-sm text-[var(--muted)]">
+                        {t("issues.noExpectedResult")}
+                      </p>
                     )}
-                  >
-                    <div className="space-y-1.5">
-                      <Label htmlFor="issue-next-status">
-                        {t("issues.nextStatus")}
-                      </Label>
-                      <Select
-                        value={status}
-                        onValueChange={(value) =>
-                          setStatus(value as AppIssueStatus)
-                        }
-                        disabled={statusOptions.length === 0}
-                      >
-                        <SelectTrigger id="issue-next-status">
-                          <SelectValue
-                            placeholder={t("issues.noMovesLeft", {
-                              status: statusLabel(issue.status, t),
-                            })}
-                          />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {statusOptions.length === 0 ? (
-                            <SelectItem value={issue.status} disabled>
-                              {t("issues.noMovesLeft", {
-                                status: statusLabel(issue.status, t),
-                              })}
-                            </SelectItem>
-                          ) : (
-                            statusOptions.map((option) => (
-                              <SelectItem key={option} value={option}>
-                                {statusLabel(option, t)}
-                              </SelectItem>
-                            ))
-                          )}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label>{t("issues.note")}</Label>
-                      <Textarea
-                        rows={2}
-                        value={note}
-                        onChange={(e) => setNote(e.target.value)}
-                        placeholder={t("issues.notePlaceholder")}
-                      />
-                    </div>
-                    <Button
-                      type="button"
-                      className="w-full"
-                      disabled={saving || statusOptions.length === 0}
-                      onClick={() => updateStatus(status)}
-                    >
-                      {saving && !assigneeDirty
-                        ? t("common.updating")
-                        : t("issues.applyStatus")}
-                    </Button>
                   </div>
-                ) : null}
-              </div>
-            </section>
-          )}
+                  <div>
+                    <h3 className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
+                      {t("issues.actualResult")}
+                    </h3>
+                    {issue.actualResult.trim() ? (
+                      <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--ink)]">
+                        {issue.actualResult}
+                      </p>
+                    ) : (
+                      <p className="mt-2 text-sm text-[var(--muted)]">
+                        {t("issues.noActualResult")}
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <h3 className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
+                      {t("issues.howToRecreate")}
+                    </h3>
+                    {issue.reproductionSteps.trim() ? (
+                      <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--ink)]">
+                        {issue.reproductionSteps}
+                      </p>
+                    ) : (
+                      <p className="mt-2 text-sm text-[var(--muted)]">
+                        {t("issues.noReproductionSteps")}
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <h3 className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
+                      {t("issues.media")}
+                    </h3>
+                    {issue.mediaUrls.length > 0 ? (
+                      <ul className="mt-2 space-y-2">
+                        {issue.mediaUrls.map((url, index) => (
+                          <li key={`${url}-${index}`}>
+                            <a
+                              href={url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="group flex items-start gap-2 rounded-lg border border-[var(--border)] px-3 py-2 text-sm transition-colors hover:bg-[var(--surface)]"
+                            >
+                              <ExternalLink className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
+                              <span className="break-all text-[var(--ink)] group-hover:underline">
+                                {url}
+                              </span>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mt-2 text-sm text-[var(--muted)]">
+                        {t("issues.noMedia")}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </section>
+            )}
 
-          {chatSlot}
-        </aside>
+            {historySlot}
+            {chatSlot}
       </div>
     </div>
   );
@@ -783,7 +811,7 @@ function AssigneeOption({
     <span className="flex min-w-0 items-center gap-2">
       <span
         className={cn(
-          "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold",
+          "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
           unassigned
             ? "bg-[var(--hover)] text-[var(--muted)]"
             : "bg-[var(--surface)] text-[var(--ink)] ring-1 ring-[var(--border)]",
@@ -799,7 +827,7 @@ function AssigneeOption({
 function MetaItem({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg bg-[var(--surface)] px-3 py-2">
-      <dt className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted)]">
+      <dt className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
         {label}
       </dt>
       <dd className="mt-0.5 truncate text-sm font-medium text-[var(--ink)]">
