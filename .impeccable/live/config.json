@@ -1,6 +1,6 @@
 {
   "files": ["src/app/layout.tsx"],
-  "insertBefore": "</body>",
+  "insertBefore": "{/* impeccable-live-slot */}",
   "commentSyntax": "jsx",
   "cspChecked": true
 }
