@@ -10,6 +10,7 @@ import {
 } from "react";
 import {
   DEFAULT_LOCALE,
+  LOCALE_COOKIE_NAME,
   LOCALE_STORAGE_KEY,
   normalizeLocale,
   type AppLocale,
@@ -28,19 +29,11 @@ type LocaleContextValue = {
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
-function readStoredLocale(): AppLocale {
-  if (typeof window === "undefined") return DEFAULT_LOCALE;
-  try {
-    return normalizeLocale(localStorage.getItem(LOCALE_STORAGE_KEY));
-  } catch {
-    return DEFAULT_LOCALE;
-  }
-}
-
 export function applyLocale(locale: AppLocale) {
   const next = normalizeLocale(locale);
   if (typeof document !== "undefined") {
     document.documentElement.lang = next;
+    document.cookie = `${LOCALE_COOKIE_NAME}=${next};path=/;max-age=31536000;SameSite=Lax`;
   }
   try {
     localStorage.setItem(LOCALE_STORAGE_KEY, next);
@@ -64,10 +57,9 @@ export function LocaleProvider({
   children: ReactNode;
   initialLocale?: AppLocale;
 }) {
-  const [locale, setLocaleState] = useState<AppLocale>(() => {
-    if (initialLocale) return normalizeLocale(initialLocale);
-    return readStoredLocale();
-  });
+  const [locale, setLocaleState] = useState<AppLocale>(() =>
+    normalizeLocale(initialLocale ?? DEFAULT_LOCALE),
+  );
 
   const setLocale = useCallback((next: AppLocale) => {
     const applied = applyLocale(next);

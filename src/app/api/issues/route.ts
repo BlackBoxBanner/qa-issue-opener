@@ -42,6 +42,7 @@ export async function GET(req: Request) {
           title: true,
           description: true,
           scope: true,
+          severity: true,
           status: true,
           updatedAt: true,
           createdAt: true,
@@ -101,8 +102,10 @@ export async function POST(req: Request) {
     const issue = await prisma.issue.create({
       data: {
         title: parsed.data.title,
-        description: parsed.data.description,
+        description: "",
         reproductionSteps: parsed.data.reproductionSteps,
+        expectedResult: parsed.data.expectedResult,
+        actualResult: parsed.data.actualResult,
         mediaUrls: parsed.data.mediaUrls,
         scope: parsed.data.scope,
         createdById: user.id,

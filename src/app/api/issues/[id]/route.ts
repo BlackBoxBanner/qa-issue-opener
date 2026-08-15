@@ -2,7 +2,12 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/session";
 import { issueUpdateSchema } from "@/lib/validators";
-import { canEditIssue, canAssignIssue } from "@/lib/permissions";
+import {
+  canEditIssue,
+  canAssignIssue,
+  canEditSeverity,
+  canDeleteIssue,
+} from "@/lib/permissions";
 import { createNotification } from "@/lib/notifications";
 import { revalidateIssueCaches } from "@/lib/revalidate-issues";
 import { serializeIssueDetail } from "@/lib/serialize-issue";
@@ -88,13 +93,15 @@ export async function PATCH(req: Request, ctx: Ctx) {
     const data = parsed.data;
     const wantsContentEdit =
       data.title !== undefined ||
-      data.description !== undefined ||
       data.reproductionSteps !== undefined ||
+      data.expectedResult !== undefined ||
+      data.actualResult !== undefined ||
       data.mediaUrls !== undefined ||
       data.scope !== undefined;
+    const wantsSeverity = data.severity !== undefined;
     const wantsAssignee = data.assigneeId !== undefined;
 
-    if (!wantsContentEdit && !wantsAssignee) {
+    if (!wantsContentEdit && !wantsAssignee && !wantsSeverity) {
       return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
     }
 
@@ -111,6 +118,13 @@ export async function PATCH(req: Request, ctx: Ctx) {
     if (wantsAssignee && !canAssignIssue(user.role)) {
       return NextResponse.json(
         { error: "Only developers and admins can assign issues" },
+        { status: 403 },
+      );
+    }
+
+    if (wantsSeverity && !canEditSeverity(user.role)) {
+      return NextResponse.json(
+        { error: "Only developers and admins can set severity" },
         { status: 403 },
       );
     }
@@ -136,14 +150,18 @@ export async function PATCH(req: Request, ctx: Ctx) {
       where: { id },
       data: {
         ...(data.title !== undefined ? { title: data.title } : {}),
-        ...(data.description !== undefined
-          ? { description: data.description }
-          : {}),
         ...(data.reproductionSteps !== undefined
           ? { reproductionSteps: data.reproductionSteps }
           : {}),
+        ...(data.expectedResult !== undefined
+          ? { expectedResult: data.expectedResult }
+          : {}),
+        ...(data.actualResult !== undefined
+          ? { actualResult: data.actualResult }
+          : {}),
         ...(data.mediaUrls !== undefined ? { mediaUrls: data.mediaUrls } : {}),
         ...(data.scope !== undefined ? { scope: data.scope } : {}),
+        ...(data.severity !== undefined ? { severity: data.severity } : {}),
         ...(wantsAssignee ? { assigneeId: data.assigneeId } : {}),
       },
       include: {
@@ -183,5 +201,33 @@ export async function PATCH(req: Request, ctx: Ctx) {
   } catch (error) {
     if (error instanceof Response) return error;
     return NextResponse.json({ error: "Failed to update issue" }, { status: 500 });
+  }
+}
+
+export async function DELETE(_req: Request, ctx: Ctx) {
+  try {
+    const user = await requireSession();
+    if (!canDeleteIssue(user.role)) {
+      return NextResponse.json(
+        { error: "Only admins can delete issues" },
+        { status: 403 },
+      );
+    }
+
+    const { id } = await ctx.params;
+    const existing = await prisma.issue.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+
+    await prisma.issue.delete({ where: { id } });
+    revalidateIssueCaches();
+    return NextResponse.json({ ok: true, deleted: true });
+  } catch (error) {
+    if (error instanceof Response) return error;
+    return NextResponse.json({ error: "Failed to delete issue" }, { status: 500 });
   }
 }

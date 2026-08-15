@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "Issue" ALTER COLUMN "severity" DROP DEFAULT;
+ALTER TABLE "Issue" ALTER COLUMN "severity" DROP NOT NULL;

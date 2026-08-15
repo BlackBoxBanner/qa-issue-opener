@@ -1,14 +1,17 @@
 import type { TranslateFn } from "@/i18n/t";
 import type {
   AppIssueScope,
+  AppIssueSeverity,
   AppIssueStatus,
   AppRole,
 } from "@/lib/types";
 import {
   ISSUE_SCOPES,
+  ISSUE_SEVERITIES,
   ISSUE_STATUSES,
   formatIssueStatusLabel as formatIssueStatusLabelEn,
   formatScopeLabel as formatScopeLabelEn,
+  formatSeverityLabel as formatSeverityLabelEn,
 } from "@/lib/types";
 
 export function statusLabel(status: string, t: TranslateFn): string {
@@ -33,6 +36,20 @@ export function scopeDescription(scope: AppIssueScope, t: TranslateFn): string {
   return t(`scope.${scope}_description`);
 }
 
+export function severityLabel(severity: string, t: TranslateFn): string {
+  const key = `severity.${severity}_label`;
+  const translated = t(key);
+  if (translated !== key) return translated;
+  return formatSeverityLabelEn(severity);
+}
+
+export function severityDescription(
+  severity: AppIssueSeverity,
+  t: TranslateFn,
+): string {
+  return t(`severity.${severity}_description`);
+}
+
 export function roleLabel(role: AppRole | string, t: TranslateFn): string {
   const key = `roles.${role}`;
   const translated = t(key);
@@ -55,6 +72,14 @@ export function localizedIssueScopes(t: TranslateFn) {
   }));
 }
 
+export function localizedIssueSeverities(t: TranslateFn) {
+  return ISSUE_SEVERITIES.map((s) => ({
+    value: s.value,
+    label: severityLabel(s.value, t),
+    description: severityDescription(s.value, t),
+  }));
+}
+
 export function mapApiError(message: string, t: TranslateFn): string {
   const known: Record<string, string> = {
     "Could not update name": "errors.couldNotUpdateName",
@@ -63,10 +88,12 @@ export function mapApiError(message: string, t: TranslateFn): string {
     "Could not save preferences": "errors.couldNotSavePreferences",
     "Could not create issue": "errors.couldNotCreateIssue",
     "Choose a scope for this issue": "errors.chooseScope",
+    "Choose a severity for this issue": "errors.chooseSeverity",
     "Add at least one media URL": "errors.addMediaUrl",
     "Update failed": "errors.updateFailed",
     "Status update failed": "errors.statusUpdateFailed",
     "Assignee update failed": "errors.assigneeUpdateFailed",
+    "Only developers and admins can set severity": "errors.onlyDevAdminSeverity",
     "Could not refresh chat": "errors.couldNotRefreshChat",
     "Could not load older messages": "errors.couldNotLoadOlderMessages",
     "Could not send message": "errors.couldNotSendMessage",
@@ -82,6 +109,8 @@ export function mapApiError(message: string, t: TranslateFn): string {
     "You cannot deactivate your own account": "errors.cannotDeactivateSelf",
     "At least one media URL is required": "errors.mediaUrlRequired",
     "Issue is locked after developer acknowledgment": "errors.issueLocked",
+    "Only admins can delete issues": "errors.onlyAdminsCanDeleteIssues",
+    "Failed to delete issue": "errors.failedToDeleteIssue",
   };
   const key = known[message];
   return key ? t(key) : message;

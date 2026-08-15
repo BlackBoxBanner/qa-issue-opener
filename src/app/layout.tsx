@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { AppToaster } from "@/components/app-toaster";
@@ -10,6 +11,7 @@ import {
   LOCALE_BOOTSTRAP_SCRIPT,
   LocaleBootstrap,
 } from "@/i18n/locale-sync";
+import { LOCALE_COOKIE_NAME, normalizeLocale } from "@/i18n/locales";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -34,10 +36,15 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const cookieStore = await cookies();
+  const initialLocale = normalizeLocale(
+    cookieStore.get(LOCALE_COOKIE_NAME)?.value,
+  );
+
   return (
     <html
-      lang="en"
+      lang={initialLocale}
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
@@ -49,7 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="min-h-full flex flex-col font-sans">
-        <Providers>
+        <Providers initialLocale={initialLocale}>
           <ThemeBootstrap />
           <LocaleBootstrap />
           {children}

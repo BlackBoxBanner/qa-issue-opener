@@ -33,9 +33,12 @@ export type SerializableIssue = {
   id: string;
   title: string;
   description: string;
+  expectedResult: string;
+  actualResult: string;
   reproductionSteps: string;
   mediaUrls: string[];
   scope: string;
+  severity: string | null;
   status: string;
   acknowledgedAt: string | null;
   createdById: string;
@@ -67,9 +70,12 @@ export function serializeIssueDetail(
     id: string;
     title: string;
     description: string;
+    expectedResult?: string | null;
+    actualResult?: string | null;
     reproductionSteps?: string | null;
     mediaUrls: string[];
     scope: string;
+    severity?: string | null;
     status: string;
     acknowledgedAt: DateLike | null;
     createdById: string;
@@ -87,9 +93,12 @@ export function serializeIssueDetail(
     id: issue.id,
     title: issue.title,
     description: issue.description,
+    expectedResult: issue.expectedResult ?? "",
+    actualResult: issue.actualResult ?? "",
     reproductionSteps: issue.reproductionSteps ?? "",
     mediaUrls: issue.mediaUrls,
     scope: issue.scope,
+    severity: issue.severity ?? null,
     status: issue.status,
     acknowledgedAt: toIso(issue.acknowledgedAt),
     createdById: issue.createdById,

@@ -36,14 +36,14 @@ export function IssueChat({
   const [sending, setSending] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
-  const bottomRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
 
   useEffect(() => {
-    if (stickToBottom.current) {
-      bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-    }
+    if (!stickToBottom.current) return;
+    const list = listRef.current;
+    if (!list) return;
+    list.scrollTop = list.scrollHeight;
   }, [messages.length]);
 
   async function refreshMessages() {
@@ -192,7 +192,6 @@ export function IssueChat({
             );
           })
         )}
-        <div ref={bottomRef} />
       </div>
       <form
         onSubmit={onSubmit}

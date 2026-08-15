@@ -27,9 +27,10 @@ export default function NewIssueForm({
   const router = useRouter();
   const { data: session, status } = useSession();
   const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
   const [reproductionSteps, setReproductionSteps] = useState("");
   const [scope, setScope] = useState<AppIssueScope | "">("");
+  const [expectedResult, setExpectedResult] = useState("");
+  const [actualResult, setActualResult] = useState("");
   const [mediaUrls, setMediaUrls] = useState<string[]>([""]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -62,7 +63,8 @@ export default function NewIssueForm({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         title,
-        description,
+        expectedResult,
+        actualResult,
         reproductionSteps,
         mediaUrls: cleaned,
         scope,
@@ -152,17 +154,31 @@ export default function NewIssueForm({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="description" required>
-            {t("issues.description")}
+          <Label htmlFor="expectedResult" required>
+            {t("issues.expectedResult")}
           </Label>
           <Textarea
-            id="description"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            id="expectedResult"
+            value={expectedResult}
+            onChange={(e) => setExpectedResult(e.target.value)}
             required
-            minLength={10}
-            rows={4}
-            placeholder={t("issues.descriptionPlaceholder")}
+            minLength={3}
+            rows={3}
+            placeholder={t("issues.expectedResultPlaceholder")}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="actualResult" required>
+            {t("issues.actualResult")}
+          </Label>
+          <Textarea
+            id="actualResult"
+            value={actualResult}
+            onChange={(e) => setActualResult(e.target.value)}
+            required
+            minLength={3}
+            rows={3}
+            placeholder={t("issues.actualResultPlaceholder")}
           />
         </div>
         <div className="space-y-1.5">

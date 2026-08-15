@@ -5,11 +5,12 @@ import { formatDistanceToNow } from "date-fns";
 import { enUS, th } from "date-fns/locale";
 import { StatusBadge } from "@/components/status-badge";
 import { ScopeBadge } from "@/components/scope-badge";
+import { SeverityBadge } from "@/components/severity-badge";
 import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { PageLoading } from "@/components/page-loading";
 import { useLocale, useT } from "@/i18n/locale-provider";
 import { statusLabel, scopeLabel } from "@/i18n/labels";
-import { ISSUE_SCOPES, type AppIssueScope, type AppIssueStatus } from "@/lib/types";
+import { ISSUE_SCOPES, type AppIssueScope, type AppIssueSeverity, type AppIssueStatus } from "@/lib/types";
 
 const PAGE_SIZE = 50;
 
@@ -17,6 +18,7 @@ export type IssuesListIssue = {
   id: string;
   title: string;
   scope: string;
+  severity: string | null;
   status: string;
   updatedAt: string | Date;
   createdBy: { name: string };
@@ -222,6 +224,7 @@ export function IssuesListClient({
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <ScopeBadge scope={issue.scope as AppIssueScope} />
+                  <SeverityBadge severity={issue.severity as AppIssueSeverity} />
                   <span className="rounded-md bg-[var(--hover)] px-2 py-0.5 text-xs text-[var(--muted)]">
                     {issue.assignee?.name ?? t("common.unassigned")}
                   </span>
@@ -243,12 +246,15 @@ export function IssuesListClient({
                   <p className="truncate font-medium text-[var(--ink)]">
                     {issue.title}
                   </p>
-                  <p className="truncate text-xs text-[var(--muted)]">
-                    {t("common.byAuthorMessages", {
-                      name: issue.createdBy.name,
-                      count: issue._count.messages,
-                    })}
-                  </p>
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                    <SeverityBadge severity={issue.severity as AppIssueSeverity} />
+                    <p className="truncate text-xs text-[var(--muted)]">
+                      {t("common.byAuthorMessages", {
+                        name: issue.createdBy.name,
+                        count: issue._count.messages,
+                      })}
+                    </p>
+                  </div>
                 </div>
                 <ScopeBadge scope={issue.scope as AppIssueScope} />
                 <StatusBadge status={issue.status as AppIssueStatus} />

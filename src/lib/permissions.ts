@@ -38,6 +38,11 @@ export function canAssignIssue(role: AppRole): boolean {
   return role === "DEVELOPER" || role === "ADMIN";
 }
 
+/** Severity is triaged by developers/admins, not by QA on create. */
+export function canEditSeverity(role: AppRole): boolean {
+  return role === "DEVELOPER" || role === "ADMIN";
+}
+
 /** @deprecated Use canAssignIssue / statusOptionsFor. */
 export function canUpdateStatus(role: AppRole): boolean {
   return canAssignIssue(role);
@@ -48,6 +53,10 @@ export function canChat(role: AppRole): boolean {
 }
 
 export function canManageUsers(role: AppRole): boolean {
+  return role === "ADMIN";
+}
+
+export function canDeleteIssue(role: AppRole): boolean {
   return role === "ADMIN";
 }
 

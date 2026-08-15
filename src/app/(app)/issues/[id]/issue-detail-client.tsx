@@ -7,12 +7,15 @@ import {
   ArrowLeft,
   ExternalLink,
   Lock,
+  ShieldAlert,
+  Trash2,
   UserRound,
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { StatusBadge } from "@/components/status-badge";
 import { ScopeBadge } from "@/components/scope-badge";
+import { SeverityBadge } from "@/components/severity-badge";
 import {
   MediaUrlsField,
   cleanMediaUrls,
@@ -32,20 +35,24 @@ import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/i18n/locale-provider";
 import {
   localizedIssueScopes,
+  localizedIssueSeverities,
   mapApiError,
   statusDescription,
   statusLabel,
 } from "@/i18n/labels";
-import type { AppIssueScope, AppIssueStatus } from "@/lib/types";
+import type { AppIssueScope, AppIssueSeverity, AppIssueStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type IssueDetail = {
   id: string;
   title: string;
   description: string;
+  expectedResult: string;
+  actualResult: string;
   reproductionSteps: string;
   mediaUrls: string[];
   scope: AppIssueScope;
+  severity: AppIssueSeverity | null;
   status: AppIssueStatus;
   acknowledgedAt: string | null;
   createdById: string;
@@ -59,12 +66,15 @@ type IssueDetail = {
 type Developer = { id: string; name: string; username: string };
 
 const UNASSIGNED = "__unassigned__";
+const UNSET_SEVERITY = "__unset__";
 
 export function IssueDetailClient({
   issue: initial,
   developers,
   canEdit,
+  canDelete,
   canAssign,
+  canEditSeverity,
   canChangeStatus,
   statusOptions,
   historySlot,
@@ -73,7 +83,9 @@ export function IssueDetailClient({
   issue: IssueDetail;
   developers: Developer[];
   canEdit: boolean;
+  canDelete: boolean;
   canAssign: boolean;
+  canEditSeverity: boolean;
   canChangeStatus: boolean;
   statusOptions: AppIssueStatus[];
   historySlot: ReactNode;
@@ -83,11 +95,15 @@ export function IssueDetailClient({
   const router = useRouter();
   const [issue, setIssue] = useState(initial);
   const [title, setTitle] = useState(initial.title);
-  const [description, setDescription] = useState(initial.description);
+  const [expectedResult, setExpectedResult] = useState(initial.expectedResult);
+  const [actualResult, setActualResult] = useState(initial.actualResult);
   const [reproductionSteps, setReproductionSteps] = useState(
     initial.reproductionSteps,
   );
   const [scope, setScope] = useState<AppIssueScope>(initial.scope);
+  const [severity, setSeverity] = useState<AppIssueSeverity | "">(
+    initial.severity ?? "",
+  );
   const [mediaUrls, setMediaUrls] = useState<string[]>(
     initial.mediaUrls.length ? initial.mediaUrls : [""],
   );
@@ -97,8 +113,11 @@ export function IssueDetailClient({
   const [assigneeId, setAssigneeId] = useState(initial.assigneeId ?? "");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+  const [savingSeverity, setSavingSeverity] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [editing, setEditing] = useState(false);
   const scopes = localizedIssueScopes(t);
+  const severities = localizedIssueSeverities(t);
 
   async function saveEdits(e: FormEvent) {
     e.preventDefault();
@@ -109,7 +128,8 @@ export function IssueDetailClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title,
-          description,
+          expectedResult,
+          actualResult,
           reproductionSteps,
           mediaUrls: cleanMediaUrls(mediaUrls),
           scope,
@@ -212,8 +232,73 @@ export function IssueDetailClient({
     }
   }
 
+  async function saveSeverity(e: FormEvent) {
+    e.preventDefault();
+    const next = severity || null;
+    if (next === (issue.severity ?? null)) {
+      toast.message(t("toasts.severityUnchanged"));
+      return;
+    }
+    setSavingSeverity(true);
+    try {
+      const res = await fetch(`/api/issues/${issue.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ severity: next }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        toast.error(
+          mapApiError(
+            typeof data.error === "string"
+              ? data.error
+              : "Only developers and admins can set severity",
+            t,
+          ),
+        );
+        return;
+      }
+      const data = await res.json();
+      setIssue((prev) => ({
+        ...prev,
+        severity: data.issue.severity ?? null,
+      }));
+      toast.success(t("toasts.severityUpdated"));
+      router.refresh();
+    } finally {
+      setSavingSeverity(false);
+    }
+  }
+
+  async function deleteIssue() {
+    if (!canDelete || deleting) return;
+    if (!window.confirm(t("issues.deleteConfirm"))) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/issues/${issue.id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        toast.error(
+          mapApiError(
+            typeof data.error === "string"
+              ? data.error
+              : "Failed to delete issue",
+            t,
+          ),
+        );
+        return;
+      }
+      toast.success(t("toasts.issueDeleted"));
+      router.push("/issues");
+      router.refresh();
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   const locked = Boolean(issue.acknowledgedAt) && !canEdit;
   const assigneeDirty = (assigneeId || null) !== (issue.assigneeId ?? null);
+  const severityDirty = (severity || null) !== (issue.severity ?? null);
 
   return (
     <div className="space-y-5">
@@ -236,6 +321,7 @@ export function IssueDetailClient({
           <div className="min-w-0 flex-1 space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={issue.status} />
+              <SeverityBadge severity={issue.severity} />
               <ScopeBadge scope={issue.scope} />
               {locked ? (
                 <span className="inline-flex items-center gap-1 rounded-md bg-[var(--surface)] px-2 py-0.5 text-xs text-[var(--muted)]">
@@ -251,15 +337,31 @@ export function IssueDetailClient({
               {statusDescription(issue.status, t)}
             </p>
           </div>
-          {canEdit ? (
-            <Button
-              type="button"
-              className="w-full sm:w-auto"
-              variant={editing ? "secondary" : "outline"}
-              onClick={() => setEditing((v) => !v)}
-            >
-              {editing ? t("issues.cancelEdit") : t("issues.editIssue")}
-            </Button>
+          {canEdit || canDelete ? (
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+              {canEdit ? (
+                <Button
+                  type="button"
+                  className="w-full sm:w-auto"
+                  variant={editing ? "secondary" : "outline"}
+                  onClick={() => setEditing((v) => !v)}
+                >
+                  {editing ? t("issues.cancelEdit") : t("issues.editIssue")}
+                </Button>
+              ) : null}
+              {canDelete ? (
+                <Button
+                  type="button"
+                  className="w-full sm:w-auto"
+                  variant="danger"
+                  disabled={deleting}
+                  onClick={() => void deleteIssue()}
+                >
+                  <Trash2 className="h-4 w-4" />
+                  {deleting ? t("issues.deletingIssue") : t("issues.deleteIssue")}
+                </Button>
+              ) : null}
+            </div>
           ) : null}
         </div>
 
@@ -322,14 +424,25 @@ export function IssueDetailClient({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>{t("issues.description")}</Label>
+                  <Label>{t("issues.expectedResult")}</Label>
                   <Textarea
-                    rows={5}
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
+                    rows={3}
+                    value={expectedResult}
+                    onChange={(e) => setExpectedResult(e.target.value)}
                     required
-                    minLength={10}
-                    placeholder={t("issues.descriptionPlaceholder")}
+                    minLength={3}
+                    placeholder={t("issues.expectedResultPlaceholder")}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>{t("issues.actualResult")}</Label>
+                  <Textarea
+                    rows={3}
+                    value={actualResult}
+                    onChange={(e) => setActualResult(e.target.value)}
+                    required
+                    minLength={3}
+                    placeholder={t("issues.actualResultPlaceholder")}
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -353,17 +466,47 @@ export function IssueDetailClient({
             <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
               <div className="border-b border-[var(--border)] px-4 py-3 sm:px-5">
                 <h2 className="text-sm font-semibold text-[var(--ink)]">
-                  {t("issues.description")}
+                  {t("issues.reportSection")}
                 </h2>
               </div>
               <div className="space-y-5 px-4 py-4 sm:px-5 sm:py-5">
+                {issue.description.trim() ? (
+                  <div>
+                    <h3 className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
+                      {t("issues.description")}
+                    </h3>
+                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--ink)]">
+                      {issue.description}
+                    </p>
+                  </div>
+                ) : null}
                 <div>
                   <h3 className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
-                    {t("issues.description")}
+                    {t("issues.expectedResult")}
                   </h3>
-                  <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--ink)]">
-                    {issue.description}
-                  </p>
+                  {issue.expectedResult.trim() ? (
+                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--ink)]">
+                      {issue.expectedResult}
+                    </p>
+                  ) : (
+                    <p className="mt-2 text-sm text-[var(--muted)]">
+                      {t("issues.noExpectedResult")}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <h3 className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
+                    {t("issues.actualResult")}
+                  </h3>
+                  {issue.actualResult.trim() ? (
+                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--ink)]">
+                      {issue.actualResult}
+                    </p>
+                  ) : (
+                    <p className="mt-2 text-sm text-[var(--muted)]">
+                      {t("issues.noActualResult")}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <h3 className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
@@ -415,6 +558,68 @@ export function IssueDetailClient({
         </div>
 
         <aside className="min-w-0 space-y-4 lg:sticky lg:top-[calc(4.5rem+env(safe-area-inset-top))] lg:self-start">
+          {canEditSeverity ? (
+            <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4">
+              <div className="mb-3 flex items-start gap-2">
+                <span className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-md bg-[var(--primary)] text-[var(--primary-fg)]">
+                  <ShieldAlert className="h-4 w-4" />
+                </span>
+                <div>
+                  <h2 className="text-sm font-semibold text-[var(--ink)]">
+                    {t("issues.severity")}
+                  </h2>
+                  <p className="text-xs text-[var(--muted)]">
+                    {t("issues.severityFormHint")}
+                  </p>
+                </div>
+              </div>
+              <form className="space-y-1.5" onSubmit={(e) => void saveSeverity(e)}>
+                <Label htmlFor="issue-severity">{t("issues.severity")}</Label>
+                <Select
+                  value={severity || UNSET_SEVERITY}
+                  onValueChange={(value) =>
+                    setSeverity(
+                      value === UNSET_SEVERITY
+                        ? ""
+                        : (value as AppIssueSeverity),
+                    )
+                  }
+                  disabled={savingSeverity}
+                >
+                  <SelectTrigger id="issue-severity">
+                    <SelectValue placeholder={t("issues.severityUnset")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem
+                      value={UNSET_SEVERITY}
+                      textValue={t("issues.severityUnset")}
+                    >
+                      {t("issues.severityUnset")}
+                    </SelectItem>
+                    {severities.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button
+                  type="submit"
+                  variant="outline"
+                  className="w-full"
+                  disabled={savingSeverity || !severityDirty}
+                >
+                  {savingSeverity
+                    ? t("common.saving")
+                    : t("issues.saveSeverity")}
+                </Button>
+                <p className="text-[11px] leading-4 text-[var(--muted)]">
+                  {t("issues.severityHint")}
+                </p>
+              </form>
+            </section>
+          ) : null}
+
           {(canAssign || canChangeStatus) && (
             <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4">
               <div className="mb-3 flex items-start gap-2">

@@ -164,3 +164,47 @@ export const ISSUE_SCOPES: Array<{
 export function formatScopeLabel(scope: string): string {
   return ISSUE_SCOPES.find((s) => s.value === scope)?.label ?? scope;
 }
+
+export type AppIssueSeverity = "BLOCKER" | "MAJOR" | "MINOR" | "COSMETIC";
+
+export const ISSUE_SEVERITY_VALUES = [
+  "BLOCKER",
+  "MAJOR",
+  "MINOR",
+  "COSMETIC",
+] as const satisfies readonly AppIssueSeverity[];
+
+export function isIssueSeverity(value: string): value is AppIssueSeverity {
+  return (ISSUE_SEVERITY_VALUES as readonly string[]).includes(value);
+}
+
+export const ISSUE_SEVERITIES: Array<{
+  value: AppIssueSeverity;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: "BLOCKER",
+    label: "Blocker",
+    description: "Stops the flow; no workaround",
+  },
+  {
+    value: "MAJOR",
+    label: "Major",
+    description: "Core path is wrong; workaround is painful",
+  },
+  {
+    value: "MINOR",
+    label: "Minor",
+    description: "Wrong, but a reasonable workaround exists",
+  },
+  {
+    value: "COSMETIC",
+    label: "Cosmetic",
+    description: "Looks wrong; behavior is otherwise fine",
+  },
+];
+
+export function formatSeverityLabel(severity: string): string {
+  return ISSUE_SEVERITIES.find((s) => s.value === severity)?.label ?? severity;
+}

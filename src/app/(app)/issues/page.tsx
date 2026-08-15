@@ -79,6 +79,7 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
         id: true,
         title: true,
         scope: true,
+        severity: true,
         status: true,
         updatedAt: true,
         createdBy: { select: { name: true } },

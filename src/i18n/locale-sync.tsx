@@ -4,13 +4,14 @@ import { useEffect, useRef } from "react";
 import { applyLocale, useLocale } from "@/i18n/locale-provider";
 import {
   DEFAULT_LOCALE,
+  LOCALE_COOKIE_NAME,
   LOCALE_STORAGE_KEY,
   normalizeLocale,
   type AppLocale,
 } from "@/i18n/locales";
 
 /** Inline bootstrap for root layout — sets html lang before paint. */
-export const LOCALE_BOOTSTRAP_SCRIPT = `(function(){try{var l=localStorage.getItem("${LOCALE_STORAGE_KEY}");if(l==="th"||l==="en"){document.documentElement.lang=l;}}catch(e){}})();`;
+export const LOCALE_BOOTSTRAP_SCRIPT = `(function(){try{var l=localStorage.getItem("${LOCALE_STORAGE_KEY}");if(l==="th"||l==="en"){document.documentElement.lang=l;document.cookie="${LOCALE_COOKIE_NAME}="+l+";path=/;max-age=31536000;SameSite=Lax";}}catch(e){}})();`;
 
 export function LocaleSync({
   locale,

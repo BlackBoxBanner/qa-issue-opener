@@ -7,7 +7,9 @@ import { serializeIssueDetail } from "@/lib/serialize-issue";
 import {
   canAssignIssue,
   canChangeIssueStatus,
+  canDeleteIssue,
   canEditIssue,
+  canEditSeverity,
   statusOptionsFor,
 } from "@/lib/permissions";
 import {
@@ -85,9 +87,12 @@ async function IssueContent({
         id: core.id,
         title: core.title,
         description: core.description,
+        expectedResult: core.expectedResult,
+        actualResult: core.actualResult,
         reproductionSteps: core.reproductionSteps,
         mediaUrls: core.mediaUrls,
         scope: core.scope as typeof issue.scope,
+        severity: (core.severity as typeof issue.severity) ?? null,
         status: core.status as AppIssueStatus,
         acknowledgedAt: core.acknowledgedAt,
         createdById: core.createdById,
@@ -107,7 +112,9 @@ async function IssueContent({
       }}
       developers={developers}
       canEdit={canEditIssue(user.role, issue.status, issue.createdById, user.id)}
+      canDelete={canDeleteIssue(user.role)}
       canAssign={canAssign}
+      canEditSeverity={canEditSeverity(user.role)}
       canChangeStatus={canChangeIssueStatus(
         user.role,
         issue.status,

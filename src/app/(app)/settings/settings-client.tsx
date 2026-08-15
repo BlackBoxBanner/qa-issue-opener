@@ -212,12 +212,9 @@ export function SettingsClient({
               {t("settings.profileTitle")}
             </h2>
           </div>
-          <form
-            onSubmit={onSaveName}
-            className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end"
-          >
-            <div className="space-y-2">
-              <Label htmlFor="display-name">{t("settings.displayName")}</Label>
+          <form onSubmit={onSaveName} className="space-y-2">
+            <Label htmlFor="display-name">{t("settings.displayName")}</Label>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <Input
                 id="display-name"
                 value={name}
@@ -227,21 +224,21 @@ export function SettingsClient({
                 maxLength={80}
                 placeholder={t("settings.displayNamePlaceholder")}
               />
-              <p className="text-xs text-[var(--muted)]">
-                {t("common.usernameRoleMeta", {
-                  username: user.username,
-                  role: roleLabel(user.role, t),
-                })}
-              </p>
+              <Button
+                type="submit"
+                className="w-full shrink-0 sm:w-auto"
+                disabled={pending || !nameDirty}
+              >
+                <Save className="h-4 w-4" />
+                {t("settings.saveName")}
+              </Button>
             </div>
-            <Button
-              type="submit"
-              className="w-full sm:w-auto"
-              disabled={pending || !nameDirty}
-            >
-              <Save className="h-4 w-4" />
-              {t("settings.saveName")}
-            </Button>
+            <p className="text-xs text-[var(--muted)]">
+              {t("common.usernameRoleMeta", {
+                username: user.username,
+                role: roleLabel(user.role, t),
+              })}
+            </p>
           </form>
         </div>
 
@@ -321,7 +318,7 @@ export function SettingsClient({
             return (
               <div
                 key={value}
-                className="flex items-start justify-between gap-4 px-4 py-4 sm:px-5"
+                className="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-5"
               >
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-[var(--ink)]">
@@ -336,19 +333,23 @@ export function SettingsClient({
                   role="switch"
                   aria-checked={!muted}
                   onClick={() => toggleMute(value)}
-                  className={cn(
-                    "relative inline-flex h-11 w-[3.25rem] shrink-0 items-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]",
-                    !muted
-                      ? "bg-[var(--primary)]"
-                      : "bg-[var(--border-strong)]",
-                  )}
+                  className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
                 >
                   <span
                     className={cn(
-                      "inline-block h-5 w-5 rounded-full bg-[var(--surface-raised)] shadow transition-transform duration-150",
-                      !muted ? "translate-x-7" : "translate-x-1.5",
+                      "relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-150",
+                      !muted
+                        ? "bg-[var(--primary)]"
+                        : "bg-[var(--border-strong)]",
                     )}
-                  />
+                  >
+                    <span
+                      className={cn(
+                        "inline-block h-[1.125rem] w-[1.125rem] rounded-full bg-[var(--surface-raised)] shadow-sm transition-transform duration-150",
+                        !muted ? "translate-x-[1.375rem]" : "translate-x-0.5",
+                      )}
+                    />
+                  </span>
                   <span className="sr-only">
                     {muted
                       ? t("settings.unmute", { label })
