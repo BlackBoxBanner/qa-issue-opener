@@ -43,6 +43,11 @@ export function canEditSeverity(role: AppRole): boolean {
   return role === "DEVELOPER" || role === "ADMIN";
 }
 
+/** Copy the report as an AI coding-agent prompt. */
+export function canCopyAgentPrompt(role: AppRole): boolean {
+  return role === "DEVELOPER" || role === "ADMIN";
+}
+
 /** @deprecated Use canAssignIssue / statusOptionsFor. */
 export function canUpdateStatus(role: AppRole): boolean {
   return canAssignIssue(role);

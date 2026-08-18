@@ -40,6 +40,7 @@ import {
 } from "@/i18n/labels";
 import type { AppIssueScope, AppIssueSeverity, AppIssueStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { CopyAgentPromptButton } from "@/components/copy-agent-prompt-button";
 
 type IssueDetail = {
   id: string;
@@ -74,6 +75,7 @@ export function IssueDetailClient({
   canAssign,
   canEditSeverity,
   canChangeStatus,
+  canCopyAgentPrompt,
   statusOptions,
   historySlot,
   chatSlot,
@@ -85,6 +87,7 @@ export function IssueDetailClient({
   canAssign: boolean;
   canEditSeverity: boolean;
   canChangeStatus: boolean;
+  canCopyAgentPrompt: boolean;
   statusOptions: AppIssueStatus[];
   historySlot: ReactNode;
   chatSlot: ReactNode;
@@ -694,10 +697,13 @@ export function IssueDetailClient({
               </section>
             ) : (
               <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
-                <div className="border-b border-[var(--border)] px-4 py-3 sm:px-5">
+                <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-4 py-3 sm:px-5">
                   <h2 className="text-sm font-semibold text-[var(--ink)]">
                     {t("issues.reportSection")}
                   </h2>
+                  {canCopyAgentPrompt ? (
+                    <CopyAgentPromptButton issue={issue} />
+                  ) : null}
                 </div>
                 <div className="space-y-5 px-4 py-4 sm:px-5 sm:py-5">
                   {issue.description.trim() ? (

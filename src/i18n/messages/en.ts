@@ -225,6 +225,9 @@ const en = {
     watchOnYoutube: "Watch on YouTube",
     youtubePreviewAlt: "YouTube video preview",
     openLink: "Open link",
+    copyAgentPrompt: "Copy",
+    copyAgentPromptCopied: "Copied",
+    copyAgentPromptAria: "Copy this report",
   },
 
   dashboard: {
@@ -488,6 +491,7 @@ const en = {
     couldNotRefreshChat: "Could not refresh chat",
     couldNotLoadOlderMessages: "Could not load older messages",
     couldNotSendMessage: "Could not send message",
+    couldNotCopyAgentPrompt: "Could not copy prompt",
     couldNotCreateUser: "Could not create user",
     couldNotSaveSettings: "Could not save settings",
     keyAlreadyManaged: "That key is already managed above",
@@ -516,6 +520,7 @@ const en = {
     issueUnassigned: "Issue unassigned",
     severityUnchanged: "Severity unchanged",
     severityUpdated: "Severity updated",
+    agentPromptCopied: "Prompt copied",
     workspaceSettingsSaved: "Workspace settings saved",
     customSettingAdded: "Custom setting added",
     settingRemoved: "Setting removed",

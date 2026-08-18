@@ -10,6 +10,7 @@ import {
   canDeleteIssue,
   canEditIssue,
   canEditSeverity,
+  canCopyAgentPrompt,
   statusOptionsFor,
 } from "@/lib/permissions";
 import {
@@ -115,6 +116,7 @@ async function IssueContent({
       canDelete={canDeleteIssue(user.role)}
       canAssign={canAssign}
       canEditSeverity={canEditSeverity(user.role)}
+      canCopyAgentPrompt={canCopyAgentPrompt(user.role)}
       canChangeStatus={canChangeIssueStatus(
         user.role,
         issue.status,

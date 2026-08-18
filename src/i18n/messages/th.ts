@@ -226,6 +226,9 @@ const th: Messages = {
     watchOnYoutube: "ดูบน YouTube",
     youtubePreviewAlt: "ตัวอย่างวิดีโอ YouTube",
     openLink: "เปิดลิงก์",
+    copyAgentPrompt: "คัดลอก",
+    copyAgentPromptCopied: "คัดลอกแล้ว",
+    copyAgentPromptAria: "คัดลอกรายงานนี้",
   },
 
   dashboard: {
@@ -485,6 +488,7 @@ const th: Messages = {
     couldNotRefreshChat: "ไม่สามารถรีเฟรชแชทได้",
     couldNotLoadOlderMessages: "ไม่สามารถโหลดข้อความเก่าได้",
     couldNotSendMessage: "ไม่สามารถส่งข้อความได้",
+    couldNotCopyAgentPrompt: "คัดลอกพรอมต์ไม่สำเร็จ",
     couldNotCreateUser: "ไม่สามารถสร้างผู้ใช้ได้",
     couldNotSaveSettings: "ไม่สามารถบันทึกการตั้งค่าได้",
     keyAlreadyManaged: "คีย์นั้นถูกจัดการด้านบนแล้ว",
@@ -513,6 +517,7 @@ const th: Messages = {
     issueUnassigned: "ยกเลิกการมอบหมายปัญหาแล้ว",
     severityUnchanged: "ความรุนแรงไม่เปลี่ยน",
     severityUpdated: "อัปเดตความรุนแรงแล้ว",
+    agentPromptCopied: "คัดลอกพรอมต์แล้ว",
     workspaceSettingsSaved: "บันทึกการตั้งค่าพื้นที่ทำงานแล้ว",
     customSettingAdded: "เพิ่มการตั้งค่ากำหนดเองแล้ว",
     settingRemoved: "ลบการตั้งค่าแล้ว",
