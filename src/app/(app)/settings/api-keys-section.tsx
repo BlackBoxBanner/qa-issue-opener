@@ -34,10 +34,13 @@ export function ApiKeysSection() {
     () =>
       JSON.stringify(
         {
-          "qa-issue-opener": {
-            url: mcpUrl,
-            headers: {
-              Authorization: "Bearer YOUR_API_KEY",
+          mcpServers: {
+            "qa-issue-opener": {
+              type: "http",
+              url: mcpUrl,
+              headers: {
+                Authorization: "Bearer YOUR_API_KEY",
+              },
             },
           },
         },
