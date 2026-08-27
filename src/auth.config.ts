@@ -16,6 +16,7 @@ export const authConfig = {
       const home = homePathForRole(auth?.user?.role ?? "DEVELOPER");
 
       if (pathname.startsWith("/api/auth")) return true;
+      if (pathname.startsWith("/api/mcp")) return true;
       if (!isLoggedIn && !isPublic) return false;
       if (isLoggedIn && pathname === "/login") {
         return Response.redirect(new URL(home, request.nextUrl));

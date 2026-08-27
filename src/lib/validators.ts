@@ -100,6 +100,10 @@ export const passwordChangeSchema = z.object({
   newPassword: z.string().min(8).max(128),
 });
 
+export const apiKeyCreateSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+});
+
 export const userPreferencesSchema = z.object({
   theme: z.enum(["system", "light", "dark"]).optional(),
   density: z.enum(["comfortable", "compact"]).optional(),

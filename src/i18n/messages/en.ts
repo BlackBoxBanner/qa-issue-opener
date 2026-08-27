@@ -110,6 +110,26 @@ const en = {
     noDefault: "No default",
     myIssues: "My issues",
     assignedToMe: "Assigned to me",
+    apiKeysTitle: "API keys / MCP",
+    apiKeysSubtitle:
+      "Generate keys so AI clients (Cursor, Claude, etc.) can access QA issues via MCP. Actions run as you with your role.",
+    apiKeyName: "Key name",
+    apiKeyNamePlaceholder: "e.g. Cursor on MacBook",
+    createApiKey: "Create key",
+    apiKeyCreatedTitle: "Copy your API key now",
+    apiKeyCreatedHint:
+      "This is the only time the full key is shown. Store it securely.",
+    copyApiKey: "Copy key",
+    apiKeyCopied: "API key copied",
+    revokeApiKey: "Revoke",
+    apiKeyRevoked: "API key revoked",
+    apiKeyLastUsed: "Last used {when}",
+    apiKeyNeverUsed: "Never used",
+    apiKeyCreatedAt: "Created {when}",
+    mcpConnectionTitle: "Connect an AI client",
+    mcpConnectionHint:
+      "Add this to your MCP client config. Replace YOUR_API_KEY with the key you generated.",
+    noApiKeys: "No API keys yet.",
   },
 
   issues: {
@@ -479,6 +499,8 @@ const en = {
     couldNotChangePassword: "Could not change password",
     passwordsDoNotMatch: "New passwords do not match",
     couldNotSavePreferences: "Could not save preferences",
+    couldNotCreateApiKey: "Could not create API key",
+    couldNotRevokeApiKey: "Could not revoke API key",
     sessionOutOfDate: "Your session expired. Sign out, then sign in again.",
     couldNotCreateIssue: "Could not create issue",
     chooseScope: "Choose a scope for this issue",
@@ -528,6 +550,8 @@ const en = {
     userDeleted: "{name} deleted",
     accessRemoved: "Access removed",
     accessRestored: "Access restored",
+    apiKeyCreated: "API key created",
+    apiKeyRevoked: "API key revoked",
   },
 } as const;
 

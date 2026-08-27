@@ -64,8 +64,24 @@ model User {
   statusChanges   IssueStatusHistory[]
   settingsUpdated AppSetting[]         @relation("SettingUpdater")
   preference      UserPreference?
+  apiKeys         ApiKey[]
 
   @@index([role, active])
+}
+
+model ApiKey {
+  id         String    @id @default(cuid())
+  userId     String
+  name       String
+  tokenHash  String    @unique
+  prefix     String
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model UserPreference {

@@ -111,6 +111,26 @@ const th: Messages = {
     noDefault: "ไม่มีค่าเริ่มต้น",
     myIssues: "ปัญหาของฉัน",
     assignedToMe: "มอบหมายให้ฉัน",
+    apiKeysTitle: "คีย์ API / MCP",
+    apiKeysSubtitle:
+      "สร้างคีย์เพื่อให้ AI (Cursor, Claude ฯลฯ) เข้าถึงปัญหา QA ผ่าน MCP การทำงานจะใช้สิทธิ์ของคุณ",
+    apiKeyName: "ชื่อคีย์",
+    apiKeyNamePlaceholder: "เช่น Cursor บน MacBook",
+    createApiKey: "สร้างคีย์",
+    apiKeyCreatedTitle: "คัดลอกคีย์ API ตอนนี้",
+    apiKeyCreatedHint:
+      "นี่เป็นครั้งเดียวที่แสดงคีย์เต็ม เก็บไว้อย่างปลอดภัย",
+    copyApiKey: "คัดลอกคีย์",
+    apiKeyCopied: "คัดลอกคีย์ API แล้ว",
+    revokeApiKey: "เพิกถอน",
+    apiKeyRevoked: "เพิกถอนคีย์ API แล้ว",
+    apiKeyLastUsed: "ใช้ล่าสุด {when}",
+    apiKeyNeverUsed: "ยังไม่เคยใช้",
+    apiKeyCreatedAt: "สร้างเมื่อ {when}",
+    mcpConnectionTitle: "เชื่อมต่อ AI client",
+    mcpConnectionHint:
+      "เพิ่มใน config MCP client แทน YOUR_API_KEY ด้วยคีย์ที่สร้าง",
+    noApiKeys: "ยังไม่มีคีย์ API",
   },
 
   issues: {
@@ -476,6 +496,8 @@ const th: Messages = {
     couldNotChangePassword: "ไม่สามารถเปลี่ยนรหัสผ่านได้",
     passwordsDoNotMatch: "รหัสผ่านใหม่ไม่ตรงกัน",
     couldNotSavePreferences: "ไม่สามารถบันทึกการตั้งค่าได้",
+    couldNotCreateApiKey: "ไม่สามารถสร้างคีย์ API ได้",
+    couldNotRevokeApiKey: "ไม่สามารถเพิกถอนคีย์ API ได้",
     sessionOutOfDate: "เซสชันหมดอายุ ออกจากระบบแล้วเข้าสู่ระบบใหม่",
     couldNotCreateIssue: "ไม่สามารถสร้างปัญหาได้",
     chooseScope: "เลือกขอบเขตสำหรับปัญหานี้",
@@ -525,6 +547,8 @@ const th: Messages = {
     userDeleted: "ลบ {name} แล้ว",
     accessRemoved: "ถอดสิทธิ์แล้ว",
     accessRestored: "กู้คืนสิทธิ์แล้ว",
+    apiKeyCreated: "สร้างคีย์ API แล้ว",
+    apiKeyRevoked: "เพิกถอนคีย์ API แล้ว",
   },
 };
 
