@@ -32,6 +32,7 @@ import {
   type PreferenceNotificationType,
 } from "@/lib/user-preferences";
 import { cn } from "@/lib/utils";
+import { ApiKeysSection } from "@/app/(app)/settings/api-keys-section";
 
 const NO_DEFAULT = "__none__";
 
@@ -576,6 +577,8 @@ export function SettingsClient({
           </div>
         </div>
       </section>
+
+      <ApiKeysSection />
     </div>
   );
 }
