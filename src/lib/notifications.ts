@@ -5,6 +5,7 @@ import type { AppRole } from "@/lib/types";
 type NotifyInput = {
   userId: string;
   issueId?: string;
+  featureRequestId?: string;
   type: NotificationType;
   title: string;
   body: string;

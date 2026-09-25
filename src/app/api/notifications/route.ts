@@ -10,7 +10,10 @@ export async function GET() {
         where: { userId: user.id },
         orderBy: { createdAt: "desc" },
         take: 50,
-        include: { issue: { select: { id: true, title: true } } },
+        include: {
+          issue: { select: { id: true, title: true } },
+          featureRequest: { select: { id: true, title: true } },
+        },
       }),
       prisma.notification.count({
         where: { userId: user.id, read: false },

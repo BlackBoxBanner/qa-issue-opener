@@ -34,6 +34,16 @@ export const issueCreateSchema = z.object({
     .max(20)
     .default([])
     .transform((urls) => [...new Set(urls)]),
+  featureRequestId: z.string().cuid().optional().nullable(),
+});
+
+export const featureRequestCreateSchema = z.object({
+  title: z.string().trim().min(3).max(160),
+  description: z.string().trim().min(3).max(10_000),
+});
+
+export const featureRequestActionSchema = z.object({
+  action: z.enum(["start", "complete", "fail", "cancel"]),
 });
 
 export const issueUpdateSchema = issueCreateSchema.partial().extend({
@@ -133,6 +143,8 @@ export const userPreferencesSchema = z.object({
         "ISSUE_REOPENED",
         "ISSUE_ASSIGNED",
         "CHAT_MESSAGE",
+        "FEATURE_REQUEST_CREATED",
+        "FEATURE_REQUEST_STATUS_CHANGED",
       ]),
     )
     .optional(),

@@ -20,6 +20,7 @@ import {
   messageSchema,
 } from "@/lib/validators";
 import { ServiceError } from "@/lib/services/errors";
+import { recomputeFeatureRequestStatus } from "@/lib/services/feature-requests";
 
 const PAGE_SIZE = 50;
 const INITIAL_MESSAGE_LIMIT = 50;
@@ -100,6 +101,9 @@ export async function getIssueDetail(issueId: string) {
         assignee: {
           select: { id: true, name: true, username: true, role: true },
         },
+        featureRequest: {
+          select: { id: true, title: true, status: true },
+        },
       },
     }),
     prisma.message.count({ where: { issueId } }),
@@ -153,6 +157,20 @@ export async function createIssue(user: SessionUser, input: IssueCreateInput) {
     );
   }
 
+  const featureRequestId = input.featureRequestId ?? null;
+  if (featureRequestId) {
+    const fr = await prisma.featureRequest.findUnique({
+      where: { id: featureRequestId },
+      select: { id: true, status: true },
+    });
+    if (!fr) {
+      throw new ServiceError("Feature request not found", 400);
+    }
+    if (fr.status === "CANCELLED") {
+      throw new ServiceError("Cannot link to a cancelled feature request", 400);
+    }
+  }
+
   const issue = await prisma.issue.create({
     data: {
       title: input.title,
@@ -163,6 +181,7 @@ export async function createIssue(user: SessionUser, input: IssueCreateInput) {
       mediaUrls: input.mediaUrls,
       scope: input.scope,
       createdById: user.id,
+      featureRequestId,
       statusHistory: {
         create: {
           toStatus: "OPEN",
@@ -186,6 +205,24 @@ export async function createIssue(user: SessionUser, input: IssueCreateInput) {
     },
     user.id,
   );
+
+  if (featureRequestId) {
+    const fr = await prisma.featureRequest.findUnique({
+      where: { id: featureRequestId },
+      select: { createdById: true, title: true },
+    });
+    if (fr && fr.createdById !== user.id) {
+      await createNotification({
+        userId: fr.createdById,
+        issueId: issue.id,
+        featureRequestId,
+        type: "ISSUE_CREATED",
+        title: "Bug linked to your feature request",
+        body: `${user.name} opened “${issue.title}” on “${fr.title}”`,
+      });
+    }
+    await recomputeFeatureRequestStatus(featureRequestId);
+  }
 
   revalidateIssueCaches();
   return issue;
@@ -305,6 +342,10 @@ export async function changeIssueStatus(
       title: "Issue assigned to you",
       body: `You were assigned “${issue.title}”`,
     });
+  }
+
+  if (issue.featureRequestId) {
+    await recomputeFeatureRequestStatus(issue.featureRequestId);
   }
 
   revalidateIssueCaches();

@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,19 +12,32 @@ import {
   cleanMediaUrls,
 } from "@/components/media-urls-field";
 import { useT } from "@/i18n/locale-provider";
-import { localizedIssueScopes, mapApiError } from "@/i18n/labels";
+import {
+  featureRequestStatusLabel,
+  localizedIssueScopes,
+  mapApiError,
+} from "@/i18n/labels";
 import { type AppIssueScope } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+type FeatureRequestOption = {
+  id: string;
+  title: string;
+  status: string;
+};
 
 export default function NewIssueForm({
   mediaHint,
   requireMedia,
+  featureRequests,
 }: {
   mediaHint: string;
   requireMedia: boolean;
+  featureRequests: FeatureRequestOption[];
 }) {
   const t = useT();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { data: session, status } = useSession();
   const [title, setTitle] = useState("");
   const [reproductionSteps, setReproductionSteps] = useState("");
@@ -32,6 +45,9 @@ export default function NewIssueForm({
   const [expectedResult, setExpectedResult] = useState("");
   const [actualResult, setActualResult] = useState("");
   const [mediaUrls, setMediaUrls] = useState<string[]>([""]);
+  const [featureRequestId, setFeatureRequestId] = useState(
+    () => searchParams.get("featureRequestId") ?? "",
+  );
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const scopes = localizedIssueScopes(t);
@@ -68,6 +84,7 @@ export default function NewIssueForm({
         reproductionSteps,
         mediaUrls: cleaned,
         scope,
+        featureRequestId: featureRequestId || null,
       }),
     });
     setLoading(false);
@@ -105,6 +122,30 @@ export default function NewIssueForm({
         onSubmit={onSubmit}
         className="space-y-5 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:p-5"
       >
+        {featureRequests.length > 0 ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="featureRequestId">
+              {t("issues.relatedFeatureRequest")}{" "}
+              <span className="font-normal text-[var(--muted)]">
+                ({t("common.optional")})
+              </span>
+            </Label>
+            <select
+              id="featureRequestId"
+              value={featureRequestId}
+              onChange={(e) => setFeatureRequestId(e.target.value)}
+              className="flex h-10 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)]"
+            >
+              <option value="">{t("issues.noFeatureRequest")}</option>
+              {featureRequests.map((fr) => (
+                <option key={fr.id} value={fr.id}>
+                  {fr.title} ({featureRequestStatusLabel(fr.status, t)})
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
+
         <fieldset className="space-y-2">
           <legend className="inline-flex flex-wrap items-center gap-1.5 text-sm font-medium text-[var(--ink)]">
             <span>{t("issues.scope")}</span>

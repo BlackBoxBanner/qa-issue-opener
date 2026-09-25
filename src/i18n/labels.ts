@@ -9,6 +9,7 @@ import {
   ISSUE_SCOPES,
   ISSUE_SEVERITIES,
   ISSUE_STATUSES,
+  formatFeatureRequestStatusLabel as formatFeatureRequestStatusLabelEn,
   formatIssueStatusLabel as formatIssueStatusLabelEn,
   formatScopeLabel as formatScopeLabelEn,
   formatSeverityLabel as formatSeverityLabelEn,
@@ -19,6 +20,13 @@ export function statusLabel(status: string, t: TranslateFn): string {
   const translated = t(key);
   if (translated !== key) return translated;
   return formatIssueStatusLabelEn(status);
+}
+
+export function featureRequestStatusLabel(status: string, t: TranslateFn): string {
+  const key = `featureRequestStatus.${status}_label`;
+  const translated = t(key);
+  if (translated !== key) return translated;
+  return formatFeatureRequestStatusLabelEn(status);
 }
 
 export function statusDescription(status: AppIssueStatus, t: TranslateFn): string {

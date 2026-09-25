@@ -1,6 +1,7 @@
 import {
   DEV_STATUS_TRANSITIONS,
   QA_STATUS_TRANSITIONS,
+  type AppFeatureRequestStatus,
   type AppIssueStatus,
   type AppRole,
 } from "@/lib/types";
@@ -144,4 +145,61 @@ export function canReopenIssue(
   userId: string,
 ): boolean {
   return canTransitionTo(role, status, "REOPENED", createdById, userId);
+}
+
+export function canViewFeatureRequests(_role: AppRole): boolean {
+  return true;
+}
+
+export function canCreateFeatureRequest(role: AppRole): boolean {
+  return role === "DEVELOPER" || role === "ADMIN";
+}
+
+export function canStartFeatureRequest(role: AppRole): boolean {
+  return role === "QA" || role === "ADMIN";
+}
+
+export function canCompleteFeatureRequest(role: AppRole): boolean {
+  return role === "QA" || role === "ADMIN";
+}
+
+export function canMarkFeatureRequestFailed(role: AppRole): boolean {
+  return role === "QA" || role === "ADMIN";
+}
+
+export function canCancelFeatureRequest(
+  role: AppRole,
+  createdById: string,
+  userId: string,
+): boolean {
+  if (role === "ADMIN" || role === "QA") return true;
+  return createdById === userId;
+}
+
+export type FeatureRequestAction = "start" | "complete" | "fail" | "cancel";
+
+export function featureRequestActionsFor(
+  role: AppRole,
+  status: AppFeatureRequestStatus,
+  createdById: string,
+  userId: string,
+): FeatureRequestAction[] {
+  const actions: FeatureRequestAction[] = [];
+  if (status === "OPEN" && canStartFeatureRequest(role)) {
+    actions.push("start");
+  }
+  if (status === "IN_TESTING" && canCompleteFeatureRequest(role)) {
+    actions.push("complete");
+  }
+  if (status === "IN_TESTING" && canMarkFeatureRequestFailed(role)) {
+    actions.push("fail");
+  }
+  if (
+    status !== "DONE" &&
+    status !== "CANCELLED" &&
+    canCancelFeatureRequest(role, createdById, userId)
+  ) {
+    actions.push("cancel");
+  }
+  return actions;
 }

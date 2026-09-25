@@ -43,6 +43,8 @@ export type SerializableIssue = {
   acknowledgedAt: string | null;
   createdById: string;
   assigneeId: string | null;
+  featureRequestId: string | null;
+  featureRequest: { id: string; title: string; status: string } | null;
   createdAt: string;
   updatedAt: string;
   createdBy: IssueUser;
@@ -80,6 +82,8 @@ export function serializeIssueDetail(
     acknowledgedAt: DateLike | null;
     createdById: string;
     assigneeId: string | null;
+    featureRequestId?: string | null;
+    featureRequest?: { id: string; title: string; status: string } | null;
     createdAt: DateLike;
     updatedAt: DateLike;
     createdBy: IssueUser;
@@ -103,6 +107,8 @@ export function serializeIssueDetail(
     acknowledgedAt: toIso(issue.acknowledgedAt),
     createdById: issue.createdById,
     assigneeId: issue.assigneeId,
+    featureRequestId: issue.featureRequestId ?? null,
+    featureRequest: issue.featureRequest ?? null,
     createdAt: toIso(issue.createdAt)!,
     updatedAt: toIso(issue.updatedAt)!,
     createdBy: issue.createdBy,

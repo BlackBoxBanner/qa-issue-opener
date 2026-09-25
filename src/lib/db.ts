@@ -3,7 +3,7 @@ import { PrismaClient } from "@/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 /** Bump when Prisma schema fields/models change so warm `next dev` clients reload. */
-const PRISMA_CLIENT_REV = 2;
+const PRISMA_CLIENT_REV = 3;
 
 const globalForDb = globalThis as unknown as {
   prisma: PrismaClient | undefined;
@@ -11,14 +11,37 @@ const globalForDb = globalThis as unknown as {
   pgPool: Pool | undefined;
 };
 
+function shouldUseSsl(connectionString: string): boolean {
+  try {
+    const url = new URL(connectionString);
+    const host = url.hostname;
+    if (host === "localhost" || host === "127.0.0.1" || host === "::1") {
+      return false;
+    }
+    const sslmode = url.searchParams.get("sslmode");
+    if (sslmode === "disable") return false;
+    if (
+      sslmode === "require" ||
+      sslmode === "verify-full" ||
+      sslmode === "verify-ca"
+    ) {
+      return true;
+    }
+  } catch {
+    // Fall through — treat unknown URLs as remote (SSL on).
+  }
+  // Remote hosts (Crunchy/Neon/Vercel): enable TLS; team CA verify can be added later.
+  return true;
+}
+
 function createPool() {
+  const connectionString = process.env.DATABASE_URL!;
   return new Pool({
-    connectionString: process.env.DATABASE_URL!,
-    // Crunchy Bridge uses a team CA; verify via CA file if you add it later.
+    connectionString,
     // Do not put sslmode in DATABASE_URL or this ssl object is ignored by node-pg.
-    ssl: {
-      rejectUnauthorized: false,
-    },
+    ...(shouldUseSsl(connectionString)
+      ? { ssl: { rejectUnauthorized: false } }
+      : {}),
     // One connection per serverless isolate — avoids connection storms on Vercel.
     max: 1,
     idleTimeoutMillis: 20_000,

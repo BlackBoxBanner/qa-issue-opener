@@ -6,10 +6,22 @@ import type { Role } from "../src/generated/prisma/client";
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL!,
-  // Crunchy Bridge team CA — keep sslmode out of DATABASE_URL so this applies.
-  ssl: {
-    rejectUnauthorized: false,
-  },
+  // Local Postgres usually has no TLS; remote (Crunchy/Neon) needs it.
+  ...(() => {
+    try {
+      const host = new URL(process.env.DATABASE_URL!).hostname;
+      if (host === "localhost" || host === "127.0.0.1" || host === "::1") {
+        return {};
+      }
+    } catch {
+      /* remote */
+    }
+    return {
+      ssl: {
+        rejectUnauthorized: false,
+      },
+    };
+  })(),
 });
 const prisma = new PrismaClient({ adapter });
 
@@ -53,7 +65,9 @@ async function main() {
     const password = process.env.SEED_ADMIN_PASSWORD ?? "P@ssw0rd";
 
     if (password.length < 8) {
-      throw new Error("Production admin password must be at least 8 characters.");
+      throw new Error(
+        "Production admin password must be at least 8 characters.",
+      );
     }
 
     const admin = await upsertUser({

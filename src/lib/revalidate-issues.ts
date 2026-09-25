@@ -7,4 +7,9 @@ export function revalidateIssueCaches() {
   revalidatePath("/dashboard");
   revalidatePath("/report");
   revalidatePath("/issues");
+  revalidatePath("/feature-requests");
+}
+
+export function revalidateFeatureRequestCaches() {
+  revalidatePath("/feature-requests");
 }

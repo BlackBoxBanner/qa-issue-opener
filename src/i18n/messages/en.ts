@@ -44,6 +44,8 @@ const en = {
     dashboard: "Dashboard",
     issues: "Issues",
     newIssue: "New issue",
+    featureRequests: "Feature requests",
+    newFeatureRequest: "New feature request",
     settings: "Settings",
     admin: "Admin",
     people: "People",
@@ -166,7 +168,8 @@ const en = {
     expectedResult: "Expected result",
     expectedResultPlaceholder: "What should happen after those steps.",
     actualResult: "Actual result",
-    actualResultPlaceholder: "What happened instead — error text, wrong state, or missing UI.",
+    actualResultPlaceholder:
+      "What happened instead — error text, wrong state, or missing UI.",
     severity: "Severity",
     severityHint: "Change severity without moving status.",
     severityFormHint: "Triage this issue independently of workflow.",
@@ -197,7 +200,8 @@ const en = {
     nextVerify: "Verify the fix, re-open if it still fails, or resolve.",
     nextMoveStatus: "Move this issue to the next status you can apply.",
     nextEditReport: "You can still edit the report evidence.",
-    nextChatWait: "You cannot change status here. Use chat until the next handoff.",
+    nextChatWait:
+      "You cannot change status here. Use chat until the next handoff.",
     workbenchHint: "Assign and triage here, then apply the next status.",
     editIssue: "Edit issue",
     cancelEdit: "Cancel edit",
@@ -248,6 +252,38 @@ const en = {
     copyAgentPrompt: "Copy",
     copyAgentPromptCopied: "Copied",
     copyAgentPromptAria: "Copy this report",
+    relatedFeatureRequest: "Related feature request",
+    noFeatureRequest: "None",
+    linkedFeatureRequest: "Feature request",
+  },
+
+  featureRequests: {
+    title: "Feature requests",
+    subtitle: "Developers ask QA to test new features. Bugs stay on Issues.",
+    newRequest: "New request",
+    loading: "Loading feature requests",
+    filterAll: "All",
+    empty: "No feature requests yet. Developers can request QA coverage here.",
+    byAuthor: "by {name}",
+    linkedIssues: "{count} linked · {unfinished} open",
+    createTitle: "Request QA for a feature",
+    createSubtitle:
+      "Describe the new feature. QA will pick it up and open Issues if bugs appear.",
+    titleLabel: "Title",
+    titlePlaceholder: "Short name for the feature",
+    descriptionLabel: "What is the new feature?",
+    descriptionPlaceholder:
+      "What changed, where to find it, and anything QA should know.",
+    submit: "Submit request",
+    breadcrumb: "Feature requests",
+    openBug: "Open bug",
+    actionStart: "Start testing",
+    actionComplete: "Mark done",
+    actionFail: "Mark failed",
+    actionCancel: "Cancel request",
+    linkedIssuesTitle: "Linked issues",
+    linkedIssuesHint: "{unfinished} unfinished · status {status}",
+    noLinkedIssues: "No bugs linked yet. Open a bug if testing finds one.",
   },
 
   dashboard: {
@@ -425,7 +461,8 @@ const en = {
     type_ISSUE_ACKNOWLEDGED_label: "Acknowledged",
     type_ISSUE_ACKNOWLEDGED_description: "When a developer picks up your issue",
     type_ISSUE_STATUS_CHANGED_label: "Status changes",
-    type_ISSUE_STATUS_CHANGED_description: "When an issue moves to a new status",
+    type_ISSUE_STATUS_CHANGED_description:
+      "When an issue moves to a new status",
     type_ISSUE_REOPENED_label: "Re-opened",
     type_ISSUE_REOPENED_description:
       "When a cancelled or ready-to-ship issue is re-opened",
@@ -433,6 +470,12 @@ const en = {
     type_ISSUE_ASSIGNED_description: "When an issue is assigned to you",
     type_CHAT_MESSAGE_label: "Chat messages",
     type_CHAT_MESSAGE_description: "When someone posts on an issue you follow",
+    type_FEATURE_REQUEST_CREATED_label: "New feature requests",
+    type_FEATURE_REQUEST_CREATED_description:
+      "When a developer asks QA to test a feature",
+    type_FEATURE_REQUEST_STATUS_CHANGED_label: "Feature request status",
+    type_FEATURE_REQUEST_STATUS_CHANGED_description:
+      "When a feature request changes status",
     title_newIssue: "New issue opened",
     title_reopened: "Issue re-opened",
     title_cancelled: "Issue cancelled",
@@ -440,10 +483,16 @@ const en = {
     title_statusUpdated: "Issue status updated",
     title_assigned: "Issue assigned to you",
     title_chat: "New chat message",
+    title_featureRequestCreated: "New feature request",
+    title_featureRequestUpdated: "Feature request updated",
+    title_featureRequestFailed: "Feature request failed",
+    title_featureRequestDone: "Feature request done",
     body_newIssue: "{name} created “{issueTitle}”",
     body_status: "“{issueTitle}” is now {status}",
     body_assigned: "You were assigned “{issueTitle}”",
     body_chat: "{name}: {snippet}",
+    body_featureRequestCreated: "{name} requested QA for “{title}”",
+    body_featureRequestStatus: "“{title}” is now {status}",
   },
 
   status: {
@@ -462,6 +511,19 @@ const en = {
     REOPENED_label: "Re-open",
     REOPENED_description:
       "Returned for more work after cancel or QA rejection.",
+  },
+
+  featureRequestStatus: {
+    OPEN_label: "Open",
+    OPEN_description: "Waiting for QA to start testing.",
+    IN_TESTING_label: "In testing",
+    IN_TESTING_description: "QA is actively testing the feature.",
+    DONE_label: "Done",
+    DONE_description: "Testing finished; no unfinished linked bugs.",
+    FAILED_label: "Failed",
+    FAILED_description: "Bugs found; linked issues still open.",
+    CANCELLED_label: "Cancelled",
+    CANCELLED_description: "Testing abandoned.",
   },
 
   scope: {

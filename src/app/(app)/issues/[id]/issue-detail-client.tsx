@@ -56,6 +56,8 @@ type IssueDetail = {
   acknowledgedAt: string | null;
   createdById: string;
   assigneeId: string | null;
+  featureRequestId: string | null;
+  featureRequest: { id: string; title: string; status: string } | null;
   createdAt: string;
   updatedAt: string;
   createdBy: { id: string; name: string; username: string; role: string };
@@ -344,6 +346,14 @@ export function IssueDetailClient({
               <StatusBadge status={issue.status} />
               <SeverityBadge severity={issue.severity} />
               <ScopeBadge scope={issue.scope} />
+              {issue.featureRequest ? (
+                <Link
+                  href={`/feature-requests/${issue.featureRequest.id}`}
+                  className="inline-flex items-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-xs font-medium text-[var(--ink)] hover:border-[var(--border-strong)]"
+                >
+                  {t("issues.linkedFeatureRequest")}: {issue.featureRequest.title}
+                </Link>
+              ) : null}
               {locked ? (
                 <span className="inline-flex items-center gap-1 rounded-md bg-[var(--surface)] px-2 py-0.5 text-xs text-[var(--muted)]">
                   <Lock className="h-3 w-3" />

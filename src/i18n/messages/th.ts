@@ -46,6 +46,8 @@ const th: Messages = {
     dashboard: "แดชบอร์ด",
     issues: "ปัญหา",
     newIssue: "สร้างปัญหา",
+    featureRequests: "คำขอทดสอบฟีเจอร์",
+    newFeatureRequest: "ขอทดสอบฟีเจอร์",
     settings: "การตั้งค่า",
     admin: "ผู้ดูแล",
     people: "บุคคล",
@@ -57,7 +59,8 @@ const th: Messages = {
 
   login: {
     title: "QA Issue Opener",
-    description: "เข้าสู่ระบบในฐานะ QA นักพัฒนา หรือผู้ดูแล เพื่อจัดการปัญหาในระบบผลิต",
+    description:
+      "เข้าสู่ระบบในฐานะ QA นักพัฒนา หรือผู้ดูแล เพื่อจัดการปัญหาในระบบผลิต",
     username: "ชื่อผู้ใช้",
     usernamePlaceholder: "username",
     password: "รหัสผ่าน",
@@ -118,8 +121,7 @@ const th: Messages = {
     apiKeyNamePlaceholder: "เช่น Cursor บน MacBook",
     createApiKey: "สร้างคีย์",
     apiKeyCreatedTitle: "คัดลอกคีย์ API ตอนนี้",
-    apiKeyCreatedHint:
-      "นี่เป็นครั้งเดียวที่แสดงคีย์เต็ม เก็บไว้อย่างปลอดภัย",
+    apiKeyCreatedHint: "นี่เป็นครั้งเดียวที่แสดงคีย์เต็ม เก็บไว้อย่างปลอดภัย",
     copyApiKey: "คัดลอกคีย์",
     apiKeyCopied: "คัดลอกคีย์ API แล้ว",
     revokeApiKey: "เพิกถอน",
@@ -249,6 +251,36 @@ const th: Messages = {
     copyAgentPrompt: "คัดลอก",
     copyAgentPromptCopied: "คัดลอกแล้ว",
     copyAgentPromptAria: "คัดลอกรายงานนี้",
+    relatedFeatureRequest: "คำขอฟีเจอร์ที่เกี่ยวข้อง",
+    noFeatureRequest: "ไม่มี",
+    linkedFeatureRequest: "คำขอฟีเจอร์",
+  },
+
+  featureRequests: {
+    title: "คำขอทดสอบฟีเจอร์",
+    subtitle: "นักพัฒนาขอให้ QA ทดสอบฟีเจอร์ใหม่ บั๊กยังอยู่ที่ Issues",
+    newRequest: "สร้างคำขอ",
+    loading: "กำลังโหลดคำขอทดสอบฟีเจอร์",
+    filterAll: "ทั้งหมด",
+    empty: "ยังไม่มีคำขอ นักพัฒนาสามารถขอให้ QA ทดสอบได้ที่นี่",
+    byAuthor: "โดย {name}",
+    linkedIssues: "ลิงก์ {count} · ค้าง {unfinished}",
+    createTitle: "ขอ QA ทดสอบฟีเจอร์",
+    createSubtitle: "อธิบายฟีเจอร์ใหม่ QA จะรับงานและเปิด Issue หากพบบั๊ก",
+    titleLabel: "หัวข้อ",
+    titlePlaceholder: "ชื่อสั้นๆ ของฟีเจอร์",
+    descriptionLabel: "ฟีเจอร์ใหม่คืออะไร?",
+    descriptionPlaceholder: "มีอะไรเปลี่ยน หาได้ที่ไหน และสิ่งที่ QA ควรรู้",
+    submit: "ส่งคำขอ",
+    breadcrumb: "คำขอทดสอบฟีเจอร์",
+    openBug: "เปิดบั๊ก",
+    actionStart: "เริ่มทดสอบ",
+    actionComplete: "ทำเสร็จ",
+    actionFail: "พบบั๊ก",
+    actionCancel: "ยกเลิกคำขอ",
+    linkedIssuesTitle: "ปัญหาที่ลิงก์",
+    linkedIssuesHint: "ค้าง {unfinished} · สถานะ {status}",
+    noLinkedIssues: "ยังไม่มีบั๊กที่ลิงก์ เปิดบั๊กหากพบระหว่างทดสอบ",
   },
 
   dashboard: {
@@ -372,7 +404,8 @@ const th: Messages = {
     workspaceSubtitle:
       "เปลี่ยนตัวเลือกด้านล่าง บันทึกครั้งเดียวเมื่อเสร็จ — ไม่ต้องพิมพ์คีย์ดิบสำหรับการตั้งค่าทั่วไป",
     advancedKeys: "คีย์ขั้นสูง",
-    advancedHint: "คู่คีย์/ค่าแบบกำหนดเองสำหรับแฟล็กแบ็กเอนด์ที่ไม่ได้แสดงด้านบน",
+    advancedHint:
+      "คู่คีย์/ค่าแบบกำหนดเองสำหรับแฟล็กแบ็กเอนด์ที่ไม่ได้แสดงด้านบน",
     noCustomKeys: "ยังไม่มีคีย์กำหนดเอง เพิ่มเฉพาะเมื่อรู้ว่าควบคุมอะไร",
     customKeyPlaceholder: "custom_key",
     customValuePlaceholder: "value",
@@ -391,8 +424,7 @@ const th: Messages = {
     autoAssignDescription:
       "เมื่อนักพัฒนาย้ายปัญหาที่เปิด/เปิดใหม่ไปยังกำลังดำเนินการ ให้มอบหมายให้ผู้นั้นโดยอัตโนมัติ",
     dangerTitle: "โซนอันตราย",
-    dangerSubtitle:
-      "การลบถาวร บัญชีผู้ใช้และการตั้งค่าพื้นที่ทำงานจะไม่ถูกลบ",
+    dangerSubtitle: "การลบถาวร บัญชีผู้ใช้และการตั้งค่าพื้นที่ทำงานจะไม่ถูกลบ",
     confirmLabel: "พิมพ์ WIPE เพื่อเปิดใช้การล้างข้อมูล",
     confirmPlaceholder: "WIPE",
     wipeQaTitle: "ล้างปัญหาที่ QA สร้าง",
@@ -431,6 +463,12 @@ const th: Messages = {
     type_ISSUE_ASSIGNED_description: "เมื่อมอบหมายปัญหาให้คุณ",
     type_CHAT_MESSAGE_label: "ข้อความแชท",
     type_CHAT_MESSAGE_description: "เมื่อมีคนโพสต์ในปัญหาที่คุณติดตาม",
+    type_FEATURE_REQUEST_CREATED_label: "คำขอฟีเจอร์ใหม่",
+    type_FEATURE_REQUEST_CREATED_description:
+      "เมื่อนักพัฒนาขอให้ QA ทดสอบฟีเจอร์",
+    type_FEATURE_REQUEST_STATUS_CHANGED_label: "สถานะคำขอฟีเจอร์",
+    type_FEATURE_REQUEST_STATUS_CHANGED_description:
+      "เมื่อสถานะคำขอฟีเจอร์เปลี่ยน",
     title_newIssue: "เปิดปัญหาใหม่",
     title_reopened: "เปิดปัญหาใหม่แล้ว",
     title_cancelled: "ยกเลิกปัญหาแล้ว",
@@ -438,10 +476,16 @@ const th: Messages = {
     title_statusUpdated: "อัปเดตสถานะปัญหาแล้ว",
     title_assigned: "มอบหมายปัญหาให้คุณ",
     title_chat: "ข้อความแชทใหม่",
+    title_featureRequestCreated: "คำขอฟีเจอร์ใหม่",
+    title_featureRequestUpdated: "อัปเดตคำขอฟีเจอร์",
+    title_featureRequestFailed: "คำขอฟีเจอร์ล้มเหลว",
+    title_featureRequestDone: "คำขอฟีเจอร์เสร็จแล้ว",
     body_newIssue: "{name} สร้าง “{issueTitle}”",
     body_status: "“{issueTitle}” เป็น {status} แล้ว",
     body_assigned: "คุณได้รับมอบหมาย “{issueTitle}”",
     body_chat: "{name}: {snippet}",
+    body_featureRequestCreated: "{name} ขอ QA สำหรับ “{title}”",
+    body_featureRequestStatus: "“{title}” เป็น {status} แล้ว",
   },
 
   status: {
@@ -459,6 +503,19 @@ const th: Messages = {
     CLOSED_description: "ยกเลิกแล้ว สามารถเปิดใหม่ได้ภายหลัง",
     REOPENED_label: "เปิดใหม่",
     REOPENED_description: "ส่งกลับมาทำงานต่อหลังยกเลิกหรือ QA ปฏิเสธ",
+  },
+
+  featureRequestStatus: {
+    OPEN_label: "เปิด",
+    OPEN_description: "รอ QA เริ่มทดสอบ",
+    IN_TESTING_label: "กำลังทดสอบ",
+    IN_TESTING_description: "QA กำลังทดสอบฟีเจอร์",
+    DONE_label: "เสร็จ",
+    DONE_description: "ทดสอบเสร็จแล้ว ไม่มีบั๊กค้าง",
+    FAILED_label: "พบบั๊ก",
+    FAILED_description: "พบบั๊ก ยังมีปัญหาที่ลิงก์ค้างอยู่",
+    CANCELLED_label: "ยกเลิก",
+    CANCELLED_description: "ยกเลิกการทดสอบ",
   },
 
   scope: {

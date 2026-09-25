@@ -58,6 +58,9 @@ async function IssueContent({
         assignee: {
           select: { id: true, name: true, username: true, role: true },
         },
+        featureRequest: {
+          select: { id: true, title: true, status: true },
+        },
       },
     }),
     canAssign ? getActiveDevelopers() : Promise.resolve([]),
@@ -98,6 +101,8 @@ async function IssueContent({
         acknowledgedAt: core.acknowledgedAt,
         createdById: core.createdById,
         assigneeId: core.assigneeId,
+        featureRequestId: core.featureRequestId,
+        featureRequest: core.featureRequest,
         createdAt: core.createdAt,
         updatedAt: core.updatedAt,
         createdBy: {

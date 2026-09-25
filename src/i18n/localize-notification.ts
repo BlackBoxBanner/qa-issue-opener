@@ -1,13 +1,6 @@
 import type { TranslateFn } from "@/i18n/t";
 import { statusLabel } from "@/i18n/labels";
 
-type NotificationLike = {
-  type?: string;
-  title: string;
-  body: string;
-  issue?: { id: string; title: string } | null;
-};
-
 const TITLE_KEY_BY_ENGLISH: Record<string, string> = {
   "New issue opened": "notifications.title_newIssue",
   "Issue re-opened": "notifications.title_reopened",
@@ -16,6 +9,19 @@ const TITLE_KEY_BY_ENGLISH: Record<string, string> = {
   "Issue status updated": "notifications.title_statusUpdated",
   "Issue assigned to you": "notifications.title_assigned",
   "New chat message": "notifications.title_chat",
+  "New feature request": "notifications.title_featureRequestCreated",
+  "Feature request updated": "notifications.title_featureRequestUpdated",
+  "Feature request failed": "notifications.title_featureRequestFailed",
+  "Feature request done": "notifications.title_featureRequestDone",
+  "Bug linked to your feature request": "notifications.title_newIssue",
+};
+
+type NotificationLike = {
+  type?: string;
+  title: string;
+  body: string;
+  issue?: { id: string; title: string } | null;
+  featureRequest?: { id: string; title: string } | null;
 };
 
 export function localizeNotification(
@@ -43,9 +49,7 @@ export function localizeNotification(
 
   if (n.type === "ISSUE_ASSIGNED" || n.title === "Issue assigned to you") {
     const extractedTitle =
-      issueTitle ??
-      n.body.match(/[“"](.+)[”"]/)?.[1] ??
-      "";
+      issueTitle ?? n.body.match(/[“"](.+)[”"]/)?.[1] ?? "";
     if (extractedTitle) {
       return {
         title,
@@ -65,9 +69,7 @@ export function localizeNotification(
   ) {
     const statusMatch = n.body.match(/is now (.+)$/);
     const extractedTitle =
-      issueTitle ??
-      n.body.match(/[“"](.+)[”"]/)?.[1] ??
-      "";
+      issueTitle ?? n.body.match(/[“"](.+)[”"]/)?.[1] ?? "";
     const statusText = statusMatch?.[1];
     if (extractedTitle && statusText) {
       // statusText is English label from formatIssueStatusLabel; map common labels
@@ -93,6 +95,43 @@ export function localizeNotification(
         body: t("notifications.body_chat", {
           name: n.body.slice(0, colon),
           snippet: n.body.slice(colon + 2),
+        }),
+      };
+    }
+  }
+
+  if (
+    n.type === "FEATURE_REQUEST_CREATED" ||
+    n.title === "New feature request"
+  ) {
+    const match = n.body.match(/^(.+?) requested QA for [“"](.+)[”"]$/);
+    if (match?.[1] && match[2]) {
+      return {
+        title,
+        body: t("notifications.body_featureRequestCreated", {
+          name: match[1],
+          title: match[2],
+        }),
+      };
+    }
+  }
+
+  if (
+    n.type === "FEATURE_REQUEST_STATUS_CHANGED" ||
+    n.title === "Feature request updated" ||
+    n.title === "Feature request failed" ||
+    n.title === "Feature request done"
+  ) {
+    const statusMatch = n.body.match(/is now (.+)$/);
+    const extractedTitle =
+      n.featureRequest?.title ?? n.body.match(/[“"](.+)[”"]/)?.[1] ?? "";
+    const statusText = statusMatch?.[1];
+    if (extractedTitle && statusText) {
+      return {
+        title,
+        body: t("notifications.body_featureRequestStatus", {
+          title: extractedTitle,
+          status: statusText,
         }),
       };
     }

@@ -208,3 +208,70 @@ export const ISSUE_SEVERITIES: Array<{
 export function formatSeverityLabel(severity: string): string {
   return ISSUE_SEVERITIES.find((s) => s.value === severity)?.label ?? severity;
 }
+
+export type AppFeatureRequestStatus =
+  | "OPEN"
+  | "IN_TESTING"
+  | "DONE"
+  | "FAILED"
+  | "CANCELLED";
+
+export const FEATURE_REQUEST_STATUS_VALUES = [
+  "OPEN",
+  "IN_TESTING",
+  "DONE",
+  "FAILED",
+  "CANCELLED",
+] as const satisfies readonly AppFeatureRequestStatus[];
+
+export const FEATURE_REQUEST_STATUSES: Array<{
+  value: AppFeatureRequestStatus;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: "OPEN",
+    label: "Open",
+    description: "Waiting for QA to start testing.",
+  },
+  {
+    value: "IN_TESTING",
+    label: "In testing",
+    description: "QA is actively testing the feature.",
+  },
+  {
+    value: "DONE",
+    label: "Done",
+    description: "Testing finished; no unfinished linked bugs.",
+  },
+  {
+    value: "FAILED",
+    label: "Failed",
+    description: "Bugs found; linked issues still open.",
+  },
+  {
+    value: "CANCELLED",
+    label: "Cancelled",
+    description: "Testing abandoned.",
+  },
+];
+
+export function formatFeatureRequestStatusLabel(status: string): string {
+  return (
+    FEATURE_REQUEST_STATUSES.find((s) => s.value === status)?.label ??
+    status
+      .toLowerCase()
+      .split("_")
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(" ")
+  );
+}
+
+/** Issue statuses that still block a feature request from being Done. */
+export const UNFINISHED_ISSUE_STATUSES: AppIssueStatus[] = [
+  "OPEN",
+  "IN_PROGRESS",
+  "DEPLOY_PENDING",
+  "READY_TO_SHIP",
+  "REOPENED",
+];

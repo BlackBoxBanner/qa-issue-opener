@@ -19,6 +19,7 @@ type NotificationItem = {
   read: boolean;
   createdAt: string;
   issue?: { id: string; title: string } | null;
+  featureRequest?: { id: string; title: string } | null;
 };
 
 const POLL_MS = 60_000;
@@ -153,7 +154,13 @@ export function NotificationBell() {
                 return (
                   <HoverPrefetchLink
                     key={n.id}
-                    href={n.issue ? `/issues/${n.issue.id}` : "/"}
+                    href={
+                      n.issue
+                        ? `/issues/${n.issue.id}`
+                        : n.featureRequest
+                          ? `/feature-requests/${n.featureRequest.id}`
+                          : "/"
+                    }
                     className={cn(
                       "block border-b border-[var(--border)] px-3 py-3 transition-colors hover:bg-[var(--surface)]",
                       !n.read && "bg-[var(--unread)]",

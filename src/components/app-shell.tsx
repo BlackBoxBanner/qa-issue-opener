@@ -4,6 +4,7 @@ import { signOut } from "next-auth/react";
 import {
   Bug,
   FileBarChart2,
+  FlaskConical,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -11,6 +12,7 @@ import {
   Settings,
   Settings2,
   Shield,
+  Sparkles,
   Users,
   X,
 } from "lucide-react";
@@ -70,6 +72,21 @@ const links: NavItem[] = [
     labelKey: "nav.newIssue",
     icon: Bug,
     roles: ["QA"],
+  },
+  {
+    href: "/feature-requests",
+    labelKey: "nav.featureRequests",
+    icon: FlaskConical,
+    match: (pathname) =>
+      pathname === "/feature-requests" ||
+      (/^\/feature-requests\/[^/]+$/.test(pathname) &&
+        !pathname.endsWith("/new")),
+  },
+  {
+    href: "/feature-requests/new",
+    labelKey: "nav.newFeatureRequest",
+    icon: Sparkles,
+    roles: ["DEVELOPER", "ADMIN"],
   },
   {
     href: "/settings",
