@@ -7,6 +7,7 @@ import { serializeIssueDetail } from "@/lib/serialize-issue";
 import {
   canAssignIssue,
   canChangeIssueStatus,
+  canChat,
   canDeleteIssue,
   canEditIssue,
   canEditSeverity,
@@ -136,7 +137,11 @@ async function IssueContent({
       }
       chatSlot={
         <Suspense fallback={<ChatLoading />}>
-          <IssueChatSection issueId={id} userId={user.id} />
+          <IssueChatSection
+            issueId={id}
+            userId={user.id}
+            canPost={canChat(user.role)}
+          />
         </Suspense>
       }
     />
@@ -166,9 +171,11 @@ async function IssueHistorySection({ issueId }: { issueId: string }) {
 async function IssueChatSection({
   issueId,
   userId,
+  canPost,
 }: {
   issueId: string;
   userId: string;
+  canPost: boolean;
 }) {
   const [messageTotal, recentMessages] = await Promise.all([
     prisma.message.count({ where: { issueId } }),
@@ -197,6 +204,7 @@ async function IssueChatSection({
       initialMessages={messages}
       currentUserId={userId}
       initialHasMore={messageTotal > messages.length}
+      canPost={canPost}
     />
   );
 }

@@ -1,3 +1,4 @@
 export function homePathForRole(role: string): string {
-  return role === "QA" ? "/report" : "/dashboard";
+  if (role === "QA") return "/report";
+  return "/dashboard";
 }

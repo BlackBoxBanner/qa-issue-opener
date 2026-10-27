@@ -1,4 +1,4 @@
-export type AppRole = "QA" | "DEVELOPER" | "ADMIN";
+export type AppRole = "QA" | "DEVELOPER" | "ADMIN" | "PM";
 
 export type AppIssueStatus =
   | "OPEN"

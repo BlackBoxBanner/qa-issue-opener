@@ -57,7 +57,13 @@ const links: NavItem[] = [
     href: "/dashboard",
     labelKey: "nav.dashboard",
     icon: LayoutDashboard,
-    roles: ["DEVELOPER", "ADMIN"],
+    roles: ["DEVELOPER", "ADMIN", "PM"],
+  },
+  {
+    href: "/progress",
+    labelKey: "nav.progress",
+    icon: FileBarChart2,
+    roles: ["PM", "ADMIN"],
   },
   {
     href: "/issues",
@@ -77,6 +83,7 @@ const links: NavItem[] = [
     href: "/feature-requests",
     labelKey: "nav.featureRequests",
     icon: FlaskConical,
+    roles: ["QA", "DEVELOPER", "ADMIN"],
     match: (pathname) =>
       pathname === "/feature-requests" ||
       (/^\/feature-requests\/[^/]+$/.test(pathname) &&

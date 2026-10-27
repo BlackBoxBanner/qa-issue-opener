@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireSession } from "@/lib/session";
+import { canViewFeatureRequests } from "@/lib/permissions";
 import { featureRequestCreateSchema } from "@/lib/validators";
 import {
   createFeatureRequest,
@@ -9,7 +10,10 @@ import { ServiceError } from "@/lib/services/errors";
 
 export async function GET(req: Request) {
   try {
-    await requireSession();
+    const user = await requireSession();
+    if (!canViewFeatureRequests(user.role)) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
     const { searchParams } = new URL(req.url);
     const status = searchParams.get("status") ?? undefined;
     const page = Math.max(

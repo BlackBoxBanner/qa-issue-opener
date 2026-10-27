@@ -30,14 +30,24 @@ function pct(value: number) {
   return `${Math.round(value * 100)}%`;
 }
 
-function localizeAttentionReason(reason: string, t: (key: string) => string) {
+function localizeAttentionReason(
+  reason: string,
+  t: (key: string) => string,
+  workspace = false,
+) {
   switch (reason) {
     case "waiting_verification":
     case "Waiting for your verification":
-      return t("report.attentionWaitingVerification");
+      return t(
+        workspace
+          ? "progress.attentionWaitingVerification"
+          : "report.attentionWaitingVerification",
+      );
     case "reopened":
     case "Re-opened — confirm next steps with developer":
-      return t("report.attentionReopened");
+      return t(
+        workspace ? "progress.attentionReopened" : "report.attentionReopened",
+      );
     case "unassigned":
     case "Still unassigned in backlog":
       return t("report.attentionUnassigned");
@@ -46,18 +56,36 @@ function localizeAttentionReason(reason: string, t: (key: string) => string) {
   }
 }
 
-export function ReportLoadingFallback() {
+export function ReportLoadingFallback({
+  variant = "qa",
+}: {
+  variant?: "qa" | "workspace";
+}) {
   const t = useT();
-  return <PageLoading label={t("report.loading")} rows={6} />;
+  return (
+    <PageLoading
+      label={t(variant === "workspace" ? "progress.loading" : "report.loading")}
+      rows={6}
+    />
+  );
 }
 
-export function ReportClient({ report }: { report: QaReportStats }) {
+export function ReportClient({
+  report,
+  variant = "qa",
+}: {
+  report: QaReportStats;
+  variant?: "qa" | "workspace";
+}) {
   const t = useT();
   const { locale } = useLocale();
   const dateLocale = locale === "th" ? th : enUS;
   const statuses = localizedIssueStatuses(t);
   const scopes = localizedIssueScopes(t);
   const empty = report.totals.reported === 0;
+  const isWorkspace = variant === "workspace";
+  const issuesHref = (params?: string) =>
+    params ? `/issues?${params}` : "/issues";
   const featured =
     report.totals.waitingVerification > 0
       ? "verify"
@@ -72,10 +100,10 @@ export function ReportClient({ report }: { report: QaReportStats }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-2xl">
-            {t("report.title")}
+            {t(isWorkspace ? "progress.title" : "report.title")}
           </h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            {t("report.subtitle", {
+            {t(isWorkspace ? "progress.subtitle" : "report.subtitle", {
               when: formatDistanceToNow(new Date(report.generatedAt), {
                 addSuffix: true,
                 locale: dateLocale,
@@ -83,50 +111,72 @@ export function ReportClient({ report }: { report: QaReportStats }) {
             })}
           </p>
         </div>
-        <Link
-          href="/issues/new"
-          prefetch
-          className={cn(buttonVariants(), "w-full sm:w-auto")}
-        >
-          {t("report.newIssue")}
-        </Link>
+        {!isWorkspace ? (
+          <Link
+            href="/issues/new"
+            prefetch
+            className={cn(buttonVariants(), "w-full sm:w-auto")}
+          >
+            {t("report.newIssue")}
+          </Link>
+        ) : null}
       </div>
 
       {empty ? (
         <Card>
           <CardHeader>
-            <CardTitle>{t("report.emptyHome")}</CardTitle>
-            <div className="pt-2">
-              <Link href="/issues/new" prefetch className={cn(buttonVariants())}>
-                {t("report.newIssue")}
-              </Link>
-            </div>
+            <CardTitle>
+              {t(isWorkspace ? "progress.emptyHome" : "report.emptyHome")}
+            </CardTitle>
+            {!isWorkspace ? (
+              <div className="pt-2">
+                <Link
+                  href="/issues/new"
+                  prefetch
+                  className={cn(buttonVariants())}
+                >
+                  {t("report.newIssue")}
+                </Link>
+              </div>
+            ) : null}
           </CardHeader>
         </Card>
       ) : (
         <>
           <section className="space-y-3">
             <h2 className="text-sm font-semibold text-[var(--ink)]">
-              {t("report.nextActions")}
+              {t(isWorkspace ? "progress.nextActions" : "report.nextActions")}
             </h2>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <ActionCountTile
                 label={t("report.readyToVerify")}
                 value={report.totals.waitingVerification}
-                href="/issues?scope=mine&status=READY_TO_SHIP"
-                hint={t("report.readyToVerifyHint")}
+                href={
+                  isWorkspace
+                    ? issuesHref("status=READY_TO_SHIP")
+                    : "/issues?scope=mine&status=READY_TO_SHIP"
+                }
+                hint={t(
+                  isWorkspace
+                    ? "progress.readyToVerifyHint"
+                    : "report.readyToVerifyHint",
+                )}
                 featured={featured === "verify"}
               />
               <ActionCountTile
                 label={t("report.reopened")}
                 value={report.totals.reopened}
-                href="/issues?scope=mine&status=REOPENED"
+                href={
+                  isWorkspace
+                    ? issuesHref("status=REOPENED")
+                    : "/issues?scope=mine&status=REOPENED"
+                }
                 featured={featured === "reopened"}
               />
               <ActionCountTile
                 label={t("report.inPipeline")}
                 value={report.totals.inPipeline}
-                href="/issues?scope=mine"
+                href={isWorkspace ? issuesHref() : "/issues?scope=mine"}
                 hint={t("report.inPipelineHint")}
                 featured={featured === "pipeline"}
               />
@@ -135,13 +185,29 @@ export function ReportClient({ report }: { report: QaReportStats }) {
 
           <Card>
             <CardHeader>
-              <CardTitle>{t("report.attentionTitle")}</CardTitle>
-              <CardDescription>{t("report.attentionSubtitle")}</CardDescription>
+              <CardTitle>
+                {t(
+                  isWorkspace
+                    ? "progress.attentionTitle"
+                    : "report.attentionTitle",
+                )}
+              </CardTitle>
+              <CardDescription>
+                {t(
+                  isWorkspace
+                    ? "progress.attentionSubtitle"
+                    : "report.attentionSubtitle",
+                )}
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
               {report.attention.length === 0 ? (
                 <p className="text-sm text-[var(--muted)]">
-                  {t("report.attentionEmpty")}
+                  {t(
+                    isWorkspace
+                      ? "progress.attentionEmpty"
+                      : "report.attentionEmpty",
+                  )}
                 </p>
               ) : (
                 report.attention.map((item) => (
@@ -155,7 +221,11 @@ export function ReportClient({ report }: { report: QaReportStats }) {
                         {item.title}
                       </p>
                       <p className="mt-0.5 break-words text-xs text-[var(--muted)]">
-                        {localizeAttentionReason(item.reason, t)}
+                        {localizeAttentionReason(
+                          item.reason,
+                          t,
+                          isWorkspace,
+                        )}
                       </p>
                     </div>
                     <div className="shrink-0">
@@ -182,7 +252,7 @@ export function ReportClient({ report }: { report: QaReportStats }) {
           <ActionCountTile
             label={t("report.reported")}
             value={report.totals.reported}
-            href="/issues?scope=mine"
+            href={isWorkspace ? issuesHref() : "/issues?scope=mine"}
             quiet
           />
           <ActionCountTile
@@ -204,7 +274,11 @@ export function ReportClient({ report }: { report: QaReportStats }) {
           <ActionCountTile
             label={t("report.reopenRate")}
             value={pct(report.rates.reopenRate)}
-            hint={t("report.reopenRateHint")}
+            hint={t(
+              isWorkspace
+                ? "progress.reopenRateHint"
+                : "report.reopenRateHint",
+            )}
             quiet
           />
         </div>
@@ -268,7 +342,13 @@ export function ReportClient({ report }: { report: QaReportStats }) {
         <Card>
           <CardHeader>
             <CardTitle>{t("report.statusBreakdown")}</CardTitle>
-            <CardDescription>{t("report.statusBreakdownHint")}</CardDescription>
+            <CardDescription>
+              {t(
+                isWorkspace
+                  ? "progress.statusBreakdownHint"
+                  : "report.statusBreakdownHint",
+              )}
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
             {statuses.map((status) => {
@@ -279,7 +359,11 @@ export function ReportClient({ report }: { report: QaReportStats }) {
               return (
                 <HoverPrefetchLink
                   key={status.value}
-                  href={`/issues?scope=mine&status=${status.value}`}
+                  href={
+                    isWorkspace
+                      ? issuesHref(`status=${status.value}`)
+                      : `/issues?scope=mine&status=${status.value}`
+                  }
                   className="block min-w-0 rounded-lg border border-[var(--border)] px-3 py-2 transition-colors hover:bg-[var(--hover)]"
                 >
                   <div className="flex items-center justify-between gap-3">
@@ -310,7 +394,13 @@ export function ReportClient({ report }: { report: QaReportStats }) {
         <Card>
           <CardHeader>
             <CardTitle>{t("report.scopeBreakdown")}</CardTitle>
-            <CardDescription>{t("report.scopeBreakdownHint")}</CardDescription>
+            <CardDescription>
+              {t(
+                isWorkspace
+                  ? "progress.scopeBreakdownHint"
+                  : "report.scopeBreakdownHint",
+              )}
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
             {scopes.map((scope) => {
@@ -321,7 +411,11 @@ export function ReportClient({ report }: { report: QaReportStats }) {
               return (
                 <HoverPrefetchLink
                   key={scope.value}
-                  href={`/issues?scope=mine&area=${scope.value}`}
+                  href={
+                    isWorkspace
+                      ? issuesHref(`area=${scope.value}`)
+                      : `/issues?scope=mine&area=${scope.value}`
+                  }
                   className="block min-w-0 rounded-lg border border-[var(--border)] px-3 py-2 transition-colors hover:bg-[var(--hover)]"
                 >
                   <div className="flex items-center justify-between gap-3">
@@ -381,7 +475,9 @@ export function ReportClient({ report }: { report: QaReportStats }) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader>
-            <CardTitle>{t("report.oldestTitle")}</CardTitle>
+            <CardTitle>
+              {t(isWorkspace ? "progress.oldestTitle" : "report.oldestTitle")}
+            </CardTitle>
             <CardDescription>{t("report.oldestSubtitle")}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
@@ -420,7 +516,13 @@ export function ReportClient({ report }: { report: QaReportStats }) {
         <Card>
           <CardHeader>
             <CardTitle>{t("report.recentlyResolved")}</CardTitle>
-            <CardDescription>{t("report.recentlyResolvedSubtitle")}</CardDescription>
+            <CardDescription>
+              {t(
+                isWorkspace
+                  ? "progress.recentlyResolvedSubtitle"
+                  : "report.recentlyResolvedSubtitle",
+              )}
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
             {report.recentResolved.length === 0 ? (

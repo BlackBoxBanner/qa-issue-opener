@@ -147,8 +147,8 @@ export function canReopenIssue(
   return canTransitionTo(role, status, "REOPENED", createdById, userId);
 }
 
-export function canViewFeatureRequests(_role: AppRole): boolean {
-  return true;
+export function canViewFeatureRequests(role: AppRole): boolean {
+  return role !== "PM";
 }
 
 export function canCreateFeatureRequest(role: AppRole): boolean {

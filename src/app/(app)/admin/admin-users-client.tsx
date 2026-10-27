@@ -28,7 +28,8 @@ type UserRow = {
   _count: { issuesCreated: number; issuesAssigned: number };
 };
 
-type RoleFilter = "ALL" | "QA" | "DEVELOPER" | "ADMIN";
+type CreatableRole = "QA" | "DEVELOPER" | "PM";
+type RoleFilter = "ALL" | CreatableRole | "ADMIN";
 type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE";
 
 export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
@@ -41,7 +42,10 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<"QA" | "DEVELOPER">("QA");
+  const [role, setRole] = useState<CreatableRole>("QA");
+  const [resetUserId, setResetUserId] = useState<string | null>(null);
+  const [resetPassword, setResetPassword] = useState("");
+  const [resetConfirm, setResetConfirm] = useState("");
   const [pending, startTransition] = useTransition();
 
   const filtered = useMemo(() => {
@@ -63,7 +67,9 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
       total: users.length,
       active: users.filter((u) => u.active).length,
       qa: users.filter((u) => u.role === "QA" && u.active).length,
-      developers: users.filter((u) => u.role === "DEVELOPER" && u.active).length,
+      developers: users.filter((u) => u.role === "DEVELOPER" && u.active)
+        .length,
+      pm: users.filter((u) => u.role === "PM" && u.active).length,
     }),
     [users],
   );
@@ -90,8 +96,12 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
           return;
         }
         setUsers((prev) =>
-          [...prev, { ...data.user, _count: { issuesCreated: 0, issuesAssigned: 0 } }].sort(
-            (a, b) => a.role.localeCompare(b.role) || a.name.localeCompare(b.name),
+          [
+            ...prev,
+            { ...data.user, _count: { issuesCreated: 0, issuesAssigned: 0 } },
+          ].sort(
+            (a, b) =>
+              a.role.localeCompare(b.role) || a.name.localeCompare(b.name),
           ),
         );
         setName("");
@@ -102,6 +112,49 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
         toast.success(t("toasts.userAdded", { name: data.user.name }));
       } catch {
         toast.error(t("errors.couldNotCreateUser"));
+      }
+    });
+  }
+
+  function openResetPassword(userId: string) {
+    setResetUserId(userId);
+    setResetPassword("");
+    setResetConfirm("");
+  }
+
+  function closeResetPassword() {
+    setResetUserId(null);
+    setResetPassword("");
+    setResetConfirm("");
+  }
+
+  function onResetPassword(e: FormEvent, user: UserRow) {
+    e.preventDefault();
+    if (resetPassword !== resetConfirm) {
+      toast.error(t("errors.passwordsDoNotMatch"));
+      return;
+    }
+    startTransition(async () => {
+      try {
+        const res = await fetch(`/api/admin/users/${user.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: resetPassword }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          toast.error(
+            mapApiError(
+              typeof data.error === "string" ? data.error : "Update failed",
+              t,
+            ),
+          );
+          return;
+        }
+        closeResetPassword();
+        toast.success(t("toasts.passwordReset", { name: user.name }));
+      } catch {
+        toast.error(t("errors.updateFailed"));
       }
     });
   }
@@ -129,6 +182,7 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
           );
           return;
         }
+        if (resetUserId === user.id) closeResetPassword();
         setUsers((prev) => prev.filter((u) => u.id !== user.id));
         toast.success(t("toasts.userDeleted", { name: user.name }));
       } catch {
@@ -141,6 +195,7 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
     ["ALL", t("admin.filterAllRoles")],
     ["QA", t("admin.filterQa")],
     ["DEVELOPER", t("admin.filterDev")],
+    ["PM", t("admin.filterPm")],
     ["ADMIN", t("admin.filterAdmin")],
   ] as const;
 
@@ -169,6 +224,7 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
                 counts.developers === 1
                   ? t("common.developer_one")
                   : t("common.developer_other"),
+              pm: counts.pm,
             })}
           </p>
         </div>
@@ -218,7 +274,9 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="admin-password">{t("admin.temporaryPassword")}</Label>
+            <Label htmlFor="admin-password">
+              {t("admin.temporaryPassword")}
+            </Label>
             <Input
               id="admin-password"
               type="password"
@@ -233,9 +291,7 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
             <Label htmlFor="admin-role">{t("admin.role")}</Label>
             <Select
               value={role}
-              onValueChange={(value) =>
-                setRole(value as "QA" | "DEVELOPER")
-              }
+              onValueChange={(value) => setRole(value as CreatableRole)}
             >
               <SelectTrigger id="admin-role">
                 <SelectValue />
@@ -245,6 +301,7 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
                 <SelectItem value="DEVELOPER">
                   {t("admin.roleDeveloper")}
                 </SelectItem>
+                <SelectItem value="PM">{t("admin.rolePm")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -309,7 +366,7 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
       </div>
 
       <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
-        <div className="hidden grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_100px_110px_100px] gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs font-medium text-[var(--muted)] lg:grid">
+        <div className="hidden grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_100px_110px_minmax(200px,auto)] gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs font-medium text-[var(--muted)] lg:grid">
           <span>{t("admin.colPerson")}</span>
           <span>{t("admin.colRoleActivity")}</span>
           <span>{t("admin.colStatus")}</span>
@@ -330,61 +387,148 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
           filtered.map((user) => (
             <div
               key={user.id}
-              className="grid gap-3 border-b border-[var(--border)] px-4 py-3 last:border-b-0 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_100px_110px_100px] lg:items-center"
+              className="border-b border-[var(--border)] last:border-b-0"
             >
-              <div className="min-w-0">
-                <p className="truncate font-medium text-[var(--ink)]">{user.name}</p>
-                <p className="truncate text-sm text-[var(--muted)]">{user.username}</p>
-              </div>
-              <div>
-                <span
-                  className={cn(
-                    "inline-flex rounded-md px-2 py-0.5 text-xs font-medium",
-                    user.role === "QA" &&
-                      "bg-cyan-500/15 text-cyan-800 dark:text-cyan-300",
-                    user.role === "DEVELOPER" &&
-                      "bg-violet-500/15 text-violet-800 dark:text-violet-300",
-                    user.role === "ADMIN" &&
-                      "bg-amber-500/15 text-amber-900 dark:text-amber-300",
-                  )}
-                >
-                  {roleLabel(user.role, t)}
-                </span>
-              </div>
-              <div>
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1.5 text-xs font-medium",
-                    user.active ? "text-[var(--success)]" : "text-[var(--muted)]",
-                  )}
-                >
+              <div className="grid gap-3 px-4 py-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_100px_110px_minmax(200px,auto)] lg:items-center">
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-[var(--ink)]">
+                    {user.name}
+                  </p>
+                  <p className="truncate text-sm text-[var(--muted)]">
+                    {user.username}
+                  </p>
+                </div>
+                <div>
                   <span
                     className={cn(
-                      "h-1.5 w-1.5 rounded-full",
-                      user.active ? "bg-[var(--success)]" : "bg-[var(--border-strong)]",
+                      "inline-flex rounded-md px-2 py-0.5 text-xs font-medium",
+                      user.role === "QA" &&
+                        "bg-cyan-500/15 text-cyan-800 dark:text-cyan-300",
+                      user.role === "DEVELOPER" &&
+                        "bg-violet-500/15 text-violet-800 dark:text-violet-300",
+                      user.role === "PM" &&
+                        "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300",
+                      user.role === "ADMIN" &&
+                        "bg-amber-500/15 text-amber-900 dark:text-amber-300",
                     )}
-                  />
-                  {user.active ? t("admin.statusActive") : t("admin.statusRemoved")}
-                </span>
+                  >
+                    {roleLabel(user.role, t)}
+                  </span>
+                </div>
+                <div>
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1.5 text-xs font-medium",
+                      user.active
+                        ? "text-[var(--success)]"
+                        : "text-[var(--muted)]",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "h-1.5 w-1.5 rounded-full",
+                        user.active
+                          ? "bg-[var(--success)]"
+                          : "bg-[var(--border-strong)]",
+                      )}
+                    />
+                    {user.active
+                      ? t("admin.statusActive")
+                      : t("admin.statusRemoved")}
+                  </span>
+                </div>
+                <p className="text-sm text-[var(--muted)]">
+                  {t("common.issuesCreatedAssigned", {
+                    created: user._count.issuesCreated,
+                    assigned: user._count.issuesAssigned,
+                  })}
+                </p>
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap lg:justify-end">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    className="w-full sm:w-auto"
+                    disabled={pending}
+                    onClick={() =>
+                      resetUserId === user.id
+                        ? closeResetPassword()
+                        : openResetPassword(user.id)
+                    }
+                  >
+                    {t("admin.resetPassword")}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="danger"
+                    className="w-full sm:w-auto"
+                    disabled={pending}
+                    onClick={() => onDeleteUser(user)}
+                  >
+                    {t("admin.deleteUser")}
+                  </Button>
+                </div>
               </div>
-              <p className="text-sm text-[var(--muted)]">
-                {t("common.issuesCreatedAssigned", {
-                  created: user._count.issuesCreated,
-                  assigned: user._count.issuesAssigned,
-                })}
-              </p>
-              <div className="lg:text-right">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="danger"
-                  className="w-full lg:w-auto"
-                  disabled={pending}
-                  onClick={() => onDeleteUser(user)}
+              {resetUserId === user.id ? (
+                <form
+                  onSubmit={(e) => onResetPassword(e, user)}
+                  className="grid gap-3 border-t border-[var(--border)] bg-[var(--surface)] px-4 py-3 sm:grid-cols-2"
                 >
-                  {t("admin.deleteUser")}
-                </Button>
-              </div>
+                  <div className="space-y-1 sm:col-span-2">
+                    <p className="text-sm font-medium text-[var(--ink)]">
+                      {t("admin.resetPasswordTitle", { name: user.name })}
+                    </p>
+                    <p className="text-xs text-[var(--muted)]">
+                      {t("admin.resetPasswordHint")}
+                    </p>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`reset-password-${user.id}`}>
+                      {t("admin.resetPasswordNew")}
+                    </Label>
+                    <Input
+                      id={`reset-password-${user.id}`}
+                      type="password"
+                      autoComplete="new-password"
+                      value={resetPassword}
+                      onChange={(e) => setResetPassword(e.target.value)}
+                      required
+                      minLength={8}
+                      placeholder={t("admin.passwordPlaceholder")}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`reset-confirm-${user.id}`}>
+                      {t("admin.resetPasswordConfirm")}
+                    </Label>
+                    <Input
+                      id={`reset-confirm-${user.id}`}
+                      type="password"
+                      autoComplete="new-password"
+                      value={resetConfirm}
+                      onChange={(e) => setResetConfirm(e.target.value)}
+                      required
+                      minLength={8}
+                      placeholder={t("admin.passwordPlaceholder")}
+                    />
+                  </div>
+                  <div className="flex items-center gap-2 sm:col-span-2">
+                    <Button type="submit" size="sm" disabled={pending}>
+                      {t("admin.resetPasswordSave")}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={pending}
+                      onClick={closeResetPassword}
+                    >
+                      {t("admin.resetPasswordCancel")}
+                    </Button>
+                  </div>
+                </form>
+              ) : null}
             </div>
           ))
         )}

@@ -83,8 +83,10 @@ export type QaReportStats = {
   }>;
 };
 
-async function fetchQaReportStats(userId: string): Promise<QaReportStats> {
-  const mine = { createdById: userId };
+async function fetchReportStats(
+  createdById?: string,
+): Promise<QaReportStats> {
+  const mine = createdById ? { createdById } : {};
   const now = Date.now();
   const d7 = daysAgo(7);
   const d30 = daysAgo(30);
@@ -132,18 +134,21 @@ async function fetchQaReportStats(userId: string): Promise<QaReportStats> {
       where: {
         toStatus: "RESOLVED",
         createdAt: { gte: d7 },
-        issue: mine,
+        ...(createdById ? { issue: mine } : {}),
       },
     }),
     prisma.issueStatusHistory.count({
       where: {
         toStatus: "RESOLVED",
         createdAt: { gte: d30 },
-        issue: mine,
+        ...(createdById ? { issue: mine } : {}),
       },
     }),
     prisma.issueStatusHistory.findMany({
-      where: { toStatus: "RESOLVED", issue: mine },
+      where: {
+        toStatus: "RESOLVED",
+        ...(createdById ? { issue: mine } : {}),
+      },
       orderBy: { createdAt: "desc" },
       take: 8,
       select: {
@@ -279,8 +284,20 @@ async function fetchQaReportStats(userId: string): Promise<QaReportStats> {
 
 export function getQaReportStats(userId: string) {
   return unstable_cache(
-    () => fetchQaReportStats(userId),
+    () => fetchReportStats(userId),
     ["qa-report-stats", userId],
     { revalidate: 30, tags: ["qa-report-stats", "dashboard-stats"] },
+  )();
+}
+
+/** Workspace-wide progress report (PM / admin). */
+export function getWorkspaceProgressStats() {
+  return unstable_cache(
+    () => fetchReportStats(),
+    ["workspace-progress-stats"],
+    {
+      revalidate: 30,
+      tags: ["qa-report-stats", "dashboard-stats", "workspace-progress-stats"],
+    },
   )();
 }

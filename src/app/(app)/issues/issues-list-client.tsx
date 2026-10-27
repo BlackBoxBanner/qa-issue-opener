@@ -101,6 +101,7 @@ export function IssuesListClient({
     {
       href: "/issues?scope=needs",
       label: t("issues.filterNeedsMe"),
+      show: userRole !== "PM",
       active: sp.scope === "needs",
     },
     {

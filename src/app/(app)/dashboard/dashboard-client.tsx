@@ -55,6 +55,7 @@ export function DashboardClient({
   const { locale } = useLocale();
   const dateLocale = locale === "th" ? th : enUS;
   const isQa = userRole === "QA";
+  const isPm = userRole === "PM";
   const featured =
     openUnassigned > 0
       ? "unassigned"
@@ -62,7 +63,7 @@ export function DashboardClient({
         ? createdByMe > 0
           ? "mine"
           : null
-        : assignedToMe > 0
+        : !isPm && assignedToMe > 0
           ? "assigned"
           : null;
 
@@ -128,6 +129,13 @@ export function DashboardClient({
                 value={createdByMe}
                 href="/issues?scope=mine"
                 featured={featured === "mine"}
+              />
+            ) : isPm ? (
+              <ActionCountTile
+                label={t("dashboard.allIssues")}
+                value={total}
+                href="/issues?all=1"
+                hint={t("dashboard.allIssuesHint")}
               />
             ) : (
               <ActionCountTile

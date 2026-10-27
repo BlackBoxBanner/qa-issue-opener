@@ -88,6 +88,7 @@ async function main() {
     { username: "admin", name: "Admin", role: "ADMIN", password },
     { username: "qa", name: "QA", role: "QA", password },
     { username: "dev", name: "Developer", role: "DEVELOPER", password },
+    { username: "pm", name: "Product Manager", role: "PM", password },
   ];
 
   const created = [];

@@ -33,11 +33,13 @@ export function IssueChat({
   initialMessages,
   currentUserId,
   initialHasMore = false,
+  canPost = true,
 }: {
   issueId: string;
   initialMessages: Message[];
   currentUserId: string;
   initialHasMore?: boolean;
+  canPost?: boolean;
 }) {
   const t = useT();
   const [messages, setMessages] = useState(initialMessages);
@@ -244,26 +246,28 @@ export function IssueChat({
           })
         )}
       </div>
-      <form
-        onSubmit={onSubmit}
-        className="flex gap-2 border-t border-[var(--border)] p-3"
-      >
-        <Textarea
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          placeholder={t("issues.chatPlaceholder")}
-          className="min-h-[44px] resize-none"
-          rows={2}
-        />
-        <Button
-          type="submit"
-          disabled={sending || refreshing || !body.trim()}
-          className="self-end gap-1.5 px-3"
+      {canPost ? (
+        <form
+          onSubmit={onSubmit}
+          className="flex gap-2 border-t border-[var(--border)] p-3"
         >
-          <Send className="h-4 w-4" />
-          {t("issues.chatSend")}
-        </Button>
-      </form>
+          <Textarea
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            placeholder={t("issues.chatPlaceholder")}
+            className="min-h-[44px] resize-none"
+            rows={2}
+          />
+          <Button
+            type="submit"
+            disabled={sending || refreshing || !body.trim()}
+            className="self-end gap-1.5 px-3"
+          >
+            <Send className="h-4 w-4" />
+            {t("issues.chatSend")}
+          </Button>
+        </form>
+      ) : null}
     </div>
   );
 }

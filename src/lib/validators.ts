@@ -86,13 +86,13 @@ export const userCreateSchema = z.object({
   name: z.string().trim().min(2).max(80),
   username: usernameSchema,
   password: z.string().min(8).max(128),
-  role: z.enum(["QA", "DEVELOPER", "ADMIN"]),
+  role: z.enum(["QA", "DEVELOPER", "ADMIN", "PM"]),
 });
 
 export const userUpdateSchema = z.object({
   name: z.string().trim().min(2).max(80).optional(),
   active: z.boolean().optional(),
-  role: z.enum(["QA", "DEVELOPER", "ADMIN"]).optional(),
+  role: z.enum(["QA", "DEVELOPER", "ADMIN", "PM"]).optional(),
   password: z.string().min(8).max(128).optional(),
 });
 
