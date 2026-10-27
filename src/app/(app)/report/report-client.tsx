@@ -1,6 +1,6 @@
 "use client";
 
-import { formatDistanceToNow } from "date-fns";
+import { format, formatDistanceToNow, subMilliseconds } from "date-fns";
 import { enUS, th } from "date-fns/locale";
 import { ActionCountTile } from "@/components/action-count-tile";
 import { PageLoading } from "@/components/page-loading";
@@ -28,6 +28,19 @@ import type { AppIssueStatus } from "@/lib/types";
 
 function pct(value: number) {
   return `${Math.round(value * 100)}%`;
+}
+
+/** Asia/Bangkok calendar day as a local Date so format() is TZ-stable on SSR. */
+function bangkokCalendarDate(iso: string): Date {
+  const shifted = new Date(new Date(iso).getTime() + 7 * 60 * 60 * 1000);
+  return new Date(
+    shifted.getUTCFullYear(),
+    shifted.getUTCMonth(),
+    shifted.getUTCDate(),
+    12,
+    0,
+    0,
+  );
 }
 
 function localizeAttentionReason(
@@ -307,31 +320,113 @@ export function ReportClient({
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-sm font-semibold text-[var(--ink)]">
-              {t("report.throughput")}
-            </h2>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <ActionCountTile
-                label={t("report.created7d")}
-                value={report.throughput.createdLast7Days}
-                quiet
-              />
-              <ActionCountTile
-                label={t("report.created30d")}
-                value={report.throughput.createdLast30Days}
-                quiet
-              />
-              <ActionCountTile
-                label={t("report.resolved7d")}
-                value={report.throughput.resolvedLast7Days}
-                quiet
-              />
-              <ActionCountTile
-                label={t("report.resolved30d")}
-                value={report.throughput.resolvedLast30Days}
-                quiet
-              />
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+              <div className="min-w-0">
+                <h2 className="text-sm font-semibold text-[var(--ink)]">
+                  {t("report.throughput")}
+                </h2>
+                {isWorkspace &&
+                report.throughput.weekStart &&
+                report.throughput.weekEnd ? (
+                  <p className="mt-0.5 text-xs text-[var(--muted)]">
+                    {t("progress.weekRange", {
+                      start: format(
+                        bangkokCalendarDate(report.throughput.weekStart),
+                        "EEE d MMM",
+                        { locale: dateLocale },
+                      ),
+                      end: format(
+                        bangkokCalendarDate(
+                          subMilliseconds(
+                            new Date(report.throughput.weekEnd),
+                            1,
+                          ).toISOString(),
+                        ),
+                        "EEE d MMM",
+                        { locale: dateLocale },
+                      ),
+                    })}
+                    {report.throughput.isCurrentWeek
+                      ? ` · ${t("progress.thisWeek")}`
+                      : null}
+                  </p>
+                ) : null}
+              </div>
+              {isWorkspace ? (
+                <div className="flex flex-wrap gap-2">
+                  {report.throughput.previousWeek ? (
+                    <Link
+                      href={`/progress?week=${report.throughput.previousWeek}`}
+                      prefetch
+                      className={cn(
+                        buttonVariants({ variant: "outline", size: "sm" }),
+                      )}
+                    >
+                      {t("progress.previousWeek")}
+                    </Link>
+                  ) : null}
+                  {!report.throughput.isCurrentWeek ? (
+                    <Link
+                      href="/progress"
+                      prefetch
+                      className={cn(
+                        buttonVariants({ variant: "outline", size: "sm" }),
+                      )}
+                    >
+                      {t("progress.thisWeek")}
+                    </Link>
+                  ) : null}
+                  {report.throughput.nextWeek ? (
+                    <Link
+                      href={`/progress?week=${report.throughput.nextWeek}`}
+                      prefetch
+                      className={cn(
+                        buttonVariants({ variant: "outline", size: "sm" }),
+                      )}
+                    >
+                      {t("progress.nextWeek")}
+                    </Link>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
+            {isWorkspace ? (
+              <div className="grid grid-cols-2 gap-2">
+                <ActionCountTile
+                  label={t("progress.createdThisWeek")}
+                  value={report.throughput.createdThisWeek ?? 0}
+                  quiet
+                />
+                <ActionCountTile
+                  label={t("progress.resolvedThisWeek")}
+                  value={report.throughput.resolvedThisWeek ?? 0}
+                  quiet
+                />
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <ActionCountTile
+                  label={t("report.created7d")}
+                  value={report.throughput.createdLast7Days}
+                  quiet
+                />
+                <ActionCountTile
+                  label={t("report.created30d")}
+                  value={report.throughput.createdLast30Days}
+                  quiet
+                />
+                <ActionCountTile
+                  label={t("report.resolved7d")}
+                  value={report.throughput.resolvedLast7Days}
+                  quiet
+                />
+                <ActionCountTile
+                  label={t("report.resolved30d")}
+                  value={report.throughput.resolvedLast30Days}
+                  quiet
+                />
+              </div>
+            )}
           </section>
 
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">

@@ -334,6 +334,12 @@ const en = {
     scopeBreakdownHint: "Where bugs are concentrated",
     oldestTitle: "Oldest open issues",
     recentlyResolvedSubtitle: "Recently verified as fixed",
+    createdThisWeek: "Created this week",
+    resolvedThisWeek: "Resolved this week",
+    weekRange: "{start} – {end}",
+    thisWeek: "This week",
+    previousWeek: "Previous week",
+    nextWeek: "Next week",
   },
 
   report: {

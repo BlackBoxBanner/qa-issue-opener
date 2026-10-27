@@ -331,6 +331,12 @@ const th: Messages = {
     scopeBreakdownHint: "จุดที่บั๊กกระจุกตัว",
     oldestTitle: "ปัญหาที่เปิดนานที่สุด",
     recentlyResolvedSubtitle: "เพิ่งยืนยันว่าแก้แล้ว",
+    createdThisWeek: "สร้างสัปดาห์นี้",
+    resolvedThisWeek: "แก้แล้วสัปดาห์นี้",
+    weekRange: "{start} – {end}",
+    thisWeek: "สัปดาห์นี้",
+    previousWeek: "สัปดาห์ก่อน",
+    nextWeek: "สัปดาห์ถัดไป",
   },
 
   report: {
