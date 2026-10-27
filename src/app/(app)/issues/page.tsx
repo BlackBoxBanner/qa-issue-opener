@@ -2,12 +2,14 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
+import { getActiveDevelopers } from "@/lib/developers";
 import { buildIssueListWhere } from "@/lib/issue-list-where";
 import {
   buildIssuesHrefFromPreferences,
   preferencesHaveIssueDefaults,
 } from "@/lib/user-preferences";
 import { getUserPreferences } from "@/lib/user-preferences-server";
+import type { AppRole } from "@/lib/types";
 import {
   IssuesListClient,
   IssuesLoadingFallback,
@@ -69,7 +71,7 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
     all: !sp.scope && !sp.status && !sp.area ? "1" : undefined,
   };
 
-  const [issues, total] = await Promise.all([
+  const [issues, total, developers] = await Promise.all([
     prisma.issue.findMany({
       where,
       select: {
@@ -78,6 +80,8 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
         scope: true,
         severity: true,
         status: true,
+        createdById: true,
+        assigneeId: true,
         updatedAt: true,
         createdBy: { select: { name: true } },
         assignee: { select: { name: true } },
@@ -88,6 +92,7 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
       skip,
     }),
     prisma.issue.count({ where }),
+    getActiveDevelopers(),
   ]);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -107,7 +112,9 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
       hasNext={hasNext}
       filterBase={filterBase}
       sp={{ scope: sp.scope, status: sp.status, area: sp.area }}
-      userRole={user.role}
+      userRole={user.role as AppRole}
+      userId={user.id}
+      developers={developers}
     />
   );
 }

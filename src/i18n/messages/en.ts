@@ -151,6 +151,7 @@ const en = {
     colStatus: "Status",
     colAssignee: "Assignee",
     colUpdated: "Updated",
+    editTitleHint: "Click to open · double-click to rename",
     empty: "No issues match these filters. Clear a filter or file a new issue.",
     emptyFirst:
       "Issues you file and pick up will appear here. Start with a reproducible report.",
@@ -264,6 +265,9 @@ const en = {
     newRequest: "New request",
     loading: "Loading feature requests",
     filterAll: "All",
+    colTitle: "Title",
+    colStatus: "Status",
+    colUpdated: "Updated",
     empty: "No feature requests yet. Developers can request QA coverage here.",
     byAuthor: "by {name}",
     linkedIssues: "{count} linked · {unfinished} open",
@@ -641,12 +645,14 @@ const en = {
     customSettingAdded: "Custom setting added",
     settingRemoved: "Setting removed",
     userAdded: "{name} added",
+    userUpdated: "Person updated",
     userDeleted: "{name} deleted",
     passwordReset: "Password reset for {name}",
     accessRemoved: "Access removed",
     accessRestored: "Access restored",
     apiKeyCreated: "API key created",
     apiKeyRevoked: "API key revoked",
+    featureRequestUpdated: "Feature request updated",
   },
 } as const;
 

@@ -152,6 +152,7 @@ const th: Messages = {
     colStatus: "สถานะ",
     colAssignee: "ผู้รับผิดชอบ",
     colUpdated: "อัปเดต",
+    editTitleHint: "คลิกเพื่อเปิด · ดับเบิลคลิกเพื่อเปลี่ยนชื่อ",
     empty: "ไม่มีปัญหาที่ตรงกับตัวกรองเหล่านี้ ล้างตัวกรองหรือสร้างปัญหาใหม่",
     emptyFirst:
       "ปัญหาที่คุณแจ้งและรับงานจะปรากฏที่นี่ เริ่มจากรายงานที่ทำซ้ำได้",
@@ -263,6 +264,9 @@ const th: Messages = {
     newRequest: "สร้างคำขอ",
     loading: "กำลังโหลดคำขอทดสอบฟีเจอร์",
     filterAll: "ทั้งหมด",
+    colTitle: "หัวข้อ",
+    colStatus: "สถานะ",
+    colUpdated: "อัปเดต",
     empty: "ยังไม่มีคำขอ นักพัฒนาสามารถขอให้ QA ทดสอบได้ที่นี่",
     byAuthor: "โดย {name}",
     linkedIssues: "ลิงก์ {count} · ค้าง {unfinished}",
@@ -633,12 +637,14 @@ const th: Messages = {
     customSettingAdded: "เพิ่มการตั้งค่ากำหนดเองแล้ว",
     settingRemoved: "ลบการตั้งค่าแล้ว",
     userAdded: "เพิ่ม {name} แล้ว",
+    userUpdated: "อัปเดตบุคคลแล้ว",
     userDeleted: "ลบ {name} แล้ว",
     passwordReset: "รีเซ็ตรหัสผ่านของ {name} แล้ว",
     accessRemoved: "ถอดสิทธิ์แล้ว",
     accessRestored: "กู้คืนสิทธิ์แล้ว",
     apiKeyCreated: "สร้างคีย์ API แล้ว",
     apiKeyRevoked: "เพิกถอนคีย์ API แล้ว",
+    featureRequestUpdated: "อัปเดตคำขอฟีเจอร์แล้ว",
   },
 };
 

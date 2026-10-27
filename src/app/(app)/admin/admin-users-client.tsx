@@ -13,10 +13,35 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  EditableGrid,
+  EditableGridCell,
+  EditableGridHeader,
+  EditableGridRow,
+  GridSelectEditor,
+  GridTextEditor,
+  InlineEditable,
+} from "@/components/editable-grid";
 import { useT } from "@/i18n/locale-provider";
 import { mapApiError, roleLabel } from "@/i18n/labels";
 import { cn } from "@/lib/utils";
 import type { AppRole } from "@/lib/types";
+
+const ADMIN_GRID_COLS =
+  "grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_100px_110px_minmax(200px,auto)]";
+
+const ALL_ROLES: AppRole[] = ["QA", "DEVELOPER", "PM", "ADMIN"];
+
+function roleBadgeClass(role: AppRole) {
+  return cn(
+    "inline-flex rounded-md px-2 py-0.5 text-xs font-medium",
+    role === "QA" && "bg-cyan-500/15 text-cyan-800 dark:text-cyan-300",
+    role === "DEVELOPER" &&
+      "bg-violet-500/15 text-violet-800 dark:text-violet-300",
+    role === "PM" && "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300",
+    role === "ADMIN" && "bg-amber-500/15 text-amber-900 dark:text-amber-300",
+  );
+}
 
 type UserRow = {
   id: string;
@@ -189,6 +214,135 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
         toast.error(t("errors.updateFailed"));
       }
     });
+  }
+
+  async function patchUser(
+    user: UserRow,
+    body: Record<string, unknown>,
+    optimistic: Partial<UserRow>,
+  ) {
+    const previous = { ...user };
+    setUsers((prev) =>
+      prev.map((u) => (u.id === user.id ? { ...u, ...optimistic } : u)),
+    );
+    try {
+      const res = await fetch(`/api/admin/users/${user.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setUsers((prev) =>
+          prev.map((u) => (u.id === user.id ? previous : u)),
+        );
+        toast.error(
+          mapApiError(
+            typeof data.error === "string" ? data.error : "Update failed",
+            t,
+          ),
+        );
+        return false;
+      }
+      if (data.user) {
+        setUsers((prev) =>
+          prev.map((u) =>
+            u.id === user.id
+              ? {
+                  ...u,
+                  name: data.user.name,
+                  role: data.user.role,
+                  active: data.user.active,
+                }
+              : u,
+          ),
+        );
+      }
+      toast.success(t("toasts.userUpdated"));
+      return true;
+    } catch {
+      setUsers((prev) => prev.map((u) => (u.id === user.id ? previous : u)));
+      toast.error(t("errors.updateFailed"));
+      return false;
+    }
+  }
+
+  function nameEditor(user: UserRow, close: () => void) {
+    return (
+      <GridTextEditor
+        value={user.name}
+        minLength={2}
+        maxLength={80}
+        onCancel={close}
+        onSave={async (next) => {
+          const ok = await patchUser(user, { name: next }, { name: next });
+          if (ok) close();
+        }}
+      />
+    );
+  }
+
+  function roleEditor(user: UserRow, close: () => void) {
+    return (
+      <GridSelectEditor
+        value={user.role}
+        onCancel={close}
+        onSave={async (next) => {
+          await patchUser(user, { role: next }, { role: next as AppRole });
+          close();
+        }}
+        options={ALL_ROLES.map((role) => ({
+          value: role,
+          label: roleLabel(role, t),
+          textValue: roleLabel(role, t),
+        }))}
+      />
+    );
+  }
+
+  function activeEditor(user: UserRow, close: () => void) {
+    return (
+      <GridSelectEditor
+        value={user.active ? "active" : "removed"}
+        onCancel={close}
+        onSave={async (next) => {
+          const active = next === "active";
+          await patchUser(user, { active }, { active });
+          close();
+        }}
+        options={[
+          {
+            value: "active",
+            label: t("admin.statusActive"),
+            textValue: t("admin.statusActive"),
+          },
+          {
+            value: "removed",
+            label: t("admin.statusRemoved"),
+            textValue: t("admin.statusRemoved"),
+          },
+        ]}
+      />
+    );
+  }
+
+  function activeDisplay(user: UserRow) {
+    return (
+      <span
+        className={cn(
+          "inline-flex items-center gap-1.5 text-xs font-medium",
+          user.active ? "text-[var(--success)]" : "text-[var(--muted)]",
+        )}
+      >
+        <span
+          className={cn(
+            "h-1.5 w-1.5 rounded-full",
+            user.active ? "bg-[var(--success)]" : "bg-[var(--border-strong)]",
+          )}
+        />
+        {user.active ? t("admin.statusActive") : t("admin.statusRemoved")}
+      </span>
+    );
   }
 
   const roleFilters = [
@@ -365,16 +519,8 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
-        <div className="hidden grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_100px_110px_minmax(200px,auto)] gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs font-medium text-[var(--muted)] lg:grid">
-          <span>{t("admin.colPerson")}</span>
-          <span>{t("admin.colRoleActivity")}</span>
-          <span>{t("admin.colStatus")}</span>
-          <span>{t("admin.colIssues")}</span>
-          <span className="text-right">{t("admin.colAction")}</span>
-        </div>
-
-        {filtered.length === 0 ? (
+      {filtered.length === 0 ? (
+        <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
           <div className="px-4 py-12 text-center">
             <p className="text-sm font-medium text-[var(--ink)]">
               {t("admin.emptyTitle")}
@@ -383,59 +529,54 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
               {t("admin.emptyHint")}
             </p>
           </div>
-        ) : (
-          filtered.map((user) => (
-            <div
-              key={user.id}
-              className="border-b border-[var(--border)] last:border-b-0"
-            >
-              <div className="grid gap-3 px-4 py-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_100px_110px_minmax(200px,auto)] lg:items-center">
+        </div>
+      ) : (
+        <EditableGrid rowCount={filtered.length} colCount={5}>
+          <EditableGridHeader
+            className={cn(
+              ADMIN_GRID_COLS,
+              "px-4 py-2.5 normal-case tracking-normal",
+            )}
+          >
+            <span>{t("admin.colPerson")}</span>
+            <span>{t("admin.colRoleActivity")}</span>
+            <span>{t("admin.colStatus")}</span>
+            <span>{t("admin.colIssues")}</span>
+            <span className="text-right">{t("admin.colAction")}</span>
+          </EditableGridHeader>
+
+          {filtered.map((user, rowIndex) => (
+            <EditableGridRow key={user.id}>
+              <div className="grid gap-3 px-4 py-3 lg:hidden">
                 <div className="min-w-0">
-                  <p className="truncate font-medium text-[var(--ink)]">
-                    {user.name}
-                  </p>
+                  <InlineEditable
+                    editable
+                    display={
+                      <p className="truncate font-medium text-[var(--ink)]">
+                        {user.name}
+                      </p>
+                    }
+                    editor={({ close }) => nameEditor(user, close)}
+                  />
                   <p className="truncate text-sm text-[var(--muted)]">
                     {user.username}
                   </p>
                 </div>
-                <div>
-                  <span
-                    className={cn(
-                      "inline-flex rounded-md px-2 py-0.5 text-xs font-medium",
-                      user.role === "QA" &&
-                        "bg-cyan-500/15 text-cyan-800 dark:text-cyan-300",
-                      user.role === "DEVELOPER" &&
-                        "bg-violet-500/15 text-violet-800 dark:text-violet-300",
-                      user.role === "PM" &&
-                        "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300",
-                      user.role === "ADMIN" &&
-                        "bg-amber-500/15 text-amber-900 dark:text-amber-300",
-                    )}
-                  >
-                    {roleLabel(user.role, t)}
-                  </span>
-                </div>
-                <div>
-                  <span
-                    className={cn(
-                      "inline-flex items-center gap-1.5 text-xs font-medium",
-                      user.active
-                        ? "text-[var(--success)]"
-                        : "text-[var(--muted)]",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "h-1.5 w-1.5 rounded-full",
-                        user.active
-                          ? "bg-[var(--success)]"
-                          : "bg-[var(--border-strong)]",
-                      )}
-                    />
-                    {user.active
-                      ? t("admin.statusActive")
-                      : t("admin.statusRemoved")}
-                  </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <InlineEditable
+                    editable
+                    display={
+                      <span className={roleBadgeClass(user.role)}>
+                        {roleLabel(user.role, t)}
+                      </span>
+                    }
+                    editor={({ close }) => roleEditor(user, close)}
+                  />
+                  <InlineEditable
+                    editable
+                    display={activeDisplay(user)}
+                    editor={({ close }) => activeEditor(user, close)}
+                  />
                 </div>
                 <p className="text-sm text-[var(--muted)]">
                   {t("common.issuesCreatedAssigned", {
@@ -443,7 +584,7 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
                     assigned: user._count.issuesAssigned,
                   })}
                 </p>
-                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap lg:justify-end">
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                   <Button
                     type="button"
                     size="sm"
@@ -470,6 +611,97 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
                   </Button>
                 </div>
               </div>
+
+              <div
+                className={cn(
+                  "hidden gap-3 px-4 py-3 lg:grid lg:items-center",
+                  ADMIN_GRID_COLS,
+                )}
+              >
+                <EditableGridCell
+                  rowIndex={rowIndex}
+                  colIndex={0}
+                  editable
+                  display={
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-[var(--ink)]">
+                        {user.name}
+                      </p>
+                      <p className="truncate text-sm text-[var(--muted)]">
+                        {user.username}
+                      </p>
+                    </div>
+                  }
+                  editor={({ close }) => nameEditor(user, close)}
+                />
+                <EditableGridCell
+                  rowIndex={rowIndex}
+                  colIndex={1}
+                  editable
+                  display={
+                    <span className={roleBadgeClass(user.role)}>
+                      {roleLabel(user.role, t)}
+                    </span>
+                  }
+                  editor={({ close }) => roleEditor(user, close)}
+                />
+                <EditableGridCell
+                  rowIndex={rowIndex}
+                  colIndex={2}
+                  editable
+                  display={activeDisplay(user)}
+                  editor={({ close }) => activeEditor(user, close)}
+                />
+                <EditableGridCell
+                  rowIndex={rowIndex}
+                  colIndex={3}
+                  display={
+                    <p className="text-sm text-[var(--muted)]">
+                      {t("common.issuesCreatedAssigned", {
+                        created: user._count.issuesCreated,
+                        assigned: user._count.issuesAssigned,
+                      })}
+                    </p>
+                  }
+                />
+                <EditableGridCell
+                  rowIndex={rowIndex}
+                  colIndex={4}
+                  display={
+                    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap lg:justify-end">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        className="w-full sm:w-auto"
+                        disabled={pending}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          resetUserId === user.id
+                            ? closeResetPassword()
+                            : openResetPassword(user.id);
+                        }}
+                      >
+                        {t("admin.resetPassword")}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="danger"
+                        className="w-full sm:w-auto"
+                        disabled={pending}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDeleteUser(user);
+                        }}
+                      >
+                        {t("admin.deleteUser")}
+                      </Button>
+                    </div>
+                  }
+                />
+              </div>
+
               {resetUserId === user.id ? (
                 <form
                   onSubmit={(e) => onResetPassword(e, user)}
@@ -529,10 +761,10 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
                   </div>
                 </form>
               ) : null}
-            </div>
-          ))
-        )}
-      </div>
+            </EditableGridRow>
+          ))}
+        </EditableGrid>
+      )}
     </div>
   );
 }

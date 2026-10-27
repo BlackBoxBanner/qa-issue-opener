@@ -55,6 +55,7 @@ async function FeatureRequestsContent({
         id: true,
         title: true,
         status: true,
+        createdById: true,
         updatedAt: true,
         createdBy: { select: { name: true } },
         _count: { select: { issues: true } },
@@ -78,6 +79,7 @@ async function FeatureRequestsContent({
         id: row.id,
         title: row.title,
         status: row.status,
+        createdById: row.createdById,
         updatedAt: row.updatedAt.toISOString(),
         createdBy: row.createdBy,
         unfinishedIssueCount: row.issues.length,
@@ -91,6 +93,7 @@ async function FeatureRequestsContent({
       filterBase={{ status: sp.status }}
       sp={{ status: sp.status }}
       userRole={user.role as AppRole}
+      userId={user.id}
     />
   );
 }
