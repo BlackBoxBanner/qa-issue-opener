@@ -126,7 +126,7 @@ function LinkEmbed({ url, mine }: { url: string; mine: boolean }) {
             loading="lazy"
           />
           <span className="absolute inset-0 flex items-center justify-center">
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--ink)] text-[var(--paper)] shadow-lg">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--primary)] text-[var(--primary-fg)] shadow-lg">
               <svg viewBox="0 0 24 24" className="ml-0.5 h-5 w-5 fill-current">
                 <path d="M8 5v14l11-7z" />
               </svg>

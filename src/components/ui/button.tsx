@@ -8,7 +8,7 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-[var(--ink)] text-[var(--primary-fg)] hover:bg-[var(--primary-hover)] active:bg-[var(--ink)]",
+          "bg-[var(--primary)] text-[var(--primary-fg)] hover:bg-[var(--primary-hover)] active:bg-[var(--primary)]",
         secondary:
           "bg-[var(--surface)] text-[var(--ink)] border border-[var(--border)] hover:bg-[var(--surface)] active:bg-[var(--surface)]",
         outline:
@@ -16,7 +16,7 @@ export const buttonVariants = cva(
         ghost:
           "text-[var(--muted)] hover:bg-transparent hover:text-[var(--ink)] active:bg-transparent",
         danger:
-          "bg-[var(--ink)] text-[var(--primary-fg)] hover:bg-[var(--primary-hover)] active:bg-[var(--ink)]",
+          "bg-[var(--danger)] text-[var(--primary-fg)] hover:bg-[color-mix(in_srgb,var(--danger)_85%,#000)] active:bg-[var(--danger)]",
       },
       size: {
         default: "h-[var(--control-h)] min-h-[var(--control-h)] px-3.5 py-2",
@@ -33,7 +33,8 @@ export const buttonVariants = cva(
 );
 
 export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
+  extends
+    React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {}
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(

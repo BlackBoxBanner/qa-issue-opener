@@ -15,11 +15,7 @@ export type StatusHistoryItem = {
   changedBy: { id: string; name: string };
 };
 
-export function StatusHistoryList({
-  items,
-}: {
-  items: StatusHistoryItem[];
-}) {
+export function StatusHistoryList({ items }: { items: StatusHistoryItem[] }) {
   const t = useT();
 
   return (
@@ -28,11 +24,15 @@ export function StatusHistoryList({
         <h2 className="text-sm font-semibold text-[var(--ink)]">
           {t("issues.activityTitle")}
         </h2>
-        <p className="text-xs text-[var(--muted)]">{t("issues.activitySubtitle")}</p>
+        <p className="text-xs text-[var(--muted)]">
+          {t("issues.activitySubtitle")}
+        </p>
       </div>
       <ol className="relative space-y-0 px-5 py-4">
         {items.length === 0 ? (
-          <p className="text-sm text-[var(--muted)]">{t("issues.activityEmpty")}</p>
+          <p className="text-sm text-[var(--muted)]">
+            {t("issues.activityEmpty")}
+          </p>
         ) : (
           items.map((h, index) => (
             <li key={h.id} className="relative flex gap-3 pb-5 last:pb-0">
@@ -41,7 +41,7 @@ export function StatusHistoryList({
                   className={cn(
                     "mt-1 h-2.5 w-2.5 rounded-full",
                     index === items.length - 1
-                      ? "bg-[var(--ink)]"
+                      ? "bg-[var(--primary)]"
                       : "bg-[var(--border-strong)]",
                   )}
                 />

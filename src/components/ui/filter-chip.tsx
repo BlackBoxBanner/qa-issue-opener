@@ -8,7 +8,7 @@ export function filterChipClass(active: boolean, dashed = false) {
   return cn(
     "inline-flex h-8 shrink-0 items-center rounded-md px-2.5 text-[12px] font-medium outline-none transition-colors duration-150 focus:outline-none focus-visible:outline-none focus-visible:ring-0 active:bg-transparent",
     active
-      ? "bg-[var(--ink)] text-[var(--primary-fg)] active:bg-[var(--ink)]"
+      ? "bg-[var(--primary)] text-[var(--primary-fg)] active:bg-[var(--primary)]"
       : dashed
         ? "text-[var(--muted)] ring-1 ring-dashed ring-[var(--border)] hover:bg-transparent hover:text-[var(--ink)]"
         : "text-[var(--muted)] hover:bg-transparent hover:text-[var(--ink)]",

@@ -12,9 +12,13 @@ import LoginPage from "./page-client";
 function LoginFallback() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[radial-gradient(ellipse_at_top,var(--login-glow)_0%,var(--bg)_55%,var(--surface)_100%)] px-4">
-      <Card className="w-full max-w-md" aria-busy="true" aria-label="Loading sign in">
+      <Card
+        className="w-full max-w-md"
+        aria-busy="true"
+        aria-label="Loading sign in"
+      >
         <CardHeader>
-          <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-lg bg-[var(--ink)] text-[var(--primary-fg)]">
+          <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-lg bg-[var(--primary)] text-[var(--primary-fg)]">
             <Bug className="h-5 w-5" />
           </div>
           <CardTitle className="text-xl">QA Issue Opener</CardTitle>

@@ -115,7 +115,7 @@ export default function LoginPage() {
         </div>
         <div className="mx-auto w-full max-w-sm space-y-8">
           <div className="space-y-2 lg:hidden">
-            <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-md bg-[var(--ink)] text-[var(--primary-fg)]">
+            <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-md bg-[var(--primary)] text-[var(--primary-fg)]">
               <Bug className="h-5 w-5" />
             </div>
             <h1 className="text-2xl font-semibold tracking-tight text-[var(--ink)]">

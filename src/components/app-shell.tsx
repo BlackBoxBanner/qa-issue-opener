@@ -161,7 +161,7 @@ function SideNav({
                     ? "bg-[var(--chrome-fg)]/12 text-[var(--chrome-fg)]"
                     : "text-[var(--chrome-muted)] hover:bg-[var(--chrome-fg)]/8 hover:text-[var(--chrome-fg)]"
                   : active && !showChildren
-                    ? "bg-[var(--ink)] text-[var(--primary-fg)]"
+                    ? "bg-[var(--primary)] text-[var(--primary-fg)]"
                     : active && showChildren
                       ? "bg-[var(--hover)] text-[var(--ink)]"
                       : "text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--ink)]",
@@ -195,7 +195,7 @@ function SideNav({
                             ? "bg-[var(--chrome-fg)]/12 font-medium text-[var(--chrome-fg)]"
                             : "text-[var(--chrome-muted)] hover:bg-[var(--chrome-fg)]/8 hover:text-[var(--chrome-fg)]"
                           : childActive
-                            ? "bg-[var(--ink)] font-medium text-[var(--primary-fg)]"
+                            ? "bg-[var(--primary)] font-medium text-[var(--primary-fg)]"
                             : "text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--ink)]",
                       )}
                     >
@@ -366,7 +366,7 @@ export function AppShell({
           >
             <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-[var(--border)] px-3">
               <span className="flex min-w-0 items-center gap-2">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--ink)] text-[var(--primary-fg)]">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--primary)] text-[var(--primary-fg)]">
                   <Bug className="h-3.5 w-3.5" />
                 </span>
                 <span className="truncate font-mono text-[11px] tracking-[0.08em] text-[var(--ink)] uppercase">

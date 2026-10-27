@@ -377,7 +377,7 @@ export function ReportClient({
                       </div>
                       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--surface)]">
                         <div
-                          className="h-full rounded-full bg-[var(--ink)]"
+                          className="h-full rounded-full bg-[var(--primary)]"
                           style={{
                             width: `${Math.max(share * 100, count ? 4 : 0)}%`,
                           }}

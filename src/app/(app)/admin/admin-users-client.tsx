@@ -20,7 +20,7 @@ import {
   EditableGridCell,
   EditableGridHeader,
   EditableGridRow,
-  GridSelectEditor,
+  GridSelectControl,
   GridTextEditor,
   InlineEditable,
 } from "@/components/editable-grid";
@@ -33,19 +33,6 @@ const ADMIN_GRID_COLS =
   "grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_100px_110px_minmax(200px,auto)]";
 
 const ALL_ROLES: AppRole[] = ["QA", "DEVELOPER", "PM", "ADMIN"];
-
-function roleBadgeClass(role: AppRole) {
-  return cn(
-    "inline-flex rounded-md px-2 py-0.5 text-xs font-medium",
-    role === "QA" &&
-      "bg-[var(--hover)] text-[var(--ink)] ring-1 ring-[var(--border)]",
-    role === "DEVELOPER" &&
-      "bg-[var(--selected)] text-[var(--ink)] ring-1 ring-[var(--border-strong)]",
-    role === "PM" &&
-      "bg-[var(--surface)] font-semibold text-[var(--ink)] ring-1 ring-[var(--ink)]/25",
-    role === "ADMIN" && "bg-[var(--ink)] text-[var(--primary-fg)]",
-  );
-}
 
 type UserRow = {
   id: string;
@@ -284,14 +271,12 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
     );
   }
 
-  function roleEditor(user: UserRow, close: () => void) {
+  function roleControl(user: UserRow) {
     return (
-      <GridSelectEditor
+      <GridSelectControl
         value={user.role}
-        onCancel={close}
         onSave={async (next) => {
           await patchUser(user, { role: next }, { role: next as AppRole });
-          close();
         }}
         options={ALL_ROLES.map((role) => ({
           value: role,
@@ -302,15 +287,13 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
     );
   }
 
-  function activeEditor(user: UserRow, close: () => void) {
+  function activeControl(user: UserRow) {
     return (
-      <GridSelectEditor
+      <GridSelectControl
         value={user.active ? "active" : "removed"}
-        onCancel={close}
         onSave={async (next) => {
           const active = next === "active";
           await patchUser(user, { active }, { active });
-          close();
         }}
         options={[
           {
@@ -325,25 +308,6 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
           },
         ]}
       />
-    );
-  }
-
-  function activeDisplay(user: UserRow) {
-    return (
-      <span
-        className={cn(
-          "inline-flex items-center gap-1.5 text-xs font-medium",
-          user.active ? "text-[var(--success)]" : "text-[var(--muted)]",
-        )}
-      >
-        <span
-          className={cn(
-            "h-1.5 w-1.5 rounded-full",
-            user.active ? "bg-[var(--success)]" : "bg-[var(--border-strong)]",
-          )}
-        />
-        {user.active ? t("admin.statusActive") : t("admin.statusRemoved")}
-      </span>
     );
   }
 
@@ -550,20 +514,8 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <InlineEditable
-                    editable
-                    display={
-                      <span className={roleBadgeClass(user.role)}>
-                        {roleLabel(user.role, t)}
-                      </span>
-                    }
-                    editor={({ close }) => roleEditor(user, close)}
-                  />
-                  <InlineEditable
-                    editable
-                    display={activeDisplay(user)}
-                    editor={({ close }) => activeEditor(user, close)}
-                  />
+                  {roleControl(user)}
+                  {activeControl(user)}
                 </div>
                 <p className="text-sm text-[var(--muted)]">
                   {t("common.issuesCreatedAssigned", {
@@ -624,20 +576,12 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
                 <EditableGridCell
                   rowIndex={rowIndex}
                   colIndex={1}
-                  editable
-                  display={
-                    <span className={roleBadgeClass(user.role)}>
-                      {roleLabel(user.role, t)}
-                    </span>
-                  }
-                  editor={({ close }) => roleEditor(user, close)}
+                  display={roleControl(user)}
                 />
                 <EditableGridCell
                   rowIndex={rowIndex}
                   colIndex={2}
-                  editable
-                  display={activeDisplay(user)}
-                  editor={({ close }) => activeEditor(user, close)}
+                  display={activeControl(user)}
                 />
                 <EditableGridCell
                   rowIndex={rowIndex}

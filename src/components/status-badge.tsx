@@ -5,7 +5,6 @@ import { useT } from "@/i18n/locale-provider";
 import { featureRequestStatusLabel, statusLabel } from "@/i18n/labels";
 import { cn } from "@/lib/utils";
 
-/** Monochrome status chips — weight/contrast only, no hue. */
 const styles: Record<string, string> = {
   OPEN: "bg-[var(--hover)] text-[var(--ink)] ring-1 ring-[var(--border)]",
   IN_PROGRESS:
@@ -14,15 +13,14 @@ const styles: Record<string, string> = {
     "bg-[var(--selected)] font-semibold text-[var(--ink)] ring-1 ring-[var(--border-strong)]",
   DEPLOY_PENDING:
     "bg-[var(--surface)] text-[var(--ink)] ring-1 ring-dashed ring-[var(--border-strong)]",
-  READY_TO_SHIP:
-    "bg-[var(--ink)] text-[var(--primary-fg)]",
-  RESOLVED: "bg-[var(--hover)] text-[var(--muted)]",
-  DONE: "bg-[var(--hover)] text-[var(--muted)]",
-  FAILED: "bg-[var(--ink)] font-semibold text-[var(--primary-fg)]",
+  READY_TO_SHIP: "bg-[var(--primary)] text-[var(--primary-fg)]",
+  RESOLVED: "bg-[var(--success-soft)] text-[var(--success)]",
+  DONE: "bg-[var(--success-soft)] text-[var(--success)]",
+  FAILED: "bg-[var(--danger)] font-semibold text-[var(--primary-fg)]",
   CLOSED: "bg-transparent text-[var(--muted)] ring-1 ring-[var(--border)]",
   CANCELLED: "bg-transparent text-[var(--muted)] ring-1 ring-[var(--border)]",
   REOPENED:
-    "bg-[var(--selected)] font-semibold text-[var(--ink)] ring-1 ring-[var(--ink)]/25",
+    "bg-[var(--selected)] font-semibold text-[var(--ink)] ring-1 ring-[var(--primary)]/25",
 };
 
 export function StatusBadge({

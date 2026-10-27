@@ -4,33 +4,33 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
-  /* Signal Desk — monochrome studio board */
-  --bg: oklch(0.97 0 0);
-  --surface: oklch(0.94 0 0);
-  --surface-raised: oklch(0.995 0 0);
-  --ink: oklch(0.14 0 0);
-  --muted: oklch(0.46 0 0);
-  --border: oklch(0.88 0 0);
-  --border-strong: oklch(0.7 0 0);
-  --primary: oklch(0.14 0 0);
-  --primary-hover: oklch(0.08 0 0);
-  --primary-fg: oklch(0.99 0 0);
-  --accent: oklch(0.32 0 0);
-  --danger: oklch(0.26 0 0);
-  --danger-soft: oklch(0.93 0 0);
-  --success: oklch(0.3 0 0);
-  --success-soft: oklch(0.94 0 0);
-  --focus: oklch(0.36 0 0);
-  --sidebar: oklch(0.955 0 0);
-  --hover: oklch(0.93 0 0);
-  --selected: oklch(0.9 0 0);
-  --unread: oklch(0.92 0 0);
-  --warning-soft: oklch(0.93 0 0);
-  --warning-ink: oklch(0.32 0 0);
-  --login-glow: oklch(0.9 0 0);
-  --chrome: oklch(0.12 0 0);
-  --chrome-fg: oklch(0.98 0 0);
-  --chrome-muted: oklch(0.72 0 0);
+  /* Signal Desk — blue only (#427AB5 #406AAF) */
+  --bg: color-mix(in srgb, #427ab5 8%, #f5f8fc);
+  --surface: color-mix(in srgb, #427ab5 12%, #ffffff);
+  --surface-raised: #ffffff;
+  --ink: #1a2f4d;
+  --muted: color-mix(in srgb, #406aaf 50%, #5a6b80);
+  --border: color-mix(in srgb, #427ab5 22%, #e8eef6);
+  --border-strong: color-mix(in srgb, #406aaf 42%, #d0dceb);
+  --primary: #406aaf;
+  --primary-hover: color-mix(in srgb, #406aaf 82%, #000000);
+  --primary-fg: #ffffff;
+  --accent: #427ab5;
+  --danger: #b33a3a;
+  --danger-soft: color-mix(in srgb, #b33a3a 12%, #f5f8fc);
+  --success: #2f7a4f;
+  --success-soft: color-mix(in srgb, #2f7a4f 12%, #f5f8fc);
+  --focus: #427ab5;
+  --sidebar: color-mix(in srgb, #427ab5 10%, #eef3f9);
+  --hover: color-mix(in srgb, #427ab5 14%, #e8eef6);
+  --selected: color-mix(in srgb, #427ab5 22%, #dce6f3);
+  --unread: color-mix(in srgb, #427ab5 18%, #e4ecf6);
+  --warning-soft: color-mix(in srgb, #406aaf 16%, #e8eef6);
+  --warning-ink: #406aaf;
+  --login-glow: color-mix(in srgb, #427ab5 28%, #dce6f3);
+  --chrome: #406aaf;
+  --chrome-fg: #ffffff;
+  --chrome-muted: color-mix(in srgb, #ffffff 65%, #406aaf);
   --background: var(--bg);
   --foreground: var(--ink);
   --row-py: 0.55rem;
@@ -40,32 +40,32 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: oklch(0.13 0 0);
-  --surface: oklch(0.17 0 0);
-  --surface-raised: oklch(0.19 0 0);
-  --ink: oklch(0.96 0 0);
-  --muted: oklch(0.68 0 0);
-  --border: oklch(0.28 0 0);
-  --border-strong: oklch(0.42 0 0);
-  --primary: oklch(0.94 0 0);
-  --primary-hover: oklch(1 0 0);
-  --primary-fg: oklch(0.12 0 0);
-  --accent: oklch(0.82 0 0);
-  --danger: oklch(0.86 0 0);
-  --danger-soft: oklch(0.24 0 0);
-  --success: oklch(0.84 0 0);
-  --success-soft: oklch(0.24 0 0);
-  --focus: oklch(0.78 0 0);
-  --sidebar: oklch(0.15 0 0);
-  --hover: oklch(0.23 0 0);
-  --selected: oklch(0.27 0 0);
-  --unread: oklch(0.25 0 0);
-  --warning-soft: oklch(0.25 0 0);
-  --warning-ink: oklch(0.86 0 0);
-  --login-glow: oklch(0.22 0 0);
-  --chrome: oklch(0.1 0 0);
-  --chrome-fg: oklch(0.96 0 0);
-  --chrome-muted: oklch(0.62 0 0);
+  --bg: color-mix(in srgb, #406aaf 28%, #0c1524);
+  --surface: color-mix(in srgb, #406aaf 38%, #101c30);
+  --surface-raised: color-mix(in srgb, #427ab5 42%, #15243a);
+  --ink: #e8eef6;
+  --muted: color-mix(in srgb, #427ab5 55%, #a8b8cc);
+  --border: color-mix(in srgb, #427ab5 55%, #0c1524);
+  --border-strong: color-mix(in srgb, #427ab5 70%, #8aa3c4);
+  --primary: #427ab5;
+  --primary-hover: color-mix(in srgb, #427ab5 75%, #ffffff);
+  --primary-fg: #0c1524;
+  --accent: #5a8fc4;
+  --danger: #f07171;
+  --danger-soft: color-mix(in srgb, #f07171 22%, #101c30);
+  --success: #6dca8f;
+  --success-soft: color-mix(in srgb, #6dca8f 20%, #101c30);
+  --focus: #5a8fc4;
+  --sidebar: color-mix(in srgb, #406aaf 32%, #0c1524);
+  --hover: color-mix(in srgb, #427ab5 40%, #101c30);
+  --selected: color-mix(in srgb, #427ab5 48%, #15243a);
+  --unread: color-mix(in srgb, #427ab5 44%, #15243a);
+  --warning-soft: color-mix(in srgb, #427ab5 40%, #15243a);
+  --warning-ink: #8ab0d8;
+  --login-glow: color-mix(in srgb, #427ab5 45%, #15243a);
+  --chrome: color-mix(in srgb, #406aaf 55%, #071018);
+  --chrome-fg: #e8eef6;
+  --chrome-muted: color-mix(in srgb, #ffffff 45%, #406aaf);
   --background: var(--bg);
   --foreground: var(--ink);
 }
@@ -98,7 +98,7 @@ body {
   background-color: var(--bg);
   background-image: radial-gradient(
     circle at 1px 1px,
-    color-mix(in oklch, var(--ink) 8%, transparent) 1px,
+    color-mix(in srgb, var(--primary) 14%, transparent) 1px,
     transparent 0
   );
   background-size: 22px 22px;

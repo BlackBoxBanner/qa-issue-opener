@@ -7,7 +7,7 @@ import { isIssueSeverity, type AppIssueSeverity } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const styles: Record<AppIssueSeverity, string> = {
-  BLOCKER: "bg-[var(--ink)] font-semibold text-[var(--primary-fg)]",
+  BLOCKER: "bg-[var(--primary)] font-semibold text-[var(--primary-fg)]",
   MAJOR:
     "bg-[var(--selected)] font-semibold text-[var(--ink)] ring-1 ring-[var(--border-strong)]",
   MINOR: "bg-[var(--hover)] text-[var(--ink)] ring-1 ring-[var(--border)]",

@@ -28,6 +28,46 @@ function mergeMessages(prev: Message[], incoming: Message[]) {
   );
 }
 
+/** iMessage-style curved bubble tail (bottom-left / bottom-right). */
+function BubbleTail({ mine }: { mine: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "pointer-events-none absolute bottom-0 z-0 block h-8 w-4 overflow-visible",
+        mine ? "-right-1.5" : "-left-1.5",
+      )}
+    >
+      <svg
+        viewBox="0 0 16 32"
+        className="h-8 w-4"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        {mine ? (
+          <path
+            d="M0 0c1.5 11 4 20 9 26.5C11.5 29.5 13.5 32 16 32H0V0z"
+            fill="var(--ink)"
+          />
+        ) : (
+          <>
+            <path
+              d="M16 0c-1.5 11-4 20-9 26.5C4.5 29.5 2.5 32 0 32h16V0z"
+              fill="var(--surface)"
+            />
+            <path
+              d="M15 1.2c-1.3 10-3.6 18.2-8.2 24.2"
+              stroke="var(--border)"
+              strokeWidth="1.25"
+              strokeLinecap="round"
+            />
+          </>
+        )}
+      </svg>
+    </span>
+  );
+}
+
 export function IssueChat({
   issueId,
   initialMessages,
@@ -199,10 +239,7 @@ export function IssueChat({
           {t("issues.chatRefresh")}
         </Button>
       </div>
-      <div
-        ref={listRef}
-        className="flex-1 space-y-3 overflow-y-auto px-5 py-4"
-      >
+      <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-7 py-4">
         {hasMore ? (
           <div className="flex justify-center pb-1">
             <Button
@@ -226,36 +263,20 @@ export function IssueChat({
             return (
               <div
                 key={m.id}
-                className={cn(
-                  "flex items-end gap-0",
-                  mine ? "justify-end" : "justify-start",
-                )}
+                className={cn("flex", mine ? "justify-end" : "justify-start")}
               >
-                {!mine ? (
-                  <svg
-                    aria-hidden
-                    viewBox="0 0 10 12"
-                    className="mb-1 h-3 w-2.5 shrink-0 text-[var(--surface)]"
-                  >
-                    <path
-                      d="M10 0v12L0 8V4z"
-                      fill="currentColor"
-                      stroke="var(--border)"
-                      strokeWidth="1"
-                    />
-                  </svg>
-                ) : null}
                 <div
                   className={cn(
-                    "max-w-[min(85%,24rem)] px-3.5 py-2.5 text-sm",
+                    "relative z-[1] max-w-[min(85%,24rem)] px-3.5 py-2.5 text-sm",
                     mine
-                      ? "rounded-2xl rounded-br-md bg-[var(--ink)] text-[var(--primary-fg)]"
-                      : "rounded-2xl rounded-bl-md bg-[var(--surface)] text-[var(--ink)] ring-1 ring-[var(--border)]",
+                      ? "rounded-[1.5rem] rounded-br-md bg-[var(--primary)] text-[var(--primary-fg)]"
+                      : "rounded-[1.5rem] rounded-bl-md bg-[var(--surface)] text-[var(--ink)] ring-1 ring-[var(--border)]",
                   )}
                 >
+                  <BubbleTail mine={mine} />
                   <p
                     className={cn(
-                      "mb-1 text-[11px]",
+                      "relative z-[1] mb-1 text-[11px]",
                       mine
                         ? "text-[var(--primary-fg)]/70"
                         : "text-[var(--muted)]",
@@ -264,17 +285,10 @@ export function IssueChat({
                     {m.author.name} · {roleLabel(m.author.role, t)} ·{" "}
                     {format(new Date(m.createdAt), "MMM d, HH:mm")}
                   </p>
-                  <ChatMessageBody body={m.body} mine={mine} />
+                  <div className="relative z-[1]">
+                    <ChatMessageBody body={m.body} mine={mine} />
+                  </div>
                 </div>
-                {mine ? (
-                  <svg
-                    aria-hidden
-                    viewBox="0 0 10 12"
-                    className="mb-1 h-3 w-2.5 shrink-0 text-[var(--ink)]"
-                  >
-                    <path d="M0 0v12l10-4V4z" fill="currentColor" />
-                  </svg>
-                ) : null}
               </div>
             );
           })
@@ -285,13 +299,13 @@ export function IssueChat({
           onSubmit={onSubmit}
           className="border-t border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4"
         >
-          <div className="flex items-end gap-2 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-raised)] p-2 shadow-[inset_0_1px_0_color-mix(in_oklch,var(--ink)_6%,transparent)] focus-within:border-[var(--ink)]/35">
+          <div className="flex items-start gap-2 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-raised)] p-2 shadow-[inset_0_1px_0_color-mix(in_oklch,var(--ink)_6%,transparent)] focus-within:border-[var(--ink)]/35">
             <Textarea
               value={body}
               onChange={(e) => setBody(e.target.value)}
               placeholder={t("issues.chatPlaceholder")}
-              className="!min-h-[48px] flex-1 resize-none !border-0 !bg-transparent px-2 py-2 !shadow-none focus-visible:!ring-0"
-              rows={2}
+              className="!h-[7.5rem] !min-h-[7.5rem] !max-h-[7.5rem] flex-1 resize-none overflow-y-auto !border-0 !bg-transparent px-2 py-2 !shadow-none focus-visible:!ring-0"
+              rows={5}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
@@ -305,7 +319,7 @@ export function IssueChat({
               type="submit"
               size="icon"
               disabled={sending || refreshing || !body.trim()}
-              className="mb-0.5 h-10 w-10 shrink-0 rounded-xl"
+              className="mt-0.5 h-10 w-10 shrink-0 rounded-xl"
               aria-label={t("issues.chatSend")}
             >
               <Send className="h-4 w-4" />
