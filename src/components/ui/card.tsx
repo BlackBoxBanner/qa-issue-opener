@@ -8,7 +8,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "min-w-0 max-w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] shadow-sm",
+        "min-w-0 max-w-full overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-raised)]",
         className,
       )}
       {...props}
@@ -20,7 +20,9 @@ export function CardHeader({
   className,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex flex-col gap-1 p-5 pb-3", className)} {...props} />;
+  return (
+    <div className={cn("flex flex-col gap-1 p-4 pb-3 sm:p-5", className)} {...props} />
+  );
 }
 
 export function CardTitle({
@@ -48,5 +50,5 @@ export function CardContent({
   className,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("min-w-0 p-5 pt-2", className)} {...props} />;
+  return <div className={cn("min-w-0 p-4 pt-2 sm:p-5", className)} {...props} />;
 }

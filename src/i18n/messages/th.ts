@@ -145,6 +145,7 @@ const th: Messages = {
     filterNeedsMe: "ที่ต้องทำ",
     filterMyIssues: "ปัญหาของฉัน",
     filterAssignedToMe: "มอบหมายให้ฉัน",
+    filterView: "มุมมอง",
     moreFilters: "ตัวกรองเพิ่ม",
     hideMoreFilters: "ซ่อนตัวกรองเพิ่ม",
     colTitle: "หัวข้อ",

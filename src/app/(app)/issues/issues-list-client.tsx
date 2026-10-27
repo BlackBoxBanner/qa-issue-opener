@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
 import { enUS, th } from "date-fns/locale";
 import { toast } from "sonner";
+import { AssigneeBadge, AssigneeOption } from "@/components/assignee-badge";
 import { StatusBadge } from "@/components/status-badge";
 import { ScopeBadge } from "@/components/scope-badge";
 import { SeverityBadge } from "@/components/severity-badge";
@@ -22,6 +23,7 @@ import {
   EditableGridCell,
   EditableGridHeader,
   EditableGridRow,
+  GridSelectControl,
   GridSelectEditor,
   GridTextEditor,
   InlineEditable,
@@ -49,12 +51,15 @@ import {
   statusOptionsFor,
 } from "@/lib/permissions";
 import { buttonVariants } from "@/components/ui/button";
+import { FilterChipButton, FilterChipLink } from "@/components/ui/filter-chip";
+import { PageHeader } from "@/components/ui/page-header";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 50;
 const UNSET_SEVERITY = "__unset__";
 const UNSET_ASSIGNEE = "__unassigned__";
-const GRID_COLS = "grid-cols-[minmax(0,1fr)_88px_110px_120px_96px]";
+const GRID_COLS =
+  "grid-cols-[minmax(0,1fr)_max-content_max-content_minmax(7.5rem,11rem)_96px]";
 
 export type IssuesListIssue = {
   id: string;
@@ -81,17 +86,6 @@ function buildFilterHref(
   }
   const qs = params.toString();
   return qs ? `/issues?${qs}` : "/issues";
-}
-
-function chipClass(active: boolean, dashed = false) {
-  return cn(
-    "inline-flex min-h-10 shrink-0 items-center rounded-md border px-3 py-1.5 text-xs font-medium",
-    active
-      ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]"
-      : dashed
-        ? "border-dashed border-[var(--border)] bg-transparent text-[var(--muted)] hover:text-[var(--ink)]"
-        : "border-[var(--border)] bg-[var(--surface-raised)] text-[var(--muted)] hover:text-[var(--ink)]",
-  );
 }
 
 /** Single-click navigates; double-click can open an editor without racing navigation. */
@@ -355,20 +349,25 @@ export function IssuesListClient({
     );
   }
 
-  function scopeEditor(issue: IssuesListIssue, close: () => void) {
+  function scopeOptions() {
+    return ISSUE_SCOPES.map((s) => ({
+      value: s.value,
+      label: <ScopeBadge scope={s.value} />,
+      textValue: scopeLabel(s.value, t),
+    }));
+  }
+
+  function scopeControl(issue: IssuesListIssue, editable: boolean) {
+    if (!editable) {
+      return <ScopeBadge scope={issue.scope as AppIssueScope} />;
+    }
     return (
-      <GridSelectEditor
+      <GridSelectControl
         value={issue.scope}
-        onCancel={close}
         onSave={async (next) => {
           await saveIssueFields(issue, { scope: next }, { scope: next });
-          close();
         }}
-        options={ISSUE_SCOPES.map((s) => ({
-          value: s.value,
-          label: scopeLabel(s.value, t),
-          textValue: scopeLabel(s.value, t),
-        }))}
+        options={scopeOptions()}
       />
     );
   }
@@ -399,8 +398,11 @@ export function IssuesListClient({
     );
   }
 
-  function statusEditor(issue: IssuesListIssue, close: () => void) {
+  function statusControl(issue: IssuesListIssue, editable: boolean) {
     const current = issue.status as AppIssueStatus;
+    if (!editable) {
+      return <StatusBadge status={current} />;
+    }
     const options = statusOptionsFor(
       userRole,
       current,
@@ -409,27 +411,27 @@ export function IssuesListClient({
     );
     const values = [current, ...options.filter((s) => s !== current)];
     return (
-      <GridSelectEditor
+      <GridSelectControl
         value={current}
-        onCancel={close}
         onSave={async (next) => {
           await saveStatus(issue, next as AppIssueStatus);
-          close();
         }}
         options={values.map((value) => ({
           value,
-          label: statusLabel(value, t),
+          label: <StatusBadge status={value} />,
           textValue: statusLabel(value, t),
         }))}
       />
     );
   }
 
-  function assigneeEditor(issue: IssuesListIssue, close: () => void) {
+  function assigneeControl(issue: IssuesListIssue, editable: boolean) {
+    if (!editable) {
+      return <AssigneeBadge name={issue.assignee?.name} />;
+    }
     return (
-      <GridSelectEditor
+      <GridSelectControl
         value={issue.assigneeId ?? UNSET_ASSIGNEE}
-        onCancel={close}
         onSave={async (next) => {
           const assigneeId = next === UNSET_ASSIGNEE ? null : next;
           const assignee =
@@ -446,17 +448,16 @@ export function IssuesListClient({
             { assigneeId },
             { assigneeId, assignee },
           );
-          close();
         }}
         options={[
           {
             value: UNSET_ASSIGNEE,
-            label: t("common.unassigned"),
+            label: <AssigneeOption name={t("common.unassigned")} unassigned />,
             textValue: t("common.unassigned"),
           },
           ...developers.map((d) => ({
             value: d.id,
-            label: d.name,
+            label: <AssigneeOption name={d.name} />,
             textValue: d.name,
           })),
         ]}
@@ -465,41 +466,43 @@ export function IssuesListClient({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-2xl">
-            {t("issues.title")}
-          </h1>
-          <p className="text-sm text-[var(--muted)]">{t("issues.subtitle")}</p>
-        </div>
-        {userRole === "QA" && (
-          <Link
-            href="/issues/new"
-            prefetch
-            className={cn(buttonVariants(), "w-full sm:w-auto")}
-          >
-            {t("issues.newIssue")}
-          </Link>
-        )}
-      </div>
+    <div className="w-full space-y-5">
+      <PageHeader
+        eyebrow={t("nav.issues")}
+        title={t("issues.title")}
+        description={t("issues.subtitle")}
+        actions={
+          userRole === "QA" ? (
+            <Link
+              href="/issues/new"
+              prefetch
+              className={cn(buttonVariants({ size: "sm" }), "w-full sm:w-auto")}
+            >
+              {t("issues.newIssue")}
+            </Link>
+          ) : null
+        }
+      />
 
-      <div className="space-y-2">
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
+      {/* Full-bleed filter toolbar */}
+      <div className="flex flex-col gap-2 border-b border-[var(--border)] pb-3">
+        <div className="-mx-1 flex flex-wrap items-center gap-1 px-1">
           {ownershipFilters
             .filter((f) => f.show !== false)
             .map((f) => (
-              <Link
+              <FilterChipLink
                 key={f.href}
                 href={f.href}
                 prefetch
-                className={chipClass(f.active)}
+                active={f.active}
               >
                 {f.label}
-              </Link>
+              </FilterChipLink>
             ))}
-        </div>
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
+          <span
+            className="mx-1 hidden h-4 w-px bg-[var(--border)] sm:inline-block"
+            aria-hidden
+          />
           {liveStatusFilters.map((status) => {
             const href = buildFilterHref(
               { scope: sp.scope, area: sp.area },
@@ -507,67 +510,60 @@ export function IssuesListClient({
             );
             const active = sp.status === status;
             return (
-              <Link
-                key={href}
-                href={href}
-                prefetch
-                className={chipClass(active)}
-              >
+              <FilterChipLink key={href} href={href} prefetch active={active}>
                 {statusLabel(status, t)}
-              </Link>
+              </FilterChipLink>
             );
           })}
-          <button
-            type="button"
-            className={chipClass(
-              moreOpen || Boolean(sp.area) || settledActive,
-              true,
-            )}
+          <FilterChipButton
+            active={moreOpen || Boolean(sp.area) || settledActive}
+            dashed
             onClick={() => setMoreOpen((open) => !open)}
             aria-expanded={moreOpen}
           >
             {moreOpen ? t("issues.hideMoreFilters") : t("issues.moreFilters")}
-          </button>
+          </FilterChipButton>
         </div>
         {moreOpen ? (
-          <div className="space-y-2">
-            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
-              {settledStatusFilters.map((status) => {
-                const href = buildFilterHref(
-                  { scope: sp.scope, area: sp.area },
-                  { status },
-                );
-                const active = sp.status === status;
-                return (
-                  <Link
-                    key={href}
-                    href={href}
-                    prefetch
-                    className={chipClass(active, true)}
-                  >
-                    {statusLabel(status, t)}
-                  </Link>
-                );
-              })}
-            </div>
-            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
-              {areaFilters.map((f) => (
-                <Link
-                  key={f.href}
-                  href={f.href}
+          <div className="-mx-1 flex flex-wrap items-center gap-1 px-1">
+            {settledStatusFilters.map((status) => {
+              const href = buildFilterHref(
+                { scope: sp.scope, area: sp.area },
+                { status },
+              );
+              const active = sp.status === status;
+              return (
+                <FilterChipLink
+                  key={href}
+                  href={href}
                   prefetch
-                  className={chipClass(f.active)}
+                  active={active}
+                  dashed
                 >
-                  {f.label}
-                </Link>
-              ))}
-            </div>
+                  {statusLabel(status, t)}
+                </FilterChipLink>
+              );
+            })}
+            <span
+              className="mx-1 hidden h-4 w-px bg-[var(--border)] sm:inline-block"
+              aria-hidden
+            />
+            {areaFilters.map((f) => (
+              <FilterChipLink
+                key={f.href}
+                href={f.href}
+                prefetch
+                active={f.active}
+              >
+                {f.label}
+              </FilterChipLink>
+            ))}
           </div>
         ) : null}
       </div>
 
       {issues.length === 0 ? (
-        <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
+        <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-raised)]">
           <div className="space-y-3 px-[var(--row-px)] py-10 text-center">
             <p className="text-sm text-[var(--muted)]">
               {sp.scope || sp.status || sp.area
@@ -639,23 +635,10 @@ export function IssuesListClient({
                       }
                       editor={({ close }) => titleEditor(issue, close)}
                     />
-                    <InlineEditable
-                      className="shrink-0"
-                      editable={canStatus}
-                      display={
-                        <StatusBadge status={issue.status as AppIssueStatus} />
-                      }
-                      editor={({ close }) => statusEditor(issue, close)}
-                    />
+                    {statusControl(issue, canStatus)}
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <InlineEditable
-                      editable={canEditContent}
-                      display={
-                        <ScopeBadge scope={issue.scope as AppIssueScope} />
-                      }
-                      editor={({ close }) => scopeEditor(issue, close)}
-                    />
+                    {scopeControl(issue, canEditContent)}
                     <InlineEditable
                       editable={canSeverity}
                       display={
@@ -665,15 +648,7 @@ export function IssuesListClient({
                       }
                       editor={({ close }) => severityEditor(issue, close)}
                     />
-                    <InlineEditable
-                      editable={canAssign}
-                      display={
-                        <span className="rounded-md bg-[var(--hover)] px-2 py-0.5 text-xs text-[var(--muted)]">
-                          {issue.assignee?.name ?? t("common.unassigned")}
-                        </span>
-                      }
-                      editor={({ close }) => assigneeEditor(issue, close)}
-                    />
+                    {assigneeControl(issue, canAssign)}
                   </div>
                   <p
                     className="text-xs text-[var(--muted)]"
@@ -746,31 +721,17 @@ export function IssuesListClient({
                   <EditableGridCell
                     rowIndex={rowIndex}
                     colIndex={1}
-                    editable={canEditContent}
-                    display={
-                      <ScopeBadge scope={issue.scope as AppIssueScope} />
-                    }
-                    editor={({ close }) => scopeEditor(issue, close)}
+                    display={scopeControl(issue, canEditContent)}
                   />
                   <EditableGridCell
                     rowIndex={rowIndex}
                     colIndex={2}
-                    editable={canStatus}
-                    display={
-                      <StatusBadge status={issue.status as AppIssueStatus} />
-                    }
-                    editor={({ close }) => statusEditor(issue, close)}
+                    display={statusControl(issue, canStatus)}
                   />
                   <EditableGridCell
                     rowIndex={rowIndex}
                     colIndex={3}
-                    editable={canAssign}
-                    display={
-                      <p className="truncate text-sm text-[var(--muted)]">
-                        {issue.assignee?.name ?? t("common.unassigned")}
-                      </p>
-                    }
-                    editor={({ close }) => assigneeEditor(issue, close)}
+                    display={assigneeControl(issue, canAssign)}
                   />
                   <EditableGridCell
                     rowIndex={rowIndex}

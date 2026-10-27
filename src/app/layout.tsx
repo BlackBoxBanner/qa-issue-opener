@@ -1,26 +1,24 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
-import { Geist, Geist_Mono } from "next/font/google";
+import { IBM_Plex_Mono, Space_Grotesk } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { AppToaster } from "@/components/app-toaster";
 import {
   THEME_BOOTSTRAP_SCRIPT,
   ThemeBootstrap,
 } from "@/components/theme-sync";
-import {
-  LOCALE_BOOTSTRAP_SCRIPT,
-  LocaleBootstrap,
-} from "@/i18n/locale-sync";
+import { LOCALE_BOOTSTRAP_SCRIPT, LocaleBootstrap } from "@/i18n/locale-sync";
 import { LOCALE_COOKIE_NAME, normalizeLocale } from "@/i18n/locales";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const ibmPlexMono = IBM_Plex_Mono({
+  variable: "--font-ibm-plex-mono",
+  weight: ["400", "500", "600"],
   subsets: ["latin"],
 });
 
@@ -46,7 +44,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang={initialLocale}
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${spaceGrotesk.variable} ${ibmPlexMono.variable} h-full antialiased`}
     >
       <head>
         <script
@@ -63,9 +61,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <AppToaster />
         </Providers>
         {process.env.NODE_ENV === "development" ? (
-          <>
-            {/* impeccable-live-slot */}
-          </>
+          <>{/* impeccable-live-slot */}</>
         ) : null}
       </body>
     </html>

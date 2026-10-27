@@ -134,7 +134,7 @@ export function ApiKeysSection() {
         </p>
       </div>
 
-      <div className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
+      <div className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)] bg-[var(--surface-raised)]">
         <div className="px-4 py-4 sm:px-5">
           <div className="mb-4 flex items-center gap-2">
             <KeyRound className="h-4 w-4 text-[var(--muted)]" />

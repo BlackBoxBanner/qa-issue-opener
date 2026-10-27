@@ -9,6 +9,11 @@ import { applyAppearance } from "@/components/theme-sync";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PageHeader } from "@/components/ui/page-header";
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@/components/ui/segmented-control";
 import {
   Select,
   SelectContent,
@@ -16,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { applyLocale, useLocale } from "@/i18n/locale-provider";
 import {
   localizedIssueScopes,
@@ -31,7 +37,6 @@ import {
   type UserPreferences,
   type PreferenceNotificationType,
 } from "@/lib/user-preferences";
-import { cn } from "@/lib/utils";
 import { ApiKeysSection } from "@/app/(app)/settings/api-keys-section";
 
 const NO_DEFAULT = "__none__";
@@ -70,7 +75,10 @@ export function SettingsClient({
   useEffect(() => {
     const onAppearance = (e: Event) => {
       const detail = (
-        e as CustomEvent<{ theme?: ThemePreference; density?: DensityPreference }>
+        e as CustomEvent<{
+          theme?: ThemePreference;
+          density?: DensityPreference;
+        }>
       ).detail;
       if (!detail) return;
       setPreferences((prev) => {
@@ -194,124 +202,123 @@ export function SettingsClient({
   }
 
   return (
-    <div className="space-y-8">
-      <section className="space-y-1">
-        <p className="text-sm font-medium text-[var(--accent)]">
-          {t("settings.eyebrow")}
-        </p>
-        <h1 className="text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-2xl">
-          {t("settings.title")}
-        </h1>
-        <p className="text-sm text-[var(--muted)]">{t("settings.subtitle")}</p>
-      </section>
+    <div className="w-full space-y-6">
+      <PageHeader
+        eyebrow={t("settings.eyebrow")}
+        title={t("settings.title")}
+        description={t("settings.subtitle")}
+      />
 
-      <section className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
-        <div className="px-4 py-4 sm:px-5">
-          <div className="mb-4 flex items-center gap-2">
+      <section className="rounded-md border border-[var(--border)] bg-[var(--surface-raised)]">
+        <div className="border-b border-[var(--border)] px-5 py-4">
+          <div className="flex items-center gap-2">
             <UserRound className="h-4 w-4 text-[var(--muted)]" />
             <h2 className="text-sm font-semibold text-[var(--ink)]">
               {t("settings.profileTitle")}
             </h2>
           </div>
-          <form onSubmit={onSaveName} className="space-y-2">
+        </div>
+        <form onSubmit={onSaveName} className="grid gap-4 px-5 py-5">
+          <div className="space-y-2">
             <Label htmlFor="display-name">{t("settings.displayName")}</Label>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Input
-                id="display-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-                minLength={2}
-                maxLength={80}
-                placeholder={t("settings.displayNamePlaceholder")}
-              />
-              <Button
-                type="submit"
-                className="w-full shrink-0 sm:w-auto"
-                disabled={pending || !nameDirty}
-              >
-                <Save className="h-4 w-4" />
-                {t("settings.saveName")}
-              </Button>
-            </div>
+            <Input
+              id="display-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              minLength={2}
+              maxLength={80}
+              placeholder={t("settings.displayNamePlaceholder")}
+            />
             <p className="text-xs text-[var(--muted)]">
               {t("common.usernameRoleMeta", {
                 username: user.username,
                 role: roleLabel(user.role, t),
               })}
             </p>
-          </form>
-        </div>
+          </div>
+          <div>
+            <Button
+              type="submit"
+              disabled={pending || !nameDirty}
+            >
+              <Save className="h-4 w-4" />
+              {t("settings.saveName")}
+            </Button>
+          </div>
+        </form>
+      </section>
 
-        <div className="px-4 py-4 sm:px-5">
-          <div className="mb-4 flex items-center gap-2">
+      <section className="rounded-md border border-[var(--border)] bg-[var(--surface-raised)]">
+        <div className="border-b border-[var(--border)] px-5 py-4">
+          <div className="flex items-center gap-2">
             <KeyRound className="h-4 w-4 text-[var(--muted)]" />
             <h2 className="text-sm font-semibold text-[var(--ink)]">
               {t("settings.passwordTitle")}
             </h2>
           </div>
-          <form onSubmit={onChangePassword} className="grid max-w-md gap-3">
-            <div className="space-y-2">
-              <Label htmlFor="current-password">
-                {t("settings.currentPassword")}
-              </Label>
-              <Input
-                id="current-password"
-                type="password"
-                autoComplete="current-password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                required
-                placeholder={t("settings.currentPasswordPlaceholder")}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="new-password">{t("settings.newPassword")}</Label>
-              <Input
-                id="new-password"
-                type="password"
-                autoComplete="new-password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                required
-                minLength={8}
-                placeholder={t("settings.newPasswordPlaceholder")}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="confirm-password">
-                {t("settings.confirmPassword")}
-              </Label>
-              <Input
-                id="confirm-password"
-                type="password"
-                autoComplete="new-password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-                minLength={8}
-                placeholder={t("settings.confirmPasswordPlaceholder")}
-              />
-            </div>
-            <div>
-              <Button type="submit" variant="secondary" className="w-full sm:w-auto" disabled={pending}>
-                {t("settings.changePassword")}
-              </Button>
-            </div>
-          </form>
         </div>
+        <form onSubmit={onChangePassword} className="grid gap-4 px-5 py-5 md:grid-cols-3">
+          <div className="space-y-2">
+            <Label htmlFor="current-password">
+              {t("settings.currentPassword")}
+            </Label>
+            <Input
+              id="current-password"
+              type="password"
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              required
+              placeholder={t("settings.currentPasswordPlaceholder")}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="new-password">{t("settings.newPassword")}</Label>
+            <Input
+              id="new-password"
+              type="password"
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              required
+              minLength={8}
+              placeholder={t("settings.newPasswordPlaceholder")}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="confirm-password">
+              {t("settings.confirmPassword")}
+            </Label>
+            <Input
+              id="confirm-password"
+              type="password"
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              required
+              minLength={8}
+              placeholder={t("settings.confirmPasswordPlaceholder")}
+            />
+          </div>
+          <div className="md:col-span-3">
+            <Button type="submit" variant="secondary" disabled={pending}>
+              {t("settings.changePassword")}
+            </Button>
+          </div>
+        </form>
       </section>
 
-      <section className="space-y-3">
-        <div>
+      <section className="rounded-md border border-[var(--border)] bg-[var(--surface-raised)]">
+        <div className="border-b border-[var(--border)] px-5 py-4">
           <h2 className="text-sm font-semibold text-[var(--ink)]">
             {t("settings.notificationsTitle")}
           </h2>
-          <p className="text-sm text-[var(--muted)]">
+          <p className="mt-1 text-sm text-[var(--muted)]">
             {t("settings.notificationsSubtitle")}
           </p>
         </div>
-        <div className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
+        <div className="divide-y divide-[var(--border)]">
           {NOTIFICATION_TYPE_VALUES.map((value) => {
             const label = t(`notifications.type_${value}_label`);
             const description = t(`notifications.type_${value}_description`);
@@ -319,7 +326,7 @@ export function SettingsClient({
             return (
               <div
                 key={value}
-                className="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-5"
+                className="flex items-center justify-between gap-4 px-5 py-4"
               >
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-[var(--ink)]">
@@ -329,155 +336,87 @@ export function SettingsClient({
                     {description}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={!muted}
-                  onClick={() => toggleMute(value)}
-                  className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
-                >
-                  <span
-                    className={cn(
-                      "relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-150",
-                      !muted
-                        ? "bg-[var(--primary)]"
-                        : "bg-[var(--border-strong)]",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "inline-block h-[1.125rem] w-[1.125rem] rounded-full bg-[var(--surface-raised)] shadow-sm transition-transform duration-150",
-                        !muted ? "translate-x-[1.375rem]" : "translate-x-0.5",
-                      )}
-                    />
-                  </span>
-                  <span className="sr-only">
-                    {muted
+                <Switch
+                  checked={!muted}
+                  onCheckedChange={() => toggleMute(value)}
+                  aria-label={
+                    muted
                       ? t("settings.unmute", { label })
-                      : t("settings.mute", { label })}
-                  </span>
-                </button>
+                      : t("settings.mute", { label })
+                  }
+                />
               </div>
             );
           })}
         </div>
       </section>
 
-      <section className="space-y-3">
-        <div>
+      <section className="rounded-md border border-[var(--border)] bg-[var(--surface-raised)]">
+        <div className="border-b border-[var(--border)] px-5 py-4">
           <h2 className="text-sm font-semibold text-[var(--ink)]">
             {t("settings.appearanceTitle")}
           </h2>
-          <p className="text-sm text-[var(--muted)]">
+          <p className="mt-1 text-sm text-[var(--muted)]">
             {t("settings.appearanceSubtitle")}
           </p>
         </div>
-        <div className="grid gap-5 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:p-5">
+        <div className="grid gap-5 px-5 py-5 md:grid-cols-3">
           <div className="space-y-2">
             <Label id="language-label">{t("settings.language")}</Label>
-            <div
-              role="radiogroup"
+            <SegmentedControl
               aria-labelledby="language-label"
-              className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1 sm:max-w-sm"
+              value={locale}
+              onValueChange={(value) =>
+                patchPreferences({ locale: value as AppLocale })
+              }
+              className="grid w-full grid-cols-2"
             >
-              {(
-                [
-                  { value: "en" as AppLocale, label: t("settings.languageEn") },
-                  { value: "th" as AppLocale, label: t("settings.languageTh") },
-                ] as const
-              ).map((option) => {
-                const selected = locale === option.value;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => patchPreferences({ locale: option.value })}
-                    className={cn(
-                      "rounded-md px-3 py-2.5 text-sm font-medium transition-colors duration-150 min-h-11",
-                      selected
-                        ? "bg-[var(--surface-raised)] text-[var(--ink)] shadow-sm"
-                        : "text-[var(--muted)] hover:text-[var(--ink)]",
-                    )}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
+              <SegmentedControlItem value="en">
+                {t("settings.languageEn")}
+              </SegmentedControlItem>
+              <SegmentedControlItem value="th">
+                {t("settings.languageTh")}
+              </SegmentedControlItem>
+            </SegmentedControl>
           </div>
           <div className="space-y-2">
             <Label id="theme-label">{t("settings.theme")}</Label>
-            <div
-              role="radiogroup"
+            <SegmentedControl
               aria-labelledby="theme-label"
-              className="grid grid-cols-3 gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1 sm:max-w-md"
+              value={preferences.theme}
+              onValueChange={(value) =>
+                patchPreferences({ theme: value as ThemePreference })
+              }
+              className="grid w-full grid-cols-3"
             >
-              {(
-                [
-                  { value: "system", label: t("settings.themeSystem") },
-                  { value: "light", label: t("settings.themeLight") },
-                  { value: "dark", label: t("settings.themeDark") },
-                ] as const
-              ).map((option) => {
-                const selected = preferences.theme === option.value;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => patchPreferences({ theme: option.value })}
-                    className={cn(
-                      "rounded-md px-3 py-2.5 text-sm font-medium transition-colors duration-150 min-h-11",
-                      selected
-                        ? "bg-[var(--surface-raised)] text-[var(--ink)] shadow-sm"
-                        : "text-[var(--muted)] hover:text-[var(--ink)]",
-                    )}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
+              <SegmentedControlItem value="system">
+                {t("settings.themeSystem")}
+              </SegmentedControlItem>
+              <SegmentedControlItem value="light">
+                {t("settings.themeLight")}
+              </SegmentedControlItem>
+              <SegmentedControlItem value="dark">
+                {t("settings.themeDark")}
+              </SegmentedControlItem>
+            </SegmentedControl>
           </div>
           <div className="space-y-2">
             <Label id="density-label">{t("settings.density")}</Label>
-            <div
-              role="radiogroup"
+            <SegmentedControl
               aria-labelledby="density-label"
-              className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1 sm:max-w-sm"
+              value={preferences.density}
+              onValueChange={(value) =>
+                patchPreferences({ density: value as DensityPreference })
+              }
+              className="grid w-full grid-cols-2"
             >
-              {(
-                [
-                  {
-                    value: "comfortable",
-                    label: t("settings.densityComfortable"),
-                  },
-                  { value: "compact", label: t("settings.densityCompact") },
-                ] as const
-              ).map((option) => {
-                const selected = preferences.density === option.value;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => patchPreferences({ density: option.value })}
-                    className={cn(
-                      "rounded-md px-3 py-2.5 text-sm font-medium transition-colors duration-150 min-h-11",
-                      selected
-                        ? "bg-[var(--surface-raised)] text-[var(--ink)] shadow-sm"
-                        : "text-[var(--muted)] hover:text-[var(--ink)]",
-                    )}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
+              <SegmentedControlItem value="comfortable">
+                {t("settings.densityComfortable")}
+              </SegmentedControlItem>
+              <SegmentedControlItem value="compact">
+                {t("settings.densityCompact")}
+              </SegmentedControlItem>
+            </SegmentedControl>
             <p className="text-xs text-[var(--muted)]">
               {t("settings.densityHint")}
             </p>
@@ -485,16 +424,16 @@ export function SettingsClient({
         </div>
       </section>
 
-      <section className="space-y-3">
-        <div>
+      <section className="rounded-md border border-[var(--border)] bg-[var(--surface-raised)]">
+        <div className="border-b border-[var(--border)] px-5 py-4">
           <h2 className="text-sm font-semibold text-[var(--ink)]">
             {t("settings.defaultsTitle")}
           </h2>
-          <p className="text-sm text-[var(--muted)]">
+          <p className="mt-1 text-sm text-[var(--muted)]">
             {t("settings.defaultsSubtitle")}
           </p>
         </div>
-        <div className="grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:p-5 md:grid-cols-3">
+        <div className="grid gap-4 px-5 py-5 md:grid-cols-3">
           <div className="space-y-2">
             <Label htmlFor="default-scope">{t("settings.ownership")}</Label>
             <Select

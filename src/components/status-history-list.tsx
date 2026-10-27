@@ -23,7 +23,7 @@ export function StatusHistoryList({
   const t = useT();
 
   return (
-    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
+    <section className="rounded-lg border border-[var(--border)] bg-[var(--surface-raised)]">
       <div className="border-b border-[var(--border)] px-5 py-3">
         <h2 className="text-sm font-semibold text-[var(--ink)]">
           {t("issues.activityTitle")}
@@ -41,7 +41,7 @@ export function StatusHistoryList({
                   className={cn(
                     "mt-1 h-2.5 w-2.5 rounded-full",
                     index === items.length - 1
-                      ? "bg-[var(--primary)]"
+                      ? "bg-[var(--ink)]"
                       : "bg-[var(--border-strong)]",
                   )}
                 />

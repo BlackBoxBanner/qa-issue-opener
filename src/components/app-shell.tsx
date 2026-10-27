@@ -133,10 +133,12 @@ function SideNav({
   nav,
   pathname,
   onNavigate,
+  inverted = false,
 }: {
   nav: NavItem[];
   pathname: string;
   onNavigate?: () => void;
+  inverted?: boolean;
 }) {
   const t = useT();
   return (
@@ -153,20 +155,31 @@ function SideNav({
               href={link.href}
               onClick={onNavigate}
               className={cn(
-                "flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150",
-                active && !showChildren
-                  ? "bg-[var(--primary)] text-[var(--primary-fg)]"
-                  : active && showChildren
-                    ? "bg-[var(--surface)] text-[var(--ink)]"
-                    : "text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)]",
+                "group flex min-h-9 items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors duration-150",
+                inverted
+                  ? active && !showChildren
+                    ? "bg-[var(--chrome-fg)]/12 text-[var(--chrome-fg)]"
+                    : "text-[var(--chrome-muted)] hover:bg-[var(--chrome-fg)]/8 hover:text-[var(--chrome-fg)]"
+                  : active && !showChildren
+                    ? "bg-[var(--ink)] text-[var(--primary-fg)]"
+                    : active && showChildren
+                      ? "bg-[var(--hover)] text-[var(--ink)]"
+                      : "text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--ink)]",
               )}
             >
-              <Icon className="h-4 w-4 shrink-0" />
+              <Icon className="h-4 w-4 shrink-0 opacity-85" />
               {t(link.labelKey)}
             </PendingNavLink>
 
             {showChildren ? (
-              <div className="mt-0.5 ml-3 space-y-0.5 border-l border-[var(--border)] pl-2">
+              <div
+                className={cn(
+                  "mt-0.5 ml-3 space-y-0.5 border-l pl-2",
+                  inverted
+                    ? "border-[var(--chrome-fg)]/15"
+                    : "border-[var(--border)]",
+                )}
+              >
                 {link.children!.map((child) => {
                   const ChildIcon = child.icon;
                   const childActive = child.match(pathname);
@@ -176,13 +189,17 @@ function SideNav({
                       href={child.href}
                       onClick={onNavigate}
                       className={cn(
-                        "flex min-h-10 items-center gap-2 rounded-lg px-3 py-1.5 text-sm transition-colors duration-150",
-                        childActive
-                          ? "bg-[var(--primary)] font-medium text-[var(--primary-fg)]"
-                          : "text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)]",
+                        "flex min-h-8 items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] transition-colors duration-150",
+                        inverted
+                          ? childActive
+                            ? "bg-[var(--chrome-fg)]/12 font-medium text-[var(--chrome-fg)]"
+                            : "text-[var(--chrome-muted)] hover:bg-[var(--chrome-fg)]/8 hover:text-[var(--chrome-fg)]"
+                          : childActive
+                            ? "bg-[var(--ink)] font-medium text-[var(--primary-fg)]"
+                            : "text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--ink)]",
                       )}
                     >
-                      <ChildIcon className="h-3.5 w-3.5 shrink-0" />
+                      <ChildIcon className="h-3.5 w-3.5 shrink-0 opacity-85" />
                       {t(child.labelKey)}
                     </PendingNavLink>
                   );
@@ -211,6 +228,7 @@ export function AppShell({
   const t = useT();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [backdropReady, setBackdropReady] = useState(false);
   const [menuPath, setMenuPath] = useState(pathname);
   const drawerId = useId();
 
@@ -234,7 +252,13 @@ export function AppShell({
   ];
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setBackdropReady(false);
+      return;
+    }
+    // Avoid the opening click falling through onto the backdrop and
+    // immediately closing the drawer ("nav disappears").
+    const arm = window.setTimeout(() => setBackdropReady(true), 80);
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
@@ -242,6 +266,7 @@ export function AppShell({
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
+      window.clearTimeout(arm);
       document.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = prev;
     };
@@ -249,69 +274,83 @@ export function AppShell({
 
   return (
     <NavigationPendingProvider>
-      <div className="min-h-screen bg-[var(--bg)]">
+      <div className="flex min-h-dvh w-full flex-col bg-transparent">
         <PrefetchRoutes hrefs={warmHrefs} />
-        <header className="sticky top-0 z-50 border-b border-[var(--border)] bg-[color-mix(in_oklch,var(--surface-raised)_90%,transparent)] pt-[env(safe-area-inset-top)] backdrop-blur">
-          <div className="mx-auto flex h-14 max-w-6xl min-w-0 items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4">
-            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+
+        {/* Full-bleed chrome bar */}
+        <header className="sticky top-0 z-50 w-full border-b border-[color-mix(in_oklch,var(--chrome-fg)_12%,transparent)] bg-[var(--chrome)] pt-[env(safe-area-inset-top)] text-[var(--chrome-fg)]">
+          <div className="flex h-12 w-full min-w-0 items-center justify-between gap-3 px-3 sm:px-5 lg:px-7">
+            <div className="flex min-w-0 items-center gap-2">
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="shrink-0 md:hidden"
+                className="h-8 w-8 shrink-0 text-[var(--chrome-fg)] hover:bg-[var(--chrome-fg)]/10 hover:text-[var(--chrome-fg)] md:hidden"
                 aria-expanded={open}
                 aria-controls={drawerId}
                 onClick={() => setOpen((v) => !v)}
                 aria-label={open ? t("nav.closeMenu") : t("nav.openMenu")}
               >
-                {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+                {open ? (
+                  <X className="h-4 w-4" />
+                ) : (
+                  <Menu className="h-4 w-4" />
+                )}
               </Button>
               <PendingNavLink
                 href={homePathForRole(user.role)}
-                className="flex min-w-0 items-center gap-2 font-semibold text-[var(--ink)]"
+                className="flex min-w-0 items-center gap-2.5 font-semibold text-[var(--chrome-fg)]"
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--primary)] text-[var(--primary-fg)]">
-                  <Bug className="h-4 w-4" />
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--chrome-fg)] text-[var(--chrome)]">
+                  <Bug className="h-3.5 w-3.5" />
                 </span>
-                <span className="truncate text-sm sm:max-w-[12rem] sm:text-base">
+                <span className="truncate font-mono text-[12px] tracking-[0.08em] uppercase sm:max-w-[18rem] sm:text-[13px]">
                   {orgNameSlot ?? orgName}
                 </span>
               </PendingNavLink>
             </div>
-            <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
+            <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5 [&_button]:text-[var(--chrome-muted)] [&_button:hover]:bg-[var(--chrome-fg)]/10 [&_button:hover]:text-[var(--chrome-fg)]">
               <AppearanceToggles />
               <NotificationBell />
               <PendingNavLink
                 href="/settings"
-                className="hidden rounded-md px-2 py-1 text-right transition-colors hover:bg-[var(--surface)] sm:block"
+                className="hidden rounded-md px-2 py-1 text-right transition-colors hover:bg-[var(--chrome-fg)]/10 sm:block"
                 title={t("common.openSettings")}
               >
-                <p className="text-sm font-medium text-[var(--ink)]">{user.name}</p>
-                <p className="text-[11px] uppercase tracking-wide text-[var(--muted)]">
+                <p className="text-[13px] font-medium leading-tight text-[var(--chrome-fg)]">
+                  {user.name}
+                </p>
+                <p className="font-mono text-[10px] tracking-wide text-[var(--chrome-muted)] uppercase">
                   {roleLabel(user.role, t)}
                 </p>
               </PendingNavLink>
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 size="sm"
+                className="text-[var(--chrome-muted)] hover:bg-[var(--chrome-fg)]/10 hover:text-[var(--chrome-fg)]"
                 onClick={() => signOut({ callbackUrl: "/login" })}
               >
-                <LogOut className="h-4 w-4" />
+                <LogOut className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">{t("nav.signOut")}</span>
               </Button>
             </div>
           </div>
         </header>
 
+        {/* Mobile drawer — full-height from top; backdrop armed after open */}
         <div className="md:hidden" aria-hidden={!open}>
           <button
             type="button"
-            tabIndex={open ? 0 : -1}
+            tabIndex={open && backdropReady ? 0 : -1}
             aria-label={t("nav.closeMenu")}
             className={cn(
-              "fixed inset-0 z-40 bg-black/40 transition-opacity duration-200",
-              open ? "opacity-100" : "pointer-events-none opacity-0",
+              "fixed inset-0 z-[55] bg-[color-mix(in_oklch,var(--chrome)_55%,transparent)] transition-opacity duration-200",
+              "outline-none focus:outline-none focus-visible:outline-none",
+              open ? "opacity-100" : "opacity-0",
+              open && backdropReady
+                ? "pointer-events-auto"
+                : "pointer-events-none",
             )}
             onClick={() => setOpen(false)}
           />
@@ -321,24 +360,52 @@ export function AppShell({
             aria-modal="true"
             aria-label={t("nav.navigation")}
             className={cn(
-              "fixed top-[calc(3.5rem+env(safe-area-inset-top))] bottom-0 left-0 z-40 flex w-[min(18rem,85vw)] flex-col overflow-y-auto border-r border-[var(--border)] bg-[var(--surface-raised)] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-xl transition-transform duration-200 ease-out",
+              "fixed inset-y-0 left-0 z-[60] flex h-dvh w-[min(var(--rail-w),88vw)] flex-col overflow-y-auto border-r border-[var(--border)] bg-[var(--sidebar)] pt-[env(safe-area-inset-top)] pb-[max(1rem,env(safe-area-inset-bottom))] transition-transform duration-200 ease-out",
               open ? "translate-x-0" : "-translate-x-full",
             )}
           >
-            <SideNav
-              nav={nav}
-              pathname={pathname}
-              onNavigate={() => setOpen(false)}
-            />
+            <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-[var(--border)] px-3">
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--ink)] text-[var(--primary-fg)]">
+                  <Bug className="h-3.5 w-3.5" />
+                </span>
+                <span className="truncate font-mono text-[11px] tracking-[0.08em] text-[var(--ink)] uppercase">
+                  {orgNameSlot ?? orgName}
+                </span>
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 shrink-0"
+                onClick={() => setOpen(false)}
+                aria-label={t("nav.closeMenu")}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-3 py-3">
+              <SideNav
+                nav={nav}
+                pathname={pathname}
+                onNavigate={() => setOpen(false)}
+              />
+            </div>
           </aside>
         </div>
 
-        <div className="mx-auto grid max-w-6xl gap-4 px-3 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:gap-6 sm:px-4 sm:py-6 md:grid-cols-[200px_minmax(0,1fr)] lg:grid-cols-[220px_minmax(0,1fr)]">
-          <aside className="hidden h-fit rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-2 md:sticky md:top-[calc(4.5rem+env(safe-area-inset-top))] md:block">
+        {/* Full-width edge-to-edge workspace */}
+        <div className="flex w-full min-w-0 flex-1">
+          <aside
+            className="sticky top-[calc(3rem+env(safe-area-inset-top))] hidden h-[calc(100dvh-3rem-env(safe-area-inset-top))] w-[var(--rail-w)] shrink-0 overflow-y-auto border-r border-[var(--border)] bg-[var(--sidebar)]/90 px-3 py-5 backdrop-blur-sm md:block"
+            aria-label={t("nav.navigation")}
+          >
             <SideNav nav={nav} pathname={pathname} />
           </aside>
 
-          <main className="min-w-0">{children}</main>
+          <main className="min-w-0 flex-1 px-3 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-5 lg:px-8 xl:px-10">
+            {children}
+          </main>
         </div>
       </div>
     </NavigationPendingProvider>

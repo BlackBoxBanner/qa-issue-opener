@@ -144,6 +144,7 @@ const en = {
     filterNeedsMe: "Needs me",
     filterMyIssues: "My issues",
     filterAssignedToMe: "Assigned to me",
+    filterView: "View",
     moreFilters: "More filters",
     hideMoreFilters: "Hide extra filters",
     colTitle: "Title",

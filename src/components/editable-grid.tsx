@@ -172,7 +172,12 @@ export function EditableGrid({
 
   return (
     <EditableGridContext.Provider value={value}>
-      <div className={cn("overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]", className)}>
+      <div
+        className={cn(
+          "overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-raised)]",
+          className,
+        )}
+      >
         {children}
       </div>
     </EditableGridContext.Provider>
@@ -189,7 +194,7 @@ export function EditableGridHeader({
   return (
     <div
       className={cn(
-        "hidden gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-[var(--row-px)] py-2 text-xs font-medium uppercase tracking-wide text-[var(--muted)] lg:grid",
+        "hidden gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-[var(--row-px)] py-2 text-xs font-medium text-[var(--muted)] lg:grid",
         className,
       )}
     >
@@ -208,7 +213,7 @@ export function EditableGridRow({
   return (
     <div
       className={cn(
-        "border-b border-[var(--border)] last:border-b-0 hover:bg-[var(--surface)]",
+        "border-b border-[var(--border)]/80 last:border-b-0",
         className,
       )}
     >
@@ -253,8 +258,7 @@ export function EditableGridCell({
   } = useGrid();
   const cellRef = useRef<HTMLDivElement>(null);
   const hasEditor = editor != null;
-  const isFocused =
-    focus?.row === rowIndex && focus?.col === colIndex;
+  const isFocused = focus?.row === rowIndex && focus?.col === colIndex;
   const isEditing =
     editing?.row === rowIndex && editing?.col === colIndex && hasEditor;
 
@@ -304,9 +308,7 @@ export function EditableGridCell({
   }
 
   const editorNode =
-    typeof editor === "function"
-      ? editor({ close: stopEdit })
-      : editor;
+    typeof editor === "function" ? editor({ close: stopEdit }) : editor;
 
   return (
     <div
@@ -317,9 +319,6 @@ export function EditableGridCell({
       aria-selected={isFocused}
       className={cn(
         "min-w-0 outline-none",
-        isFocused &&
-          !isEditing &&
-          "relative z-[1] ring-2 ring-inset ring-[var(--focus)]",
         editable && !editOnDoubleClick && "cursor-pointer",
         className,
       )}
@@ -352,7 +351,7 @@ export function EditableGridCell({
           {editorNode}
         </div>
       ) : (
-        display
+        <div className="w-fit max-w-full">{display}</div>
       )}
     </div>
   );
@@ -375,8 +374,7 @@ export function InlineEditable({
   const [editing, setEditing] = useState(false);
   const hasEditor = editor != null;
   const close = useCallback(() => setEditing(false), []);
-  const editorNode =
-    typeof editor === "function" ? editor({ close }) : editor;
+  const editorNode = typeof editor === "function" ? editor({ close }) : editor;
 
   if (editing && hasEditor) {
     return (
@@ -556,7 +554,7 @@ export function GridSelectEditor({
     >
       <SelectTrigger
         id={id}
-        className={cn("h-8 min-h-8 px-2 text-sm", className)}
+        className={cn("h-8 min-h-8 min-w-[11rem] px-2 text-sm", className)}
         onKeyDown={(e) => {
           if (e.key === "Escape") {
             e.preventDefault();
@@ -566,7 +564,77 @@ export function GridSelectEditor({
       >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent className="min-w-[11rem]">
+        {options.map((option) => (
+          <SelectItem
+            key={option.value}
+            value={option.value}
+            disabled={option.disabled}
+            textValue={option.textValue}
+          >
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+/** Always-visible Select for grid cells (resting UI is the Select, not a badge). */
+export function GridSelectControl({
+  value,
+  options,
+  onSave,
+  disabled,
+  placeholder,
+  className,
+}: {
+  value: string;
+  options: GridSelectOption[];
+  onSave: (next: string) => void | Promise<void>;
+  disabled?: boolean;
+  placeholder?: string;
+  className?: string;
+}) {
+  const [saving, setSaving] = useState(false);
+  const id = useId();
+
+  async function commit(next: string) {
+    if (next === value) return;
+    setSaving(true);
+    try {
+      await onSave(next);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Select
+      value={value}
+      onValueChange={(next) => {
+        void commit(next);
+      }}
+      disabled={disabled || saving}
+    >
+      <SelectTrigger
+        id={id}
+        variant="ghost"
+        className={cn(
+          "gap-1 text-sm",
+          "disabled:cursor-default disabled:opacity-100 disabled:[&_svg]:hidden",
+          "[&>span]:flex-none",
+          className,
+        )}
+        onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        <SelectValue placeholder={placeholder}>
+          {options.find((option) => option.value === value)?.textValue ??
+            placeholder}
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent className="min-w-[11rem]">
         {options.map((option) => (
           <SelectItem
             key={option.value}

@@ -30,6 +30,8 @@ import {
   type FeatureRequestAction,
 } from "@/lib/permissions";
 import { buttonVariants } from "@/components/ui/button";
+import { FilterChipLink } from "@/components/ui/filter-chip";
+import { PageHeader } from "@/components/ui/page-header";
 import { cn } from "@/lib/utils";
 
 const GRID_COLS = "grid-cols-[minmax(0,1fr)_120px_96px]";
@@ -63,15 +65,6 @@ function buildFilterHref(
   }
   const qs = params.toString();
   return qs ? `/feature-requests?${qs}` : "/feature-requests";
-}
-
-function chipClass(active: boolean) {
-  return cn(
-    "inline-flex min-h-10 shrink-0 items-center rounded-md border px-3 py-1.5 text-xs font-medium",
-    active
-      ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]"
-      : "border-[var(--border)] bg-[var(--surface-raised)] text-[var(--muted)] hover:text-[var(--ink)]",
-  );
 }
 
 export function FeatureRequestsLoadingFallback() {
@@ -132,9 +125,7 @@ export function FeatureRequestsListClient({
             t,
           ),
         );
-        setRows((prev) =>
-          prev.map((r) => (r.id === row.id ? previous : r)),
-        );
+        setRows((prev) => prev.map((r) => (r.id === row.id ? previous : r)));
         return false;
       }
       const data = await res.json();
@@ -146,8 +137,7 @@ export function FeatureRequestsListClient({
                   ...r,
                   status: data.featureRequest.status,
                   updatedAt:
-                    data.featureRequest.updatedAt ??
-                    new Date().toISOString(),
+                    data.featureRequest.updatedAt ?? new Date().toISOString(),
                 }
               : r,
           ),
@@ -201,43 +191,40 @@ export function FeatureRequestsListClient({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-2xl">
-            {t("featureRequests.title")}
-          </h1>
-          <p className="text-sm text-[var(--muted)]">
-            {t("featureRequests.subtitle")}
-          </p>
-        </div>
-        {canCreate ? (
-          <Link
-            href="/feature-requests/new"
-            className={cn(buttonVariants(), "shrink-0")}
-          >
-            {t("featureRequests.newRequest")}
-          </Link>
-        ) : null}
-      </div>
+    <div className="w-full space-y-5">
+      <PageHeader
+        eyebrow={t("nav.featureRequests")}
+        title={t("featureRequests.title")}
+        description={t("featureRequests.subtitle")}
+        actions={
+          canCreate ? (
+            <Link
+              href="/feature-requests/new"
+              className={cn(buttonVariants({ size: "sm" }), "shrink-0")}
+            >
+              {t("featureRequests.newRequest")}
+            </Link>
+          ) : null
+        }
+      />
 
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        <Link href="/feature-requests" className={chipClass(!sp.status)}>
+      <div className="-mx-1 flex flex-wrap gap-1 border-b border-[var(--border)] px-1 pb-3">
+        <FilterChipLink href="/feature-requests" active={!sp.status}>
           {t("featureRequests.filterAll")}
-        </Link>
+        </FilterChipLink>
         {FEATURE_REQUEST_STATUS_VALUES.map((status) => (
-          <Link
+          <FilterChipLink
             key={status}
             href={buildFilterHref(filterBase, { status, page: undefined })}
-            className={chipClass(sp.status === status)}
+            active={sp.status === status}
           >
             {featureRequestStatusLabel(status, t)}
-          </Link>
+          </FilterChipLink>
         ))}
       </div>
 
       {rows.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface-raised)] px-4 py-10 text-center">
+        <div className="rounded-lg border border-dashed border-[var(--border)] bg-[var(--surface-raised)] px-4 py-10 text-center">
           <p className="text-sm text-[var(--muted)]">
             {t("featureRequests.empty")}
           </p>
@@ -335,10 +322,7 @@ export function FeatureRequestsListClient({
                     colIndex={1}
                     editable={canChangeStatus}
                     display={
-                      <StatusBadge
-                        status={row.status}
-                        kind="featureRequest"
-                      />
+                      <StatusBadge status={row.status} kind="featureRequest" />
                     }
                     editor={({ close }) => statusEditor(row, close)}
                   />

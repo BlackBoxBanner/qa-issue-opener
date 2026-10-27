@@ -56,24 +56,29 @@ export default function NewFeatureRequestForm() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="min-w-0 w-full max-w-none space-y-5">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-2xl">
+        <p className="font-mono text-[11px] font-medium tracking-[0.14em] text-[var(--muted)] uppercase">
+          {t("nav.newFeatureRequest")}
+        </p>
+        <h1 className="mt-1 text-[1.75rem] font-semibold tracking-tight text-[var(--ink)] sm:text-[2rem]">
           {t("featureRequests.createTitle")}
         </h1>
-        <p className="text-sm text-[var(--muted)]">
+        <p className="mt-1 text-sm text-[var(--muted)]">
           {t("featureRequests.createSubtitle")}
         </p>
       </div>
 
       <form
         onSubmit={onSubmit}
-        className="space-y-4 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:p-5"
+        className="space-y-4 rounded-md border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:p-6"
       >
         <div className="space-y-2">
           <Label htmlFor="fr-title">
             {t("featureRequests.titleLabel")}{" "}
-            <span className="text-[var(--muted)]">({t("common.required")})</span>
+            <span className="text-[var(--muted)]">
+              ({t("common.required")})
+            </span>
           </Label>
           <Input
             id="fr-title"
@@ -89,7 +94,9 @@ export default function NewFeatureRequestForm() {
         <div className="space-y-2">
           <Label htmlFor="fr-description">
             {t("featureRequests.descriptionLabel")}{" "}
-            <span className="text-[var(--muted)]">({t("common.required")})</span>
+            <span className="text-[var(--muted)]">
+              ({t("common.required")})
+            </span>
           </Label>
           <Textarea
             id="fr-description"
@@ -102,14 +109,10 @@ export default function NewFeatureRequestForm() {
           />
         </div>
 
-        {error ? (
-          <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>
-        ) : null}
+        {error ? <p className="text-sm text-[var(--ink)]">{error}</p> : null}
 
         <Button type="submit" disabled={loading}>
-          {loading
-            ? t("common.creating")
-            : t("featureRequests.submit")}
+          {loading ? t("common.creating") : t("featureRequests.submit")}
         </Button>
       </form>
     </div>

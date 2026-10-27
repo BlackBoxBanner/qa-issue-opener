@@ -11,7 +11,7 @@ export function PageLoading({
         <div className="h-8 w-48 animate-pulse rounded-md bg-[var(--surface)]" />
         <div className="h-4 w-72 max-w-full animate-pulse rounded-md bg-[var(--surface)]" />
       </div>
-      <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
+      <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-raised)]">
         {Array.from({ length: rows }).map((_, i) => (
           <div
             key={i}
@@ -35,13 +35,13 @@ export function DetailLoading() {
         <div className="h-4 w-40 animate-pulse rounded-md bg-[var(--surface)]" />
       </div>
       <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
-        <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4">
+        <div className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] p-4">
           <div className="h-4 w-full animate-pulse rounded bg-[var(--surface)]" />
           <div className="h-4 w-5/6 animate-pulse rounded bg-[var(--surface)]" />
           <div className="h-4 w-4/6 animate-pulse rounded bg-[var(--surface)]" />
           <div className="mt-6 h-40 animate-pulse rounded-lg bg-[var(--surface)]" />
         </div>
-        <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4">
+        <div className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] p-4">
           <div className="h-4 w-24 animate-pulse rounded bg-[var(--surface)]" />
           <div className="h-9 w-full animate-pulse rounded bg-[var(--surface)]" />
           <div className="h-9 w-full animate-pulse rounded bg-[var(--surface)]" />
@@ -54,7 +54,7 @@ export function DetailLoading() {
 export function HistoryLoading() {
   return (
     <section
-      className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]"
+      className="rounded-lg border border-[var(--border)] bg-[var(--surface-raised)]"
       aria-busy="true"
       aria-label="Loading activity"
     >
@@ -80,7 +80,7 @@ export function HistoryLoading() {
 export function ChatLoading() {
   return (
     <div
-      className="flex h-[min(28rem,calc(100dvh-12rem))] min-h-[18rem] flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]"
+      className="flex h-[min(28rem,calc(100dvh-12rem))] min-h-[18rem] flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-raised)]"
       aria-busy="true"
       aria-label="Loading chat"
     >

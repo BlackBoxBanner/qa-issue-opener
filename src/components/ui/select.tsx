@@ -11,18 +11,23 @@ export const SelectValue = SelectPrimitive.Value;
 
 export const SelectTrigger = React.forwardRef<
   React.ComponentRef<typeof SelectPrimitive.Trigger>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>
->(({ className, children, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger> & {
+    variant?: "default" | "ghost";
+  }
+>(({ className, children, variant = "default", ...props }, ref) => (
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex h-[var(--control-h)] min-h-[var(--control-h)] w-full min-w-0 items-center justify-between gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--surface-raised)] px-3 text-base text-[var(--ink)] transition-[border-color,box-shadow,background-color] duration-150 ease-out sm:text-sm",
-      "hover:bg-[var(--hover)]",
-      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]",
+      "flex min-w-0 items-center justify-between gap-2 rounded-md text-base text-[var(--ink)] outline-none transition-colors duration-150 ease-out sm:text-sm",
+      "focus:outline-none focus-visible:outline-none focus-visible:ring-0 focus-visible:shadow-none",
       "disabled:cursor-not-allowed disabled:opacity-50",
       "data-[placeholder]:text-[var(--muted)]",
       "[&>span]:flex [&>span]:min-w-0 [&>span]:flex-1 [&>span]:items-center [&>span]:overflow-hidden",
       "[&_svg]:pointer-events-none [&_svg]:shrink-0",
+      variant === "default" &&
+        "h-[var(--control-h)] min-h-[var(--control-h)] w-full border border-[var(--border-strong)] bg-[var(--surface-raised)] px-3 hover:bg-[var(--surface-raised)] data-[state=open]:bg-[var(--surface-raised)]",
+      variant === "ghost" &&
+        "h-auto min-h-8 w-auto max-w-full border-0 bg-transparent px-1.5 py-1 shadow-none hover:bg-transparent data-[state=open]:bg-transparent active:bg-transparent",
       className,
     )}
     {...props}
@@ -56,7 +61,8 @@ export const SelectContent = React.forwardRef<
       <SelectPrimitive.Viewport
         className={cn(
           "p-1",
-          position === "popper" && "w-full min-w-[var(--radix-select-trigger-width)]",
+          position === "popper" &&
+            "w-full min-w-[var(--radix-select-trigger-width)]",
         )}
       >
         {children}

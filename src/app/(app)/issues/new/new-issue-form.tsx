@@ -4,13 +4,19 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/button";
+import { ChoiceTile, ChoiceTileGroup } from "@/components/ui/choice-tile";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { PageHeader } from "@/components/ui/page-header";
 import {
-  MediaUrlsField,
-  cleanMediaUrls,
-} from "@/components/media-urls-field";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { MediaUrlsField, cleanMediaUrls } from "@/components/media-urls-field";
 import { useT } from "@/i18n/locale-provider";
 import {
   featureRequestStatusLabel,
@@ -18,7 +24,6 @@ import {
   mapApiError,
 } from "@/i18n/labels";
 import { type AppIssueScope } from "@/lib/types";
-import { cn } from "@/lib/utils";
 
 type FeatureRequestOption = {
   id: string;
@@ -92,7 +97,9 @@ export default function NewIssueForm({
       const data = await res.json().catch(() => ({}));
       setError(
         mapApiError(
-          typeof data.error === "string" ? data.error : "Could not create issue",
+          typeof data.error === "string"
+            ? data.error
+            : "Could not create issue",
           t,
         ),
       );
@@ -104,23 +111,20 @@ export default function NewIssueForm({
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-2xl">
-          {t("issues.createTitle")}
-        </h1>
-        <p className="text-sm text-[var(--muted)]">
-          {t("issues.createSubtitle", {
-            mediaPolicy: requireMedia
-              ? t("issues.mediaRequired")
-              : t("issues.mediaOptional"),
-          })}
-        </p>
-      </div>
+    <div className="min-w-0 w-full max-w-none space-y-5">
+      <PageHeader
+        eyebrow={t("nav.newIssue")}
+        title={t("issues.createTitle")}
+        description={t("issues.createSubtitle", {
+          mediaPolicy: requireMedia
+            ? t("issues.mediaRequired")
+            : t("issues.mediaOptional"),
+        })}
+      />
 
       <form
         onSubmit={onSubmit}
-        className="space-y-5 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:p-5"
+        className="w-full max-w-none space-y-5 rounded-md border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:p-6"
       >
         {featureRequests.length > 0 ? (
           <div className="space-y-1.5">
@@ -130,55 +134,51 @@ export default function NewIssueForm({
                 ({t("common.optional")})
               </span>
             </Label>
-            <select
-              id="featureRequestId"
-              value={featureRequestId}
-              onChange={(e) => setFeatureRequestId(e.target.value)}
-              className="flex h-10 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)]"
+            <Select
+              value={featureRequestId || "__none__"}
+              onValueChange={(value) =>
+                setFeatureRequestId(value === "__none__" ? "" : value)
+              }
             >
-              <option value="">{t("issues.noFeatureRequest")}</option>
-              {featureRequests.map((fr) => (
-                <option key={fr.id} value={fr.id}>
-                  {fr.title} ({featureRequestStatusLabel(fr.status, t)})
-                </option>
-              ))}
-            </select>
+              <SelectTrigger id="featureRequestId">
+                <SelectValue placeholder={t("issues.noFeatureRequest")} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none__">
+                  {t("issues.noFeatureRequest")}
+                </SelectItem>
+                {featureRequests.map((fr) => (
+                  <SelectItem key={fr.id} value={fr.id}>
+                    {fr.title} ({featureRequestStatusLabel(fr.status, t)})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         ) : null}
 
         <fieldset className="space-y-2">
           <legend className="inline-flex flex-wrap items-center gap-1.5 text-sm font-medium text-[var(--ink)]">
             <span>{t("issues.scope")}</span>
-            <span className="rounded bg-[var(--danger-soft)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--danger)]">
+            <span className="rounded bg-[var(--danger-soft)] px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wide text-[var(--danger)] uppercase">
               {t("common.required")}
             </span>
           </legend>
           <p className="text-xs text-[var(--muted)]">{t("issues.scopeHint")}</p>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {scopes.map((option) => {
-              const selected = scope === option.value;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setScope(option.value)}
-                  className={cn(
-                    "rounded-lg border px-3 py-3 text-left transition-colors duration-150",
-                    selected
-                      ? "border-[var(--primary)] bg-[var(--selected)] ring-1 ring-[var(--primary)]"
-                      : "border-[var(--border)] hover:border-[var(--border-strong)] hover:bg-[var(--surface)]",
-                  )}
-                >
-                  <span className="block text-sm font-medium text-[var(--ink)]">
-                    {option.label}
-                  </span>
-                  <span className="mt-1 block text-xs text-[var(--muted)]">
-                    {option.description}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <ChoiceTileGroup
+            value={scope}
+            onValueChange={(value) => setScope(value as AppIssueScope)}
+            aria-label={t("issues.scope")}
+          >
+            {scopes.map((option) => (
+              <ChoiceTile
+                key={option.value}
+                value={option.value}
+                title={option.label}
+                description={option.description}
+              />
+            ))}
+          </ChoiceTileGroup>
         </fieldset>
 
         <div className="space-y-1.5">
@@ -248,7 +248,11 @@ export default function NewIssueForm({
         />
 
         {error ? <p className="text-sm text-[var(--danger)]">{error}</p> : null}
-        <Button type="submit" className="w-full sm:w-auto" disabled={loading || !scope}>
+        <Button
+          type="submit"
+          className="w-full sm:w-auto"
+          disabled={loading || !scope}
+        >
           {loading ? t("common.creating") : t("issues.submit")}
         </Button>
       </form>

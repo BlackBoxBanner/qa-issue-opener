@@ -103,10 +103,10 @@ export function FeatureRequestDetailClient({
         </Link>
       </div>
 
-      <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:p-5">
+      <div className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 space-y-2">
-            <h1 className="text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-2xl">
+            <h1 className="text-[1.75rem] font-semibold tracking-tight text-[var(--ink)]">
               {fr.title}
             </h1>
             <div className="flex flex-wrap items-center gap-2">
@@ -154,9 +154,7 @@ export function FeatureRequestDetailClient({
           </div>
         ) : null}
 
-        {error ? (
-          <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>
-        ) : null}
+        {error ? <p className="text-sm text-[var(--ink)]">{error}</p> : null}
       </div>
 
       <div className="space-y-3">
@@ -173,11 +171,11 @@ export function FeatureRequestDetailClient({
         </div>
 
         {fr.issues.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-[var(--border)] px-4 py-6 text-center text-sm text-[var(--muted)]">
+          <p className="rounded-lg border border-dashed border-[var(--border)] px-4 py-6 text-center text-sm text-[var(--muted)]">
             {t("featureRequests.noLinkedIssues")}
           </p>
         ) : (
-          <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
+          <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-raised)]">
             {fr.issues.map((issue) => (
               <li key={issue.id}>
                 <HoverPrefetchLink

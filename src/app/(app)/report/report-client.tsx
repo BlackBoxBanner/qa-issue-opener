@@ -99,7 +99,7 @@ export function ReportClient({
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-2xl">
+          <h1 className="text-[1.75rem] font-semibold tracking-tight text-[var(--ink)]">
             {t(isWorkspace ? "progress.title" : "report.title")}
           </h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
@@ -221,11 +221,7 @@ export function ReportClient({
                         {item.title}
                       </p>
                       <p className="mt-0.5 break-words text-xs text-[var(--muted)]">
-                        {localizeAttentionReason(
-                          item.reason,
-                          t,
-                          isWorkspace,
-                        )}
+                        {localizeAttentionReason(item.reason, t, isWorkspace)}
                       </p>
                     </div>
                     <div className="shrink-0">
@@ -239,324 +235,335 @@ export function ReportClient({
         </>
       )}
 
-      <details className="group rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
-        <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-[var(--ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2 sm:px-5 [&::-webkit-details-marker]:hidden">
+      <details className="group rounded-lg border border-[var(--border)] bg-[var(--surface-raised)]">
+        <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-[var(--ink)] outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 sm:px-5 [&::-webkit-details-marker]:hidden">
           {t("report.moreStats")}
         </summary>
         <div className="space-y-6 border-t border-[var(--border)] px-4 py-4 sm:px-5 sm:py-5">
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold text-[var(--ink)]">
-          {t("report.overview")}
-        </h2>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-          <ActionCountTile
-            label={t("report.reported")}
-            value={report.totals.reported}
-            href={isWorkspace ? issuesHref() : "/issues?scope=mine"}
-            quiet
-          />
-          <ActionCountTile
-            label={t("report.resolved")}
-            value={report.totals.resolved}
-            quiet
-          />
-          <ActionCountTile
-            label={t("report.cancelled")}
-            value={report.totals.cancelled}
-            quiet
-          />
-          <ActionCountTile
-            label={t("report.resolveRate")}
-            value={pct(report.rates.resolveRate)}
-            hint={t("report.resolveRateHint")}
-            quiet
-          />
-          <ActionCountTile
-            label={t("report.reopenRate")}
-            value={pct(report.rates.reopenRate)}
-            hint={t(
-              isWorkspace
-                ? "progress.reopenRateHint"
-                : "report.reopenRateHint",
-            )}
-            quiet
-          />
-        </div>
-      </section>
+          <section className="space-y-3">
+            <h2 className="text-sm font-semibold text-[var(--ink)]">
+              {t("report.overview")}
+            </h2>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+              <ActionCountTile
+                label={t("report.reported")}
+                value={report.totals.reported}
+                href={isWorkspace ? issuesHref() : "/issues?scope=mine"}
+                quiet
+              />
+              <ActionCountTile
+                label={t("report.resolved")}
+                value={report.totals.resolved}
+                quiet
+              />
+              <ActionCountTile
+                label={t("report.cancelled")}
+                value={report.totals.cancelled}
+                quiet
+              />
+              <ActionCountTile
+                label={t("report.resolveRate")}
+                value={pct(report.rates.resolveRate)}
+                hint={t("report.resolveRateHint")}
+                quiet
+              />
+              <ActionCountTile
+                label={t("report.reopenRate")}
+                value={pct(report.rates.reopenRate)}
+                hint={t(
+                  isWorkspace
+                    ? "progress.reopenRateHint"
+                    : "report.reopenRateHint",
+                )}
+                quiet
+              />
+            </div>
+          </section>
 
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold text-[var(--ink)]">
-          {t("report.qualityTitle")}
-        </h2>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <ActionCountTile
-            label={t("report.withMedia")}
-            value={`${report.totals.withMedia}/${report.totals.reported}`}
-            hint={pct(report.rates.mediaCoverage)}
-            quiet
-          />
-          <ActionCountTile
-            label={t("report.withHowToRecreate")}
-            value={`${report.totals.withReproductionSteps}/${report.totals.reported}`}
-            hint={pct(report.rates.reproductionCoverage)}
-            quiet
-          />
-          <ActionCountTile
-            label={t("report.cancelRate")}
-            value={pct(report.rates.cancelRate)}
-            hint={t("report.cancelRateHint")}
-            quiet
-          />
-        </div>
-      </section>
+          <section className="space-y-3">
+            <h2 className="text-sm font-semibold text-[var(--ink)]">
+              {t("report.qualityTitle")}
+            </h2>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <ActionCountTile
+                label={t("report.withMedia")}
+                value={`${report.totals.withMedia}/${report.totals.reported}`}
+                hint={pct(report.rates.mediaCoverage)}
+                quiet
+              />
+              <ActionCountTile
+                label={t("report.withHowToRecreate")}
+                value={`${report.totals.withReproductionSteps}/${report.totals.reported}`}
+                hint={pct(report.rates.reproductionCoverage)}
+                quiet
+              />
+              <ActionCountTile
+                label={t("report.cancelRate")}
+                value={pct(report.rates.cancelRate)}
+                hint={t("report.cancelRateHint")}
+                quiet
+              />
+            </div>
+          </section>
 
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold text-[var(--ink)]">
-          {t("report.throughput")}
-        </h2>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <ActionCountTile
-            label={t("report.created7d")}
-            value={report.throughput.createdLast7Days}
-            quiet
-          />
-          <ActionCountTile
-            label={t("report.created30d")}
-            value={report.throughput.createdLast30Days}
-            quiet
-          />
-          <ActionCountTile
-            label={t("report.resolved7d")}
-            value={report.throughput.resolvedLast7Days}
-            quiet
-          />
-          <ActionCountTile
-            label={t("report.resolved30d")}
-            value={report.throughput.resolvedLast30Days}
-            quiet
-          />
-        </div>
-      </section>
+          <section className="space-y-3">
+            <h2 className="text-sm font-semibold text-[var(--ink)]">
+              {t("report.throughput")}
+            </h2>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <ActionCountTile
+                label={t("report.created7d")}
+                value={report.throughput.createdLast7Days}
+                quiet
+              />
+              <ActionCountTile
+                label={t("report.created30d")}
+                value={report.throughput.createdLast30Days}
+                quiet
+              />
+              <ActionCountTile
+                label={t("report.resolved7d")}
+                value={report.throughput.resolvedLast7Days}
+                quiet
+              />
+              <ActionCountTile
+                label={t("report.resolved30d")}
+                value={report.throughput.resolvedLast30Days}
+                quiet
+              />
+            </div>
+          </section>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("report.statusBreakdown")}</CardTitle>
-            <CardDescription>
-              {t(
-                isWorkspace
-                  ? "progress.statusBreakdownHint"
-                  : "report.statusBreakdownHint",
-              )}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {statuses.map((status) => {
-              const count = report.statusCounts[status.value];
-              const share = report.totals.reported
-                ? count / report.totals.reported
-                : 0;
-              return (
-                <HoverPrefetchLink
-                  key={status.value}
-                  href={
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <Card>
+              <CardHeader>
+                <CardTitle>{t("report.statusBreakdown")}</CardTitle>
+                <CardDescription>
+                  {t(
                     isWorkspace
-                      ? issuesHref(`status=${status.value}`)
-                      : `/issues?scope=mine&status=${status.value}`
-                  }
-                  className="block min-w-0 rounded-lg border border-[var(--border)] px-3 py-2 transition-colors hover:bg-[var(--hover)]"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-[var(--ink)]">
-                        {status.label}
-                      </p>
-                      <p className="truncate text-xs text-[var(--muted)]">
-                        {status.description}
-                      </p>
-                    </div>
-                    <p className="text-lg font-semibold tabular-nums text-[var(--ink)]">
-                      {count}
-                    </p>
-                  </div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--surface)]">
-                    <div
-                      className="h-full rounded-full bg-[var(--primary)]"
-                      style={{ width: `${Math.max(share * 100, count ? 4 : 0)}%` }}
-                    />
-                  </div>
-                </HoverPrefetchLink>
-              );
-            })}
-          </CardContent>
-        </Card>
+                      ? "progress.statusBreakdownHint"
+                      : "report.statusBreakdownHint",
+                  )}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {statuses.map((status) => {
+                  const count = report.statusCounts[status.value];
+                  const share = report.totals.reported
+                    ? count / report.totals.reported
+                    : 0;
+                  return (
+                    <HoverPrefetchLink
+                      key={status.value}
+                      href={
+                        isWorkspace
+                          ? issuesHref(`status=${status.value}`)
+                          : `/issues?scope=mine&status=${status.value}`
+                      }
+                      className="block min-w-0 rounded-lg border border-[var(--border)] px-3 py-2 transition-colors hover:bg-[var(--hover)]"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-[var(--ink)]">
+                            {status.label}
+                          </p>
+                          <p className="truncate text-xs text-[var(--muted)]">
+                            {status.description}
+                          </p>
+                        </div>
+                        <p className="text-lg font-semibold tabular-nums text-[var(--ink)]">
+                          {count}
+                        </p>
+                      </div>
+                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--surface)]">
+                        <div
+                          className="h-full rounded-full bg-[var(--ink)]"
+                          style={{
+                            width: `${Math.max(share * 100, count ? 4 : 0)}%`,
+                          }}
+                        />
+                      </div>
+                    </HoverPrefetchLink>
+                  );
+                })}
+              </CardContent>
+            </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("report.scopeBreakdown")}</CardTitle>
-            <CardDescription>
-              {t(
-                isWorkspace
-                  ? "progress.scopeBreakdownHint"
-                  : "report.scopeBreakdownHint",
-              )}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {scopes.map((scope) => {
-              const count = report.scopeCounts[scope.value];
-              const share = report.totals.reported
-                ? count / report.totals.reported
-                : 0;
-              return (
-                <HoverPrefetchLink
-                  key={scope.value}
-                  href={
+            <Card>
+              <CardHeader>
+                <CardTitle>{t("report.scopeBreakdown")}</CardTitle>
+                <CardDescription>
+                  {t(
                     isWorkspace
-                      ? issuesHref(`area=${scope.value}`)
-                      : `/issues?scope=mine&area=${scope.value}`
-                  }
-                  className="block min-w-0 rounded-lg border border-[var(--border)] px-3 py-2 transition-colors hover:bg-[var(--hover)]"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-[var(--ink)]">
-                        {scope.label}
-                      </p>
-                      <p className="truncate text-xs text-[var(--muted)]">
-                        {scope.description}
-                      </p>
-                    </div>
-                    <p className="text-lg font-semibold tabular-nums text-[var(--ink)]">
-                      {count}
-                    </p>
-                  </div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--surface)]">
-                    <div
-                      className="h-full rounded-full bg-[var(--accent)]"
-                      style={{ width: `${Math.max(share * 100, count ? 4 : 0)}%` }}
-                    />
-                  </div>
-                </HoverPrefetchLink>
-              );
-            })}
-          </CardContent>
-        </Card>
-      </div>
+                      ? "progress.scopeBreakdownHint"
+                      : "report.scopeBreakdownHint",
+                  )}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {scopes.map((scope) => {
+                  const count = report.scopeCounts[scope.value];
+                  const share = report.totals.reported
+                    ? count / report.totals.reported
+                    : 0;
+                  return (
+                    <HoverPrefetchLink
+                      key={scope.value}
+                      href={
+                        isWorkspace
+                          ? issuesHref(`area=${scope.value}`)
+                          : `/issues?scope=mine&area=${scope.value}`
+                      }
+                      className="block min-w-0 rounded-lg border border-[var(--border)] px-3 py-2 transition-colors hover:bg-[var(--hover)]"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-[var(--ink)]">
+                            {scope.label}
+                          </p>
+                          <p className="truncate text-xs text-[var(--muted)]">
+                            {scope.description}
+                          </p>
+                        </div>
+                        <p className="text-lg font-semibold tabular-nums text-[var(--ink)]">
+                          {count}
+                        </p>
+                      </div>
+                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--surface)]">
+                        <div
+                          className="h-full rounded-full bg-[var(--accent)]"
+                          style={{
+                            width: `${Math.max(share * 100, count ? 4 : 0)}%`,
+                          }}
+                        />
+                      </div>
+                    </HoverPrefetchLink>
+                  );
+                })}
+              </CardContent>
+            </Card>
+          </div>
 
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold text-[var(--ink)]">
-          {t("report.agingBacklog")}
-        </h2>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <ActionCountTile
-            label={t("report.openOver3Days")}
-            value={report.aging.over3Days}
-            quiet
-          />
-          <ActionCountTile
-            label={t("report.openOver7Days")}
-            value={report.aging.over7Days}
-            quiet
-          />
-          <ActionCountTile
-            label={t("report.openOver14Days")}
-            value={report.aging.over14Days}
-            quiet
-          />
-          <ActionCountTile
-            label={t("report.avgOpenAge")}
-            value={t("common.ageDays", { days: report.aging.avgOpenAgeDays })}
-            quiet
-          />
-        </div>
-      </section>
+          <section className="space-y-3">
+            <h2 className="text-sm font-semibold text-[var(--ink)]">
+              {t("report.agingBacklog")}
+            </h2>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <ActionCountTile
+                label={t("report.openOver3Days")}
+                value={report.aging.over3Days}
+                quiet
+              />
+              <ActionCountTile
+                label={t("report.openOver7Days")}
+                value={report.aging.over7Days}
+                quiet
+              />
+              <ActionCountTile
+                label={t("report.openOver14Days")}
+                value={report.aging.over14Days}
+                quiet
+              />
+              <ActionCountTile
+                label={t("report.avgOpenAge")}
+                value={t("common.ageDays", {
+                  days: report.aging.avgOpenAgeDays,
+                })}
+                quiet
+              />
+            </div>
+          </section>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              {t(isWorkspace ? "progress.oldestTitle" : "report.oldestTitle")}
-            </CardTitle>
-            <CardDescription>{t("report.oldestSubtitle")}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {report.oldestOpen.length === 0 ? (
-              <p className="text-sm text-[var(--muted)]">
-                {t("report.oldestEmpty")}
-              </p>
-            ) : (
-              report.oldestOpen.map((item) => (
-                <HoverPrefetchLink
-                  key={item.id}
-                  href={`/issues/${item.id}`}
-                  className="flex min-w-0 flex-col gap-2 rounded-lg border border-[var(--border)] px-3 py-3 transition-colors hover:bg-[var(--hover)]"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="min-w-0 flex-1 break-words font-medium text-[var(--ink)]">
-                      {item.title}
-                    </p>
-                    <span className="shrink-0 text-xs tabular-nums text-[var(--muted)]">
-                      {t("common.ageDays", { days: item.ageDays })}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <StatusBadge status={item.status} />
-                    <ScopeBadge scope={item.scope} />
-                    <span className="text-xs text-[var(--muted)]">
-                      {item.assignee ?? t("common.unassigned")}
-                    </span>
-                  </div>
-                </HoverPrefetchLink>
-              ))
-            )}
-          </CardContent>
-        </Card>
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  {t(
+                    isWorkspace ? "progress.oldestTitle" : "report.oldestTitle",
+                  )}
+                </CardTitle>
+                <CardDescription>{t("report.oldestSubtitle")}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {report.oldestOpen.length === 0 ? (
+                  <p className="text-sm text-[var(--muted)]">
+                    {t("report.oldestEmpty")}
+                  </p>
+                ) : (
+                  report.oldestOpen.map((item) => (
+                    <HoverPrefetchLink
+                      key={item.id}
+                      href={`/issues/${item.id}`}
+                      className="flex min-w-0 flex-col gap-2 rounded-lg border border-[var(--border)] px-3 py-3 transition-colors hover:bg-[var(--hover)]"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <p className="min-w-0 flex-1 break-words font-medium text-[var(--ink)]">
+                          {item.title}
+                        </p>
+                        <span className="shrink-0 text-xs tabular-nums text-[var(--muted)]">
+                          {t("common.ageDays", { days: item.ageDays })}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <StatusBadge status={item.status} />
+                        <ScopeBadge scope={item.scope} />
+                        <span className="text-xs text-[var(--muted)]">
+                          {item.assignee ?? t("common.unassigned")}
+                        </span>
+                      </div>
+                    </HoverPrefetchLink>
+                  ))
+                )}
+              </CardContent>
+            </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("report.recentlyResolved")}</CardTitle>
-            <CardDescription>
-              {t(
-                isWorkspace
-                  ? "progress.recentlyResolvedSubtitle"
-                  : "report.recentlyResolvedSubtitle",
-              )}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {report.recentResolved.length === 0 ? (
-              <p className="text-sm text-[var(--muted)]">
-                {t("report.recentlyResolvedEmpty")}
-              </p>
-            ) : (
-              report.recentResolved.map((item) => (
-                <HoverPrefetchLink
-                  key={`${item.id}-${item.resolvedAt}`}
-                  href={`/issues/${item.id}`}
-                  className="flex min-w-0 flex-col gap-1 rounded-lg border border-[var(--border)] px-3 py-3 transition-colors hover:bg-[var(--hover)] sm:flex-row sm:items-start sm:justify-between"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="break-words font-medium text-[var(--ink)]">
-                      {item.title}
-                    </p>
-                    <p className="text-xs text-[var(--muted)]">
-                      {t("common.resolvedAgo", {
-                        scope: scopeLabel(item.scope, t),
-                        when: formatDistanceToNow(new Date(item.resolvedAt), {
-                          addSuffix: true,
-                          locale: dateLocale,
-                        }),
-                      })}
-                    </p>
-                  </div>
-                  <StatusBadge status={"RESOLVED" as AppIssueStatus} />
-                </HoverPrefetchLink>
-              ))
-            )}
-          </CardContent>
-        </Card>
-      </div>
+            <Card>
+              <CardHeader>
+                <CardTitle>{t("report.recentlyResolved")}</CardTitle>
+                <CardDescription>
+                  {t(
+                    isWorkspace
+                      ? "progress.recentlyResolvedSubtitle"
+                      : "report.recentlyResolvedSubtitle",
+                  )}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {report.recentResolved.length === 0 ? (
+                  <p className="text-sm text-[var(--muted)]">
+                    {t("report.recentlyResolvedEmpty")}
+                  </p>
+                ) : (
+                  report.recentResolved.map((item) => (
+                    <HoverPrefetchLink
+                      key={`${item.id}-${item.resolvedAt}`}
+                      href={`/issues/${item.id}`}
+                      className="flex min-w-0 flex-col gap-1 rounded-lg border border-[var(--border)] px-3 py-3 transition-colors hover:bg-[var(--hover)] sm:flex-row sm:items-start sm:justify-between"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words font-medium text-[var(--ink)]">
+                          {item.title}
+                        </p>
+                        <p className="text-xs text-[var(--muted)]">
+                          {t("common.resolvedAgo", {
+                            scope: scopeLabel(item.scope, t),
+                            when: formatDistanceToNow(
+                              new Date(item.resolvedAt),
+                              {
+                                addSuffix: true,
+                                locale: dateLocale,
+                              },
+                            ),
+                          })}
+                        </p>
+                      </div>
+                      <StatusBadge status={"RESOLVED" as AppIssueStatus} />
+                    </HoverPrefetchLink>
+                  ))
+                )}
+              </CardContent>
+            </Card>
+          </div>
         </div>
       </details>
     </div>

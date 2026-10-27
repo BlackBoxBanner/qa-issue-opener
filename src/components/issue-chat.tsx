@@ -77,7 +77,8 @@ export function IssueChat({
           setHasMore(Boolean(data.hasMore));
         }
       } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
+        if (error instanceof DOMException && error.name === "AbortError")
+          return;
       }
     }
 
@@ -175,8 +176,8 @@ export function IssueChat({
   }
 
   return (
-    <div className="flex h-[min(32rem,calc(100dvh-11rem))] min-h-[18rem] flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
-      <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] px-3 py-3 sm:px-4">
+    <div className="flex h-[min(32rem,calc(100dvh-11rem))] min-h-[18rem] flex-col overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface-raised)]">
+      <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)]/50 px-3 py-3 sm:px-4">
         <div className="min-w-0">
           <h2 className="text-sm font-semibold text-[var(--ink)]">
             {t("issues.chatTitle")}
@@ -192,11 +193,16 @@ export function IssueChat({
           onClick={() => void refreshMessages()}
           disabled={refreshing || sending}
         >
-          <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} />
+          <RefreshCw
+            className={cn("h-3.5 w-3.5", refreshing && "animate-spin")}
+          />
           {t("issues.chatRefresh")}
         </Button>
       </div>
-      <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
+      <div
+        ref={listRef}
+        className="flex-1 space-y-3 overflow-y-auto px-5 py-4"
+      >
         {hasMore ? (
           <div className="flex justify-center pb-1">
             <Button
@@ -220,20 +226,39 @@ export function IssueChat({
             return (
               <div
                 key={m.id}
-                className={cn("flex", mine ? "justify-end" : "justify-start")}
+                className={cn(
+                  "flex items-end gap-0",
+                  mine ? "justify-end" : "justify-start",
+                )}
               >
+                {!mine ? (
+                  <svg
+                    aria-hidden
+                    viewBox="0 0 10 12"
+                    className="mb-1 h-3 w-2.5 shrink-0 text-[var(--surface)]"
+                  >
+                    <path
+                      d="M10 0v12L0 8V4z"
+                      fill="currentColor"
+                      stroke="var(--border)"
+                      strokeWidth="1"
+                    />
+                  </svg>
+                ) : null}
                 <div
                   className={cn(
-                    "max-w-[85%] rounded-2xl px-3 py-2 text-sm",
+                    "max-w-[min(85%,24rem)] px-3.5 py-2.5 text-sm",
                     mine
-                      ? "bg-[var(--primary)] text-[var(--primary-fg)]"
-                      : "bg-[var(--surface)] text-[var(--ink)]",
+                      ? "rounded-2xl rounded-br-md bg-[var(--ink)] text-[var(--primary-fg)]"
+                      : "rounded-2xl rounded-bl-md bg-[var(--surface)] text-[var(--ink)] ring-1 ring-[var(--border)]",
                   )}
                 >
                   <p
                     className={cn(
                       "mb-1 text-[11px]",
-                      mine ? "text-[var(--primary-fg)]/70" : "text-[var(--muted)]",
+                      mine
+                        ? "text-[var(--primary-fg)]/70"
+                        : "text-[var(--muted)]",
                     )}
                   >
                     {m.author.name} · {roleLabel(m.author.role, t)} ·{" "}
@@ -241,6 +266,15 @@ export function IssueChat({
                   </p>
                   <ChatMessageBody body={m.body} mine={mine} />
                 </div>
+                {mine ? (
+                  <svg
+                    aria-hidden
+                    viewBox="0 0 10 12"
+                    className="mb-1 h-3 w-2.5 shrink-0 text-[var(--ink)]"
+                  >
+                    <path d="M0 0v12l10-4V4z" fill="currentColor" />
+                  </svg>
+                ) : null}
               </div>
             );
           })
@@ -249,23 +283,34 @@ export function IssueChat({
       {canPost ? (
         <form
           onSubmit={onSubmit}
-          className="flex gap-2 border-t border-[var(--border)] p-3"
+          className="border-t border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4"
         >
-          <Textarea
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            placeholder={t("issues.chatPlaceholder")}
-            className="min-h-[44px] resize-none"
-            rows={2}
-          />
-          <Button
-            type="submit"
-            disabled={sending || refreshing || !body.trim()}
-            className="self-end gap-1.5 px-3"
-          >
-            <Send className="h-4 w-4" />
-            {t("issues.chatSend")}
-          </Button>
+          <div className="flex items-end gap-2 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-raised)] p-2 shadow-[inset_0_1px_0_color-mix(in_oklch,var(--ink)_6%,transparent)] focus-within:border-[var(--ink)]/35">
+            <Textarea
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              placeholder={t("issues.chatPlaceholder")}
+              className="!min-h-[48px] flex-1 resize-none !border-0 !bg-transparent px-2 py-2 !shadow-none focus-visible:!ring-0"
+              rows={2}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  if (!sending && !refreshing && body.trim()) {
+                    e.currentTarget.form?.requestSubmit();
+                  }
+                }
+              }}
+            />
+            <Button
+              type="submit"
+              size="icon"
+              disabled={sending || refreshing || !body.trim()}
+              className="mb-0.5 h-10 w-10 shrink-0 rounded-xl"
+              aria-label={t("issues.chatSend")}
+            >
+              <Send className="h-4 w-4" />
+            </Button>
+          </div>
         </form>
       ) : null}
     </div>

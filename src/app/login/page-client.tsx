@@ -12,13 +12,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { LOCALE_STORAGE_KEY } from "@/i18n/locales";
 import { useT } from "@/i18n/locale-provider";
 
@@ -81,19 +74,65 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-dvh items-center justify-center bg-[radial-gradient(ellipse_at_top,var(--login-glow)_0%,var(--bg)_55%,var(--surface)_100%)] px-4 py-16">
-      <div className="absolute top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))]">
-        <AppearanceToggles />
-      </div>
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--primary)] text-[var(--primary-fg)]">
+    <div className="grid min-h-dvh w-full lg:grid-cols-[minmax(0,1.1fr)_minmax(22rem,28rem)]">
+      <section className="relative hidden overflow-hidden bg-[var(--chrome)] text-[var(--chrome-fg)] lg:flex lg:flex-col lg:justify-between lg:p-10 xl:p-14">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-30"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, color-mix(in oklch, var(--chrome-fg) 18%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in oklch, var(--chrome-fg) 18%, transparent) 1px, transparent 1px)",
+            backgroundSize: "48px 48px",
+          }}
+          aria-hidden
+        />
+        <div className="relative flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-md bg-[var(--chrome-fg)] text-[var(--chrome)]">
             <Bug className="h-5 w-5" />
+          </span>
+          <p className="font-mono text-sm tracking-[0.14em] uppercase">
+            QA Issue Opener
+          </p>
+        </div>
+        <div className="relative max-w-xl space-y-4">
+          <p className="font-mono text-[11px] tracking-[0.18em] text-[var(--chrome-muted)] uppercase">
+            Signal Desk
+          </p>
+          <h1 className="text-4xl font-semibold tracking-tight xl:text-5xl">
+            {t("login.title")}
+          </h1>
+          <p className="max-w-md text-base text-[var(--chrome-muted)]">
+            {t("login.description")}
+          </p>
+        </div>
+        <p className="relative font-mono text-[11px] tracking-[0.12em] text-[var(--chrome-muted)] uppercase">
+          Full-width · Monochrome · Role-aware
+        </p>
+      </section>
+
+      <section className="relative flex min-h-dvh flex-col justify-center bg-[var(--surface-raised)] px-5 py-12 sm:px-8">
+        <div className="absolute top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))]">
+          <AppearanceToggles />
+        </div>
+        <div className="mx-auto w-full max-w-sm space-y-8">
+          <div className="space-y-2 lg:hidden">
+            <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-md bg-[var(--ink)] text-[var(--primary-fg)]">
+              <Bug className="h-5 w-5" />
+            </div>
+            <h1 className="text-2xl font-semibold tracking-tight text-[var(--ink)]">
+              {t("login.title")}
+            </h1>
+            <p className="text-sm text-[var(--muted)]">
+              {t("login.description")}
+            </p>
           </div>
-          <CardTitle className="text-xl">{t("login.title")}</CardTitle>
-          <CardDescription>{t("login.description")}</CardDescription>
-        </CardHeader>
-        <CardContent>
+          <div className="hidden space-y-1 lg:block">
+            <p className="font-mono text-[11px] tracking-[0.14em] text-[var(--muted)] uppercase">
+              Sign in
+            </p>
+            <h2 className="text-2xl font-semibold tracking-tight text-[var(--ink)]">
+              {t("login.title")}
+            </h2>
+          </div>
           <form onSubmit={onSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="username">{t("login.username")}</Label>
@@ -126,8 +165,8 @@ export default function LoginPage() {
               {loading ? t("login.signingIn") : t("login.submit")}
             </Button>
           </form>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     </div>
   );
 }

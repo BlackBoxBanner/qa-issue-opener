@@ -5,18 +5,24 @@ import { useT } from "@/i18n/locale-provider";
 import { featureRequestStatusLabel, statusLabel } from "@/i18n/labels";
 import { cn } from "@/lib/utils";
 
+/** Monochrome status chips — weight/contrast only, no hue. */
 const styles: Record<string, string> = {
-  OPEN: "bg-sky-500/15 text-sky-800 dark:text-sky-300",
-  IN_PROGRESS: "bg-amber-500/15 text-amber-900 dark:text-amber-300",
-  IN_TESTING: "bg-amber-500/15 text-amber-900 dark:text-amber-300",
-  DEPLOY_PENDING: "bg-orange-500/15 text-orange-900 dark:text-orange-300",
-  READY_TO_SHIP: "bg-indigo-500/15 text-indigo-900 dark:text-indigo-300",
-  RESOLVED: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300",
-  DONE: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300",
-  FAILED: "bg-rose-500/15 text-rose-800 dark:text-rose-300",
-  CLOSED: "bg-[var(--hover)] text-[var(--muted)]",
-  CANCELLED: "bg-[var(--hover)] text-[var(--muted)]",
-  REOPENED: "bg-rose-500/15 text-rose-800 dark:text-rose-300",
+  OPEN: "bg-[var(--hover)] text-[var(--ink)] ring-1 ring-[var(--border)]",
+  IN_PROGRESS:
+    "bg-[var(--selected)] font-semibold text-[var(--ink)] ring-1 ring-[var(--border-strong)]",
+  IN_TESTING:
+    "bg-[var(--selected)] font-semibold text-[var(--ink)] ring-1 ring-[var(--border-strong)]",
+  DEPLOY_PENDING:
+    "bg-[var(--surface)] text-[var(--ink)] ring-1 ring-dashed ring-[var(--border-strong)]",
+  READY_TO_SHIP:
+    "bg-[var(--ink)] text-[var(--primary-fg)]",
+  RESOLVED: "bg-[var(--hover)] text-[var(--muted)]",
+  DONE: "bg-[var(--hover)] text-[var(--muted)]",
+  FAILED: "bg-[var(--ink)] font-semibold text-[var(--primary-fg)]",
+  CLOSED: "bg-transparent text-[var(--muted)] ring-1 ring-[var(--border)]",
+  CANCELLED: "bg-transparent text-[var(--muted)] ring-1 ring-[var(--border)]",
+  REOPENED:
+    "bg-[var(--selected)] font-semibold text-[var(--ink)] ring-1 ring-[var(--ink)]/25",
 };
 
 export function StatusBadge({
@@ -32,7 +38,12 @@ export function StatusBadge({
       ? featureRequestStatusLabel(status, t)
       : statusLabel(status, t);
   return (
-    <Badge className={cn(styles[status] ?? "bg-[var(--hover)] text-[var(--muted)]")}>
+    <Badge
+      className={cn(
+        "truncate",
+        styles[status] ?? "bg-[var(--hover)] text-[var(--muted)]",
+      )}
+    >
       {label}
     </Badge>
   );

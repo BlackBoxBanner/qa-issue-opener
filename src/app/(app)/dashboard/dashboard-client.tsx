@@ -75,9 +75,9 @@ export function DashboardClient({
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-2xl">
+          <h1 className="text-[1.75rem] font-semibold tracking-tight text-[var(--ink)]">
             {t("dashboard.title")}
           </h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
@@ -88,7 +88,7 @@ export function DashboardClient({
           <Link
             href="/issues/new"
             prefetch
-            className={cn(buttonVariants(), "w-full sm:w-auto")}
+            className={cn(buttonVariants({ size: "sm" }), "w-full sm:w-auto")}
           >
             {t("dashboard.newIssue")}
           </Link>
@@ -101,12 +101,18 @@ export function DashboardClient({
             <CardTitle>{t("dashboard.empty")}</CardTitle>
             {isQa ? (
               <div className="pt-2">
-                <Link href="/issues/new" prefetch className={cn(buttonVariants())}>
+                <Link
+                  href="/issues/new"
+                  prefetch
+                  className={cn(buttonVariants())}
+                >
                   {t("dashboard.newIssue")}
                 </Link>
               </div>
             ) : (
-              <CardDescription>{t("dashboard.nextActionsHint")}</CardDescription>
+              <CardDescription>
+                {t("dashboard.nextActionsHint")}
+              </CardDescription>
             )}
           </CardHeader>
         </Card>
@@ -151,8 +157,8 @@ export function DashboardClient({
       )}
 
       {total > 0 ? (
-        <details className="group rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
-          <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-[var(--ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2 sm:px-5 [&::-webkit-details-marker]:hidden">
+        <details className="group rounded-lg border border-[var(--border)] bg-[var(--surface-raised)]">
+          <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-[var(--ink)] outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 sm:px-5 [&::-webkit-details-marker]:hidden">
             {t("dashboard.moreStats")}
           </summary>
           <div className="space-y-3 border-t border-[var(--border)] px-4 py-4 sm:px-5 sm:py-5">
@@ -186,7 +192,9 @@ export function DashboardClient({
         </CardHeader>
         <CardContent className="space-y-2 p-4 pt-0 sm:space-y-3 sm:p-5 sm:pt-0">
           {recent.length === 0 ? (
-            <p className="text-sm text-[var(--muted)]">{t("dashboard.emptyQueue")}</p>
+            <p className="text-sm text-[var(--muted)]">
+              {t("dashboard.emptyQueue")}
+            </p>
           ) : (
             recent.map((issue) => (
               <HoverPrefetchLink

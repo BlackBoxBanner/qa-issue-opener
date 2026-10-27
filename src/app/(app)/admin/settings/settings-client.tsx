@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/i18n/locale-provider";
 import {
@@ -243,7 +244,7 @@ export function AdminSettingsClient({
         <p className="text-sm font-medium text-[var(--accent)]">
           {t("admin.eyebrow")}
         </p>
-        <h1 className="text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-2xl">
+        <h1 className="text-[1.75rem] font-semibold tracking-tight text-[var(--ink)]">
           {t("admin.workspaceTitle")}
         </h1>
         <p className="text-sm text-[var(--muted)]">
@@ -251,10 +252,11 @@ export function AdminSettingsClient({
         </p>
       </section>
 
-      <div className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
+      <div className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)] bg-[var(--surface-raised)]">
         {WORKSPACE_SETTINGS.map((field) => {
           const value = draft[field.key] ?? field.defaultValue ?? "";
-          const dirty = (draft[field.key] ?? "") !== (baseline[field.key] ?? "");
+          const dirty =
+            (draft[field.key] ?? "") !== (baseline[field.key] ?? "");
           const i18n = FIELD_I18N[field.key];
           const label = i18n ? t(i18n.label) : field.label;
           const description = i18n ? t(i18n.description) : field.description;
@@ -276,7 +278,9 @@ export function AdminSettingsClient({
                     </span>
                   ) : null}
                 </div>
-                <p className="mt-1 text-sm text-[var(--muted)]">{description}</p>
+                <p className="mt-1 text-sm text-[var(--muted)]">
+                  {description}
+                </p>
               </div>
 
               <div>
@@ -288,28 +292,13 @@ export function AdminSettingsClient({
                     rows={3}
                   />
                 ) : field.type === "toggle" ? (
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={value === "true"}
-                    onClick={() =>
-                      setField(field.key, value === "true" ? "false" : "true")
+                  <Switch
+                    checked={value === "true"}
+                    onCheckedChange={(checked) =>
+                      setField(field.key, checked ? "true" : "false")
                     }
-                    className={cn(
-                      "relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]",
-                      value === "true"
-                        ? "bg-[var(--primary)]"
-                        : "bg-[var(--border-strong)]",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "inline-block h-5 w-5 rounded-full bg-[var(--surface-raised)] shadow transition-transform duration-150",
-                        value === "true" ? "translate-x-6" : "translate-x-1",
-                      )}
-                    />
-                    <span className="sr-only">{label}</span>
-                  </button>
+                    aria-label={label}
+                  />
                 ) : (
                   <Input
                     value={value}
@@ -323,7 +312,7 @@ export function AdminSettingsClient({
         })}
       </div>
 
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+      <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)]">
         <button
           type="button"
           className="flex w-full items-center justify-between px-4 py-3 text-left sm:px-5"
@@ -333,7 +322,9 @@ export function AdminSettingsClient({
             <p className="text-sm font-medium text-[var(--ink)]">
               {t("admin.advancedKeys")}
             </p>
-            <p className="text-xs text-[var(--muted)]">{t("admin.advancedHint")}</p>
+            <p className="text-xs text-[var(--muted)]">
+              {t("admin.advancedHint")}
+            </p>
           </div>
           <span className="text-xs font-medium text-[var(--muted)]">
             {advancedOpen ? t("common.hide") : t("common.show")}
@@ -406,7 +397,7 @@ export function AdminSettingsClient({
         ) : null}
       </section>
 
-      <section className="space-y-4 rounded-xl border border-[var(--danger)]/40 bg-[var(--danger-soft)]/40 p-4 sm:p-5">
+      <section className="space-y-4 rounded-lg border border-[var(--danger)]/40 bg-[var(--danger-soft)]/40 p-4 sm:p-5">
         <div className="flex items-start gap-3">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--danger)]" />
           <div>
@@ -431,7 +422,7 @@ export function AdminSettingsClient({
           />
         </div>
 
-        <div className="divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
+        <div className="divide-y divide-[var(--border)] overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-raised)]">
           {wipeActions.map((item) => (
             <div
               key={item.action}

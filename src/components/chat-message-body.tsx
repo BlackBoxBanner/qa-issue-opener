@@ -4,8 +4,7 @@ import { ExternalLink, Link2 } from "lucide-react";
 import { useT } from "@/i18n/locale-provider";
 import { cn } from "@/lib/utils";
 
-const URL_PATTERN =
-  /https?:\/\/[^\s<>'"\[\]{}|\\^`]+/gi;
+const URL_PATTERN = /https?:\/\/[^\s<>'"\[\]{}|\\^`]+/gi;
 
 function trimTrailingPunctuation(url: string): string {
   return url.replace(/[.,;:!?)]+$/g, "");
@@ -28,7 +27,11 @@ function youtubeVideoId(url: string): string | null {
     if (host === "youtube.com" || host === "m.youtube.com") {
       if (parsed.pathname === "/watch") return parsed.searchParams.get("v");
       const parts = parsed.pathname.split("/").filter(Boolean);
-      if (parts[0] === "shorts" || parts[0] === "embed" || parts[0] === "live") {
+      if (
+        parts[0] === "shorts" ||
+        parts[0] === "embed" ||
+        parts[0] === "live"
+      ) {
         return parts[1] || null;
       }
     }
@@ -50,13 +53,7 @@ function linkLabel(url: string): string {
   }
 }
 
-function LinkifiedText({
-  text,
-  mine,
-}: {
-  text: string;
-  mine: boolean;
-}) {
+function LinkifiedText({ text, mine }: { text: string; mine: boolean }) {
   const nodes: React.ReactNode[] = [];
   let lastIndex = 0;
   const regex = new RegExp(URL_PATTERN.source, "gi");
@@ -103,13 +100,7 @@ function LinkifiedText({
   );
 }
 
-function LinkEmbed({
-  url,
-  mine,
-}: {
-  url: string;
-  mine: boolean;
-}) {
+function LinkEmbed({ url, mine }: { url: string; mine: boolean }) {
   const t = useT();
   const ytId = youtubeVideoId(url);
 
@@ -120,7 +111,7 @@ function LinkEmbed({
         target="_blank"
         rel="noopener noreferrer"
         className={cn(
-          "mt-2 block overflow-hidden rounded-xl border transition-opacity hover:opacity-95",
+          "mt-2 block overflow-hidden rounded-lg border transition-opacity hover:opacity-95",
           mine
             ? "border-white/20 bg-black/20"
             : "border-[var(--border)] bg-[var(--surface-raised)]",
@@ -135,7 +126,7 @@ function LinkEmbed({
             loading="lazy"
           />
           <span className="absolute inset-0 flex items-center justify-center">
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-red-600 text-white shadow-lg">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--ink)] text-[var(--paper)] shadow-lg">
               <svg viewBox="0 0 24 24" className="ml-0.5 h-5 w-5 fill-current">
                 <path d="M8 5v14l11-7z" />
               </svg>
@@ -158,7 +149,7 @@ function LinkEmbed({
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        "mt-2 flex items-start gap-2 rounded-xl border px-3 py-2 transition-opacity hover:opacity-95",
+        "mt-2 flex items-start gap-2 rounded-lg border px-3 py-2 transition-opacity hover:opacity-95",
         mine
           ? "border-white/20 bg-black/15"
           : "border-[var(--border)] bg-[var(--surface-raised)]",

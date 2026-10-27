@@ -4,6 +4,8 @@ import { FormEvent, useMemo, useState, useTransition } from "react";
 import { Search, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { FilterChipButton } from "@/components/ui/filter-chip";
+import { PageHeader } from "@/components/ui/page-header";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -35,11 +37,13 @@ const ALL_ROLES: AppRole[] = ["QA", "DEVELOPER", "PM", "ADMIN"];
 function roleBadgeClass(role: AppRole) {
   return cn(
     "inline-flex rounded-md px-2 py-0.5 text-xs font-medium",
-    role === "QA" && "bg-cyan-500/15 text-cyan-800 dark:text-cyan-300",
+    role === "QA" &&
+      "bg-[var(--hover)] text-[var(--ink)] ring-1 ring-[var(--border)]",
     role === "DEVELOPER" &&
-      "bg-violet-500/15 text-violet-800 dark:text-violet-300",
-    role === "PM" && "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300",
-    role === "ADMIN" && "bg-amber-500/15 text-amber-900 dark:text-amber-300",
+      "bg-[var(--selected)] text-[var(--ink)] ring-1 ring-[var(--border-strong)]",
+    role === "PM" &&
+      "bg-[var(--surface)] font-semibold text-[var(--ink)] ring-1 ring-[var(--ink)]/25",
+    role === "ADMIN" && "bg-[var(--ink)] text-[var(--primary-fg)]",
   );
 }
 
@@ -233,9 +237,7 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setUsers((prev) =>
-          prev.map((u) => (u.id === user.id ? previous : u)),
-        );
+        setUsers((prev) => prev.map((u) => (u.id === user.id ? previous : u)));
         toast.error(
           mapApiError(
             typeof data.error === "string" ? data.error : "Update failed",
@@ -360,42 +362,36 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
   ] as const;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-[var(--accent)]">
-            {t("admin.eyebrow")}
-          </p>
-          <h1 className="mt-1 text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-2xl">
-            {t("admin.peopleTitle")}
-          </h1>
-          <p className="text-sm text-[var(--muted)]">
-            {t("common.activeCountSummary", {
-              active: counts.active,
-              qa: counts.qa,
-              developers: counts.developers,
-              developerLabel:
-                counts.developers === 1
-                  ? t("common.developer_one")
-                  : t("common.developer_other"),
-              pm: counts.pm,
-            })}
-          </p>
-        </div>
-        <Button
-          type="button"
-          className="w-full sm:w-auto"
-          onClick={() => setComposerOpen((v) => !v)}
-        >
-          <UserPlus className="h-4 w-4" />
-          {composerOpen ? t("admin.closeForm") : t("admin.addPerson")}
-        </Button>
-      </div>
+    <div className="w-full space-y-5">
+      <PageHeader
+        eyebrow={t("admin.eyebrow")}
+        title={t("admin.peopleTitle")}
+        description={t("common.activeCountSummary", {
+          active: counts.active,
+          qa: counts.qa,
+          developers: counts.developers,
+          developerLabel:
+            counts.developers === 1
+              ? t("common.developer_one")
+              : t("common.developer_other"),
+          pm: counts.pm,
+        })}
+        actions={
+          <Button
+            type="button"
+            className="w-full sm:w-auto"
+            onClick={() => setComposerOpen((v) => !v)}
+          >
+            <UserPlus className="h-4 w-4" />
+            {composerOpen ? t("admin.closeForm") : t("admin.addPerson")}
+          </Button>
+        }
+      />
 
       {composerOpen ? (
         <form
           onSubmit={onCreate}
-          className="grid gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:grid-cols-2"
+          className="grid gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:grid-cols-2"
         >
           <div className="space-y-1.5 sm:col-span-2">
             <p className="text-sm font-medium text-[var(--ink)]">
@@ -484,43 +480,34 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
             placeholder={t("admin.searchPlaceholder")}
           />
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="-mx-1 flex flex-wrap gap-1 px-1">
           {roleFilters.map(([value, label]) => (
-            <button
+            <FilterChipButton
               key={value}
-              type="button"
+              active={roleFilter === value}
               onClick={() => setRoleFilter(value)}
-              className={cn(
-                "inline-flex min-h-10 items-center rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
-                roleFilter === value
-                  ? "bg-[var(--primary)] text-[var(--primary-fg)]"
-                  : "bg-[var(--surface)] text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--ink)]",
-              )}
             >
               {label}
-            </button>
+            </FilterChipButton>
           ))}
-          <span className="mx-1 hidden h-6 w-px bg-[var(--border)] sm:inline-block" />
+          <span
+            className="mx-1 hidden h-4 w-px bg-[var(--border)] sm:inline-block"
+            aria-hidden
+          />
           {statusFilters.map(([value, label]) => (
-            <button
+            <FilterChipButton
               key={value}
-              type="button"
+              active={statusFilter === value}
               onClick={() => setStatusFilter(value)}
-              className={cn(
-                "inline-flex min-h-10 items-center rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
-                statusFilter === value
-                  ? "bg-[var(--primary)] text-[var(--primary-fg)]"
-                  : "bg-[var(--surface)] text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--ink)]",
-              )}
             >
               {label}
-            </button>
+            </FilterChipButton>
           ))}
         </div>
       </div>
 
       {filtered.length === 0 ? (
-        <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
+        <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-raised)]">
           <div className="px-4 py-12 text-center">
             <p className="text-sm font-medium text-[var(--ink)]">
               {t("admin.emptyTitle")}
