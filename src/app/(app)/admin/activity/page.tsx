@@ -1,4 +1,8 @@
 import { Suspense } from "react";
+import {
+  activityRetentionCutoff,
+  pruneExpiredActivity,
+} from "@/lib/activity-log";
 import { prisma } from "@/lib/db";
 import { PageLoading } from "@/components/page-loading";
 import { AdminActivityClient } from "./activity-client";
@@ -12,6 +16,9 @@ export default function AdminActivityPage() {
 }
 
 async function AdminActivityContent() {
+  await pruneExpiredActivity();
+  const since = activityRetentionCutoff();
+
   const [users, rows] = await Promise.all([
     prisma.user.findMany({
       orderBy: [{ role: "asc" }, { name: "asc" }],
@@ -24,6 +31,7 @@ async function AdminActivityContent() {
       },
     }),
     prisma.activityLog.findMany({
+      where: { createdAt: { gte: since } },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: 50,
       select: {
@@ -52,7 +60,9 @@ async function AdminActivityContent() {
         ...row,
         createdAt: row.createdAt.toISOString(),
       }))}
-      initialNextCursor={rows.length === 50 ? rows[rows.length - 1]?.id ?? null : null}
+      initialNextCursor={
+        rows.length === 50 ? (rows[rows.length - 1]?.id ?? null) : null
+      }
     />
   );
 }

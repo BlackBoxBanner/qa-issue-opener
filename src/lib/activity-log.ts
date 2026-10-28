@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/db";
 
+export const ACTIVITY_RETENTION_DAYS = 30;
+
 export const ACTIVITY_ACTIONS = [
   "login",
   "issue.create",
@@ -29,8 +31,27 @@ export type RecordActivityInput = {
   targetId?: string | null;
 };
 
+export function activityRetentionCutoff(now = new Date()): Date {
+  return new Date(
+    now.getTime() - ACTIVITY_RETENTION_DAYS * 24 * 60 * 60 * 1000,
+  );
+}
+
+/** Deletes rows older than the retention window. Best-effort; never throws. */
+export async function pruneExpiredActivity(): Promise<void> {
+  try {
+    await prisma.activityLog.deleteMany({
+      where: { createdAt: { lt: activityRetentionCutoff() } },
+    });
+  } catch (err) {
+    console.error("[activity-log] prune", err);
+  }
+}
+
 /** Best-effort write; never throws to the caller. */
-export async function recordActivity(input: RecordActivityInput): Promise<void> {
+export async function recordActivity(
+  input: RecordActivityInput,
+): Promise<void> {
   try {
     await prisma.activityLog.create({
       data: {

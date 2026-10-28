@@ -1,4 +1,8 @@
 import { NextResponse } from "next/server";
+import {
+  activityRetentionCutoff,
+  pruneExpiredActivity,
+} from "@/lib/activity-log";
 import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/session";
 
@@ -7,9 +11,12 @@ const PAGE_SIZE = 50;
 export async function GET(req: Request) {
   try {
     await requireRole(["ADMIN"]);
+    await pruneExpiredActivity();
+
     const url = new URL(req.url);
     const userId = url.searchParams.get("userId")?.trim() || undefined;
     const cursor = url.searchParams.get("cursor")?.trim() || undefined;
+    const since = activityRetentionCutoff();
 
     let beforeCreatedAt: Date | undefined;
     if (cursor) {
@@ -17,7 +24,7 @@ export async function GET(req: Request) {
         where: { id: cursor },
         select: { createdAt: true },
       });
-      if (!cursorRow) {
+      if (!cursorRow || cursorRow.createdAt < since) {
         return NextResponse.json({ error: "Invalid cursor" }, { status: 400 });
       }
       beforeCreatedAt = cursorRow.createdAt;
@@ -25,8 +32,11 @@ export async function GET(req: Request) {
 
     const rows = await prisma.activityLog.findMany({
       where: {
+        createdAt: {
+          gte: since,
+          ...(beforeCreatedAt ? { lt: beforeCreatedAt } : {}),
+        },
         ...(userId ? { actorId: userId } : {}),
-        ...(beforeCreatedAt ? { createdAt: { lt: beforeCreatedAt } } : {}),
       },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: PAGE_SIZE + 1,

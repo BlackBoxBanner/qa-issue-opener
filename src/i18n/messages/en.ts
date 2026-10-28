@@ -494,7 +494,7 @@ const en = {
     wipeFailed: "Wipe failed",
     activityTitle: "Activity",
     activitySubtitle:
-      "User actions across the workspace. Only admins can see this log.",
+      "User actions across the workspace. Kept for 30 days. Only admins can see this log.",
     activityFilterUser: "Filter by user",
     activityAllUsers: "All users",
     activityEmptyTitle: "No activity yet",
