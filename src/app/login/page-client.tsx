@@ -86,7 +86,7 @@ export default function LoginPage() {
           aria-hidden
         />
         <div className="relative flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-md bg-[var(--chrome-fg)] text-[var(--chrome)]">
+          <span className="flex h-10 w-10 items-center justify-center rounded-md bg-[var(--warning-soft)] text-[var(--warning-ink)]">
             <Bug className="h-5 w-5" />
           </span>
           <p className="font-mono text-sm tracking-[0.14em] uppercase">
@@ -115,7 +115,7 @@ export default function LoginPage() {
         </div>
         <div className="mx-auto w-full max-w-sm space-y-8">
           <div className="space-y-2 lg:hidden">
-            <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-md bg-[var(--primary)] text-[var(--primary-fg)]">
+            <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-md bg-[var(--warning-soft)] text-[var(--warning-ink)]">
               <Bug className="h-5 w-5" />
             </div>
             <h1 className="text-2xl font-semibold tracking-tight text-[var(--ink)]">

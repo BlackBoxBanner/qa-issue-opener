@@ -18,7 +18,7 @@ function LoginFallback() {
         aria-label="Loading sign in"
       >
         <CardHeader>
-          <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-lg bg-[var(--primary)] text-[var(--primary-fg)]">
+          <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-lg bg-[var(--warning-soft)] text-[var(--warning-ink)]">
             <Bug className="h-5 w-5" />
           </div>
           <CardTitle className="text-xl">QA Issue Opener</CardTitle>

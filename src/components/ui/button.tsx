@@ -10,7 +10,7 @@ export const buttonVariants = cva(
         default:
           "bg-[var(--primary)] text-[var(--primary-fg)] hover:bg-[var(--primary-hover)] active:bg-[var(--primary)]",
         secondary:
-          "bg-[var(--surface)] text-[var(--ink)] border border-[var(--border)] hover:bg-[var(--surface)] active:bg-[var(--surface)]",
+          "bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] active:bg-[var(--accent)]",
         outline:
           "border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--ink)] hover:bg-[var(--surface-raised)] active:bg-[var(--surface-raised)]",
         ghost:

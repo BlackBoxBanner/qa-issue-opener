@@ -8,9 +8,9 @@ import { cn } from "@/lib/utils";
 const styles: Record<string, string> = {
   OPEN: "bg-[var(--hover)] text-[var(--ink)] ring-1 ring-[var(--border)]",
   IN_PROGRESS:
-    "bg-[var(--selected)] font-semibold text-[var(--ink)] ring-1 ring-[var(--border-strong)]",
+    "bg-[var(--accent)] font-semibold text-[var(--accent-fg)]",
   IN_TESTING:
-    "bg-[var(--selected)] font-semibold text-[var(--ink)] ring-1 ring-[var(--border-strong)]",
+    "bg-[var(--warning-soft)] font-semibold text-[var(--warning-ink)] ring-1 ring-[var(--border-strong)]",
   DEPLOY_PENDING:
     "bg-[var(--surface)] text-[var(--ink)] ring-1 ring-dashed ring-[var(--border-strong)]",
   READY_TO_SHIP: "bg-[var(--primary)] text-[var(--primary-fg)]",

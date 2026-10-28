@@ -301,7 +301,7 @@ export function AppShell({
                 href={homePathForRole(user.role)}
                 className="flex min-w-0 items-center gap-2.5 font-semibold text-[var(--chrome-fg)]"
               >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--chrome-fg)] text-[var(--chrome)]">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--warning-soft)] text-[var(--warning-ink)]">
                   <Bug className="h-3.5 w-3.5" />
                 </span>
                 <span className="truncate font-mono text-[12px] tracking-[0.08em] uppercase sm:max-w-[18rem] sm:text-[13px]">
@@ -366,7 +366,7 @@ export function AppShell({
           >
             <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-[var(--border)] px-3">
               <span className="flex min-w-0 items-center gap-2">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--primary)] text-[var(--primary-fg)]">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--warning-soft)] text-[var(--warning-ink)]">
                   <Bug className="h-3.5 w-3.5" />
                 </span>
                 <span className="truncate font-mono text-[11px] tracking-[0.08em] text-[var(--ink)] uppercase">
