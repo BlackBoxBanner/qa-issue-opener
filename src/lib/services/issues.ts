@@ -1,3 +1,4 @@
+import { recordActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/db";
 import { buildIssueListWhere } from "@/lib/issue-list-where";
 import { notifyRole, notifyUsers, createNotification } from "@/lib/notifications";
@@ -224,6 +225,14 @@ export async function createIssue(user: SessionUser, input: IssueCreateInput) {
     await recomputeFeatureRequestStatus(featureRequestId);
   }
 
+  await recordActivity({
+    actorId: user.id,
+    action: "issue.create",
+    targetType: "issue",
+    targetId: issue.id,
+    summary: `Created issue “${issue.title}”`,
+  });
+
   revalidateIssueCaches();
   return issue;
 }
@@ -348,6 +357,14 @@ export async function changeIssueStatus(
     await recomputeFeatureRequestStatus(issue.featureRequestId);
   }
 
+  await recordActivity({
+    actorId: user.id,
+    action: "issue.status",
+    targetType: "issue",
+    targetId: issueId,
+    summary: `Changed “${issue.title}” from ${formatIssueStatusLabel(issue.status)} to ${formatIssueStatusLabel(nextStatus)}`,
+  });
+
   revalidateIssueCaches();
   return updated;
 }
@@ -384,6 +401,14 @@ export async function postIssueMessage(
     type: "CHAT_MESSAGE",
     title: "New chat message",
     body: `${user.name}: ${input.body.slice(0, 120)}`,
+  });
+
+  await recordActivity({
+    actorId: user.id,
+    action: "issue.message",
+    targetType: "issue",
+    targetId: issueId,
+    summary: `Posted a message on “${issue.title}”`,
   });
 
   return message;

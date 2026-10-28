@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/db";
 import { revalidateIssueCaches } from "@/lib/revalidate-issues";
 import { requireRole } from "@/lib/session";
@@ -11,7 +12,7 @@ const wipeSchema = z.object({
 
 export async function POST(req: Request) {
   try {
-    await requireRole(["ADMIN"]);
+    const admin = await requireRole(["ADMIN"]);
     const body = await req.json().catch(() => null);
     const parsed = wipeSchema.safeParse(body);
     if (!parsed.success) {
@@ -58,6 +59,12 @@ export async function POST(req: Request) {
         statusHistory: statusHistory.count,
       };
     }
+
+    await recordActivity({
+      actorId: admin.id,
+      action: "workspace.wipe",
+      summary: `Wiped workspace data (${action}): ${deleted.issues} issues, ${deleted.messages} messages`,
+    });
 
     revalidateIssueCaches();
     return NextResponse.json({ ok: true, action, deleted });

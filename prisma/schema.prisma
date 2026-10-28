@@ -77,8 +77,24 @@ model User {
   settingsUpdated         AppSetting[]         @relation("SettingUpdater")
   preference              UserPreference?
   apiKeys                 ApiKey[]
+  activityLogs            ActivityLog[]
 
   @@index([role, active])
+}
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  action     String
+  targetType String?
+  targetId   String?
+  summary    String
+  createdAt  DateTime @default(now())
+
+  actor User @relation(fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([actorId, createdAt])
+  @@index([createdAt])
 }
 
 model ApiKey {

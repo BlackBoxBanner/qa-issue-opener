@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/session";
 import { issueUpdateSchema } from "@/lib/validators";
@@ -189,6 +190,18 @@ export async function PATCH(req: Request, ctx: Ctx) {
       });
     }
 
+    const parts: string[] = [];
+    if (wantsContentEdit) parts.push("content");
+    if (wantsAssignee) parts.push("assignee");
+    if (wantsSeverity) parts.push("severity");
+    await recordActivity({
+      actorId: user.id,
+      action: "issue.update",
+      targetType: "issue",
+      targetId: id,
+      summary: `Updated ${parts.join(", ")} on “${issue.title}”`,
+    });
+
     revalidateIssueCaches();
     return NextResponse.json({
       issue: {
@@ -217,13 +230,20 @@ export async function DELETE(_req: Request, ctx: Ctx) {
     const { id } = await ctx.params;
     const existing = await prisma.issue.findUnique({
       where: { id },
-      select: { id: true },
+      select: { id: true, title: true },
     });
     if (!existing) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
     await prisma.issue.delete({ where: { id } });
+    await recordActivity({
+      actorId: user.id,
+      action: "issue.delete",
+      targetType: "issue",
+      targetId: id,
+      summary: `Deleted issue “${existing.title}”`,
+    });
     revalidateIssueCaches();
     return NextResponse.json({ ok: true, deleted: true });
   } catch (error) {

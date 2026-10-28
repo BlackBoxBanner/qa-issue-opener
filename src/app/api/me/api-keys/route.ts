@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/db";
 import { generateApiKeyToken } from "@/lib/api-keys";
 import { requireSession } from "@/lib/session";
@@ -55,6 +56,14 @@ export async function POST(req: Request) {
         prefix: true,
         createdAt: true,
       },
+    });
+
+    await recordActivity({
+      actorId: user.id,
+      action: "api_key.create",
+      targetType: "api_key",
+      targetId: key.id,
+      summary: `Created API key “${key.name}” (${key.prefix}…)`,
     });
 
     return NextResponse.json(

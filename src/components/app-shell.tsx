@@ -9,6 +9,7 @@ import {
   ListChecks,
   LogOut,
   Menu,
+  ScrollText,
   Settings,
   Settings2,
   Shield,
@@ -113,6 +114,12 @@ const links: NavItem[] = [
         labelKey: "nav.people",
         icon: Users,
         match: (pathname) => pathname === "/admin",
+      },
+      {
+        href: "/admin/activity",
+        labelKey: "nav.activity",
+        icon: ScrollText,
+        match: (pathname) => pathname.startsWith("/admin/activity"),
       },
       {
         href: "/admin/settings",

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
+import { recordActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/session";
 import { passwordChangeSchema } from "@/lib/validators";
@@ -44,6 +45,14 @@ export async function POST(req: Request) {
       data: {
         passwordHash: await bcrypt.hash(parsed.data.newPassword, 12),
       },
+    });
+
+    await recordActivity({
+      actorId: sessionUser.id,
+      action: "password.change",
+      targetType: "user",
+      targetId: sessionUser.id,
+      summary: "Changed own password",
     });
 
     return NextResponse.json({ ok: true });

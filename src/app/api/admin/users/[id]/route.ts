@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
+import { recordActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/db";
 import { revalidateIssueCaches } from "@/lib/revalidate-issues";
 import { requireRole } from "@/lib/session";
@@ -45,6 +46,21 @@ export async function PATCH(req: Request, ctx: Ctx) {
       },
     });
 
+    const parts: string[] = [];
+    if (parsed.data.name !== undefined) parts.push("name");
+    if (parsed.data.role !== undefined) parts.push("role");
+    if (parsed.data.active !== undefined) {
+      parts.push(parsed.data.active ? "restored" : "removed");
+    }
+    if (parsed.data.password) parts.push("password");
+    await recordActivity({
+      actorId: admin.id,
+      action: "user.update",
+      targetType: "user",
+      targetId: user.id,
+      summary: `Updated ${parts.join(", ") || "account"} for ${user.name} (@${user.username})`,
+    });
+
     return NextResponse.json({ user });
   } catch (error) {
     if (error instanceof Response) return error;
@@ -62,7 +78,7 @@ export async function DELETE(_req: Request, ctx: Ctx) {
 
     const existing = await prisma.user.findUnique({
       where: { id },
-      select: { id: true },
+      select: { id: true, name: true, username: true },
     });
     if (!existing) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
@@ -84,6 +100,14 @@ export async function DELETE(_req: Request, ctx: Ctx) {
       });
       await tx.userPreference.deleteMany({ where: { userId: id } });
       await tx.user.delete({ where: { id } });
+    });
+
+    await recordActivity({
+      actorId: admin.id,
+      action: "user.delete",
+      targetType: "user",
+      targetId: id,
+      summary: `Deleted user ${existing.name} (@${existing.username})`,
     });
 
     revalidateIssueCaches();

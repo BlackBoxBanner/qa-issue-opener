@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/session";
 
@@ -11,7 +12,7 @@ export async function DELETE(_req: Request, ctx: Ctx) {
 
     const existing = await prisma.apiKey.findFirst({
       where: { id, userId: user.id, revokedAt: null },
-      select: { id: true },
+      select: { id: true, name: true, prefix: true },
     });
 
     if (!existing) {
@@ -21,6 +22,14 @@ export async function DELETE(_req: Request, ctx: Ctx) {
     await prisma.apiKey.update({
       where: { id },
       data: { revokedAt: new Date() },
+    });
+
+    await recordActivity({
+      actorId: user.id,
+      action: "api_key.revoke",
+      targetType: "api_key",
+      targetId: id,
+      summary: `Revoked API key “${existing.name}” (${existing.prefix}…)`,
     });
 
     return NextResponse.json({ ok: true });

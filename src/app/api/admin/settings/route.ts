@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/session";
 import { settingSchema } from "@/lib/validators";
@@ -36,6 +37,14 @@ export async function PUT(req: Request) {
       },
     });
 
+    await recordActivity({
+      actorId: admin.id,
+      action: "settings.update",
+      targetType: "setting",
+      targetId: setting.key,
+      summary: `Updated workspace setting “${setting.key}”`,
+    });
+
     return NextResponse.json({ setting });
   } catch (error) {
     if (error instanceof Response) return error;
@@ -45,7 +54,7 @@ export async function PUT(req: Request) {
 
 export async function DELETE(req: Request) {
   try {
-    await requireRole(["ADMIN"]);
+    const admin = await requireRole(["ADMIN"]);
     const key = new URL(req.url).searchParams.get("key")?.trim();
     if (!key) {
       return NextResponse.json({ error: "Missing key" }, { status: 400 });
@@ -56,6 +65,15 @@ export async function DELETE(req: Request) {
     } catch {
       return NextResponse.json({ error: "Setting not found" }, { status: 404 });
     }
+
+    await recordActivity({
+      actorId: admin.id,
+      action: "settings.update",
+      targetType: "setting",
+      targetId: key,
+      summary: `Deleted workspace setting “${key}”`,
+    });
+
     return NextResponse.json({ ok: true });
   } catch (error) {
     if (error instanceof Response) return error;

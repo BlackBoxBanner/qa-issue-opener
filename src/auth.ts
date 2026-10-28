@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
+import { recordActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/db";
 import { loginSchema } from "@/lib/validators";
 import { authConfig } from "@/auth.config";
@@ -52,6 +53,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           user.passwordHash,
         );
         if (!valid) return null;
+
+        await recordActivity({
+          actorId: user.id,
+          action: "login",
+          summary: `Signed in as ${user.username}`,
+        });
 
         return {
           id: user.id,

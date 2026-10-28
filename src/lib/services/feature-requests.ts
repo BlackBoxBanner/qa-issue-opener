@@ -1,3 +1,4 @@
+import { recordActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/db";
 import { notifyRole, notifyUsers } from "@/lib/notifications";
 import {
@@ -183,6 +184,14 @@ export async function createFeatureRequest(
     user.id,
   );
 
+  await recordActivity({
+    actorId: user.id,
+    action: "feature_request.create",
+    targetType: "feature_request",
+    targetId: featureRequest.id,
+    summary: `Created feature request “${featureRequest.title}”`,
+  });
+
   revalidateFeatureRequestCaches();
   return featureRequest;
 }
@@ -209,6 +218,14 @@ async function setFeatureRequestStatus(
       body: `“${updated.title}” is now ${formatFeatureRequestStatusLabel(nextStatus)}`,
     });
   }
+
+  await recordActivity({
+    actorId: actor.id,
+    action: "feature_request.status",
+    targetType: "feature_request",
+    targetId: featureRequestId,
+    summary: `Set “${updated.title}” to ${formatFeatureRequestStatusLabel(nextStatus)}`,
+  });
 
   revalidateFeatureRequestCaches();
   return updated;

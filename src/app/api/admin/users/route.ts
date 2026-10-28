@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
+import { recordActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/session";
 import { userCreateSchema } from "@/lib/validators";
@@ -28,7 +29,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    await requireRole(["ADMIN"]);
+    const admin = await requireRole(["ADMIN"]);
     const body = await req.json();
     const parsed = userCreateSchema.safeParse(body);
     if (!parsed.success) {
@@ -58,6 +59,14 @@ export async function POST(req: Request) {
         active: true,
         createdAt: true,
       },
+    });
+
+    await recordActivity({
+      actorId: admin.id,
+      action: "user.create",
+      targetType: "user",
+      targetId: user.id,
+      summary: `Created user ${user.name} (@${user.username}) as ${user.role}`,
     });
 
     return NextResponse.json({ user }, { status: 201 });
