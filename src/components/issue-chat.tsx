@@ -28,46 +28,6 @@ function mergeMessages(prev: Message[], incoming: Message[]) {
   );
 }
 
-/** iMessage-style curved bubble tail (bottom-left / bottom-right). */
-function BubbleTail({ mine }: { mine: boolean }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "pointer-events-none absolute bottom-0 z-0 block h-8 w-4 overflow-visible",
-        mine ? "-right-1.5" : "-left-1.5",
-      )}
-    >
-      <svg
-        viewBox="0 0 16 32"
-        className="h-8 w-4"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        {mine ? (
-          <path
-            d="M0 0c1.5 11 4 20 9 26.5C11.5 29.5 13.5 32 16 32H0V0z"
-            fill="var(--ink)"
-          />
-        ) : (
-          <>
-            <path
-              d="M16 0c-1.5 11-4 20-9 26.5C4.5 29.5 2.5 32 0 32h16V0z"
-              fill="var(--surface)"
-            />
-            <path
-              d="M15 1.2c-1.3 10-3.6 18.2-8.2 24.2"
-              stroke="var(--border)"
-              strokeWidth="1.25"
-              strokeLinecap="round"
-            />
-          </>
-        )}
-      </svg>
-    </span>
-  );
-}
-
 export function IssueChat({
   issueId,
   initialMessages,
@@ -267,16 +227,15 @@ export function IssueChat({
               >
                 <div
                   className={cn(
-                    "relative z-[1] max-w-[min(85%,24rem)] px-3.5 py-2.5 text-sm",
+                    "max-w-[min(85%,24rem)] px-3.5 py-2.5 text-sm",
                     mine
                       ? "rounded-[1.5rem] rounded-br-md bg-[var(--primary)] text-[var(--primary-fg)]"
                       : "rounded-[1.5rem] rounded-bl-md bg-[var(--surface)] text-[var(--ink)] ring-1 ring-[var(--border)]",
                   )}
                 >
-                  <BubbleTail mine={mine} />
                   <p
                     className={cn(
-                      "relative z-[1] mb-1 text-[11px]",
+                      "mb-1 text-[11px]",
                       mine
                         ? "text-[var(--primary-fg)]/70"
                         : "text-[var(--muted)]",
@@ -285,9 +244,7 @@ export function IssueChat({
                     {m.author.name} · {roleLabel(m.author.role, t)} ·{" "}
                     {format(new Date(m.createdAt), "MMM d, HH:mm")}
                   </p>
-                  <div className="relative z-[1]">
-                    <ChatMessageBody body={m.body} mine={mine} />
-                  </div>
+                  <ChatMessageBody body={m.body} mine={mine} />
                 </div>
               </div>
             );
