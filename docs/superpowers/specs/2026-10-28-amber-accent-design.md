@@ -1,10 +1,5 @@
-# ColorHunt Palette Theme
+# ColorHunt Palette Theme (superseded)
 
-Source: https://colorhunt.co/palette/790d16e5d3aff5efe1aec4d4
+Superseded by [2026-10-28-colorhunt-blue-cream-design.md](./2026-10-28-colorhunt-blue-cream-design.md).
 
-| Hex | Role |
-| --- | --- |
-| `#790D16` | Primary / chrome / ink weight / danger |
-| `#E5D3AF` | Sand secondary (surfaces, brand mark, warnings) |
-| `#F5EFE1` | Cream background / primary foreground |
-| `#AEC4D4` | Cool accent (selected, filters, secondary buttons, unread) |
+Previous palette: https://colorhunt.co/palette/790d16e5d3aff5efe1aec4d4

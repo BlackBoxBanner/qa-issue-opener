@@ -4,35 +4,39 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
-  /* ColorHunt 790d16 / e5d3af / f5efe1 / aec4d4 */
-  --bg: #f5efe1;
-  --surface: color-mix(in srgb, #e5d3af 55%, #f5efe1);
+  /*
+   * ColorHunt 96b6c5 / adc4ce / eee0c9 / f1f0e8
+   * Blue = brand/actions · cream = warm accent · cool white = surfaces
+   * Pastels are deepened for contrast; cream is not used as large surface fills.
+   */
+  --bg: #f1f0e8;
+  --surface: color-mix(in srgb, #adc4ce 10%, #ffffff);
   --surface-raised: #ffffff;
-  --ink: color-mix(in srgb, #790d16 78%, #000000);
-  --muted: color-mix(in srgb, #790d16 35%, #8a7a68);
-  --border: color-mix(in srgb, #e5d3af 70%, #aec4d4);
-  --border-strong: color-mix(in srgb, #aec4d4 55%, #790d16);
-  --primary: #790d16;
-  --primary-hover: color-mix(in srgb, #790d16 82%, #000000);
-  --primary-fg: #f5efe1;
-  --accent: #aec4d4;
-  --accent-fg: #790d16;
-  --accent-hover: color-mix(in srgb, #aec4d4 78%, #790d16);
-  --danger: #790d16;
-  --danger-soft: color-mix(in srgb, #790d16 12%, #f5efe1);
+  --ink: #1a2b33;
+  --muted: #5a6d76;
+  --border: color-mix(in srgb, #adc4ce 45%, #e4e8ea);
+  --border-strong: color-mix(in srgb, #96b6c5 70%, #5f7f8c);
+  --primary: color-mix(in srgb, #96b6c5 62%, #1a3a48);
+  --primary-hover: color-mix(in srgb, #96b6c5 48%, #142e3a);
+  --primary-fg: #f1f0e8;
+  --accent: #eee0c9;
+  --accent-fg: #1a2b33;
+  --accent-hover: color-mix(in srgb, #eee0c9 72%, #adc4ce);
+  --danger: #b54a4a;
+  --danger-soft: color-mix(in srgb, #b54a4a 10%, #ffffff);
   --success: #3d6b4f;
-  --success-soft: color-mix(in srgb, #3d6b4f 12%, #f5efe1);
-  --focus: #aec4d4;
-  --sidebar: color-mix(in srgb, #e5d3af 40%, #f5efe1);
-  --hover: color-mix(in srgb, #e5d3af 45%, #f5efe1);
-  --selected: color-mix(in srgb, #aec4d4 42%, #f5efe1);
-  --unread: color-mix(in srgb, #aec4d4 48%, #f5efe1);
-  --warning-soft: color-mix(in srgb, #e5d3af 70%, #f5efe1);
-  --warning-ink: #790d16;
-  --login-glow: color-mix(in srgb, #e5d3af 55%, #aec4d4);
-  --chrome: #790d16;
-  --chrome-fg: #f5efe1;
-  --chrome-muted: color-mix(in srgb, #f5efe1 55%, #e5d3af);
+  --success-soft: color-mix(in srgb, #3d6b4f 10%, #ffffff);
+  --focus: #96b6c5;
+  --sidebar: color-mix(in srgb, #adc4ce 18%, #f1f0e8);
+  --hover: color-mix(in srgb, #adc4ce 22%, #ffffff);
+  --selected: color-mix(in srgb, #96b6c5 26%, #ffffff);
+  --unread: color-mix(in srgb, #eee0c9 55%, #ffffff);
+  --warning-soft: color-mix(in srgb, #eee0c9 65%, #ffffff);
+  --warning-ink: #1a2b33;
+  --login-glow: color-mix(in srgb, #96b6c5 35%, #f1f0e8);
+  --chrome: color-mix(in srgb, #96b6c5 55%, #1a3a48);
+  --chrome-fg: #f1f0e8;
+  --chrome-muted: color-mix(in srgb, #f1f0e8 70%, #adc4ce);
   --background: var(--bg);
   --foreground: var(--ink);
   --row-py: 0.55rem;
@@ -42,34 +46,34 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: color-mix(in srgb, #790d16 42%, #0a0506);
-  --surface: color-mix(in srgb, #790d16 48%, #14080a);
-  --surface-raised: color-mix(in srgb, #790d16 38%, #1c0c10);
-  --ink: #f5efe1;
-  --muted: color-mix(in srgb, #e5d3af 55%, #aec4d4);
-  --border: color-mix(in srgb, #790d16 55%, #0a0506);
-  --border-strong: color-mix(in srgb, #aec4d4 45%, #e5d3af);
-  --primary: #aec4d4;
-  --primary-hover: color-mix(in srgb, #aec4d4 78%, #f5efe1);
-  --primary-fg: #790d16;
-  --accent: #e5d3af;
-  --accent-fg: #790d16;
-  --accent-hover: color-mix(in srgb, #e5d3af 78%, #f5efe1);
+  --bg: #0e161b;
+  --surface: #152028;
+  --surface-raised: #1b2a33;
+  --ink: #f1f0e8;
+  --muted: color-mix(in srgb, #adc4ce 70%, #8a9aa3);
+  --border: color-mix(in srgb, #96b6c5 28%, #0e161b);
+  --border-strong: #96b6c5;
+  --primary: #96b6c5;
+  --primary-hover: color-mix(in srgb, #96b6c5 75%, #f1f0e8);
+  --primary-fg: #1a2b33;
+  --accent: #eee0c9;
+  --accent-fg: #1a2b33;
+  --accent-hover: color-mix(in srgb, #eee0c9 80%, #f1f0e8);
   --danger: #e07078;
-  --danger-soft: color-mix(in srgb, #e07078 22%, #14080a);
+  --danger-soft: color-mix(in srgb, #e07078 20%, #152028);
   --success: #7dba96;
-  --success-soft: color-mix(in srgb, #7dba96 20%, #14080a);
-  --focus: #aec4d4;
-  --sidebar: color-mix(in srgb, #790d16 50%, #0a0506);
-  --hover: color-mix(in srgb, #e5d3af 18%, #1c0c10);
-  --selected: color-mix(in srgb, #aec4d4 28%, #1c0c10);
-  --unread: color-mix(in srgb, #aec4d4 32%, #1c0c10);
-  --warning-soft: color-mix(in srgb, #e5d3af 22%, #1c0c10);
-  --warning-ink: #e5d3af;
-  --login-glow: color-mix(in srgb, #e5d3af 28%, #1c0c10);
-  --chrome: color-mix(in srgb, #790d16 72%, #0a0506);
-  --chrome-fg: #f5efe1;
-  --chrome-muted: color-mix(in srgb, #f5efe1 45%, #e5d3af);
+  --success-soft: color-mix(in srgb, #7dba96 18%, #152028);
+  --focus: #adc4ce;
+  --sidebar: #121c23;
+  --hover: color-mix(in srgb, #adc4ce 14%, #1b2a33);
+  --selected: color-mix(in srgb, #96b6c5 24%, #1b2a33);
+  --unread: color-mix(in srgb, #eee0c9 16%, #1b2a33);
+  --warning-soft: color-mix(in srgb, #eee0c9 18%, #1b2a33);
+  --warning-ink: #eee0c9;
+  --login-glow: color-mix(in srgb, #96b6c5 22%, #1b2a33);
+  --chrome: #152028;
+  --chrome-fg: #f1f0e8;
+  --chrome-muted: color-mix(in srgb, #adc4ce 55%, #f1f0e8);
   --background: var(--bg);
   --foreground: var(--ink);
 }
@@ -102,7 +106,7 @@ body {
   background-color: var(--bg);
   background-image: radial-gradient(
     circle at 1px 1px,
-    color-mix(in srgb, var(--primary) 14%, transparent) 1px,
+    color-mix(in srgb, var(--border-strong) 10%, transparent) 1px,
     transparent 0
   );
   background-size: 22px 22px;
