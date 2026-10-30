@@ -59,7 +59,7 @@ const PAGE_SIZE = 50;
 const UNSET_SEVERITY = "__unset__";
 const UNSET_ASSIGNEE = "__unassigned__";
 const GRID_COLS =
-  "grid-cols-[minmax(0,1fr)_max-content_max-content_minmax(7.5rem,11rem)_96px]";
+  "grid-cols-[minmax(0,1fr)_8.5rem_8.5rem_minmax(7.5rem,11rem)_7.5rem]";
 
 export type IssuesListIssue = {
   id: string;
@@ -609,6 +609,10 @@ export function IssuesListClient({
             );
             const canStatus =
               Boolean(issue.assigneeId) && statusOpts.length > 0;
+            const updatedLabel = formatDistanceToNow(
+              new Date(issue.updatedAt),
+              { addSuffix: true, locale: dateLocale },
+            );
 
             return (
               <EditableGridRow key={issue.id}>
@@ -664,10 +668,7 @@ export function IssuesListClient({
                     <span className="mx-1.5 text-[var(--border-strong)]">
                       ·
                     </span>
-                    {formatDistanceToNow(new Date(issue.updatedAt), {
-                      addSuffix: true,
-                      locale: dateLocale,
-                    })}
+                    {updatedLabel}
                   </p>
                 </div>
 
@@ -738,13 +739,11 @@ export function IssuesListClient({
                     colIndex={4}
                     display={
                       <p
-                        className="text-xs text-[var(--muted)]"
+                        className="truncate text-xs text-[var(--muted)]"
                         suppressHydrationWarning
+                        title={updatedLabel}
                       >
-                        {formatDistanceToNow(new Date(issue.updatedAt), {
-                          addSuffix: true,
-                          locale: dateLocale,
-                        })}
+                        {updatedLabel}
                       </p>
                     }
                   />

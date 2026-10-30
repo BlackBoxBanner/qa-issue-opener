@@ -194,7 +194,7 @@ export function EditableGridHeader({
   return (
     <div
       className={cn(
-        "hidden gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-[var(--row-px)] py-2 text-xs font-medium text-[var(--muted)] lg:grid",
+        "hidden items-center gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-[var(--row-px)] py-2 text-xs font-medium text-[var(--muted)] lg:grid",
         className,
       )}
     >

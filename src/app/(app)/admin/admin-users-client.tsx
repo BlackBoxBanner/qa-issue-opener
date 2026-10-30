@@ -30,7 +30,7 @@ import { cn } from "@/lib/utils";
 import type { AppRole } from "@/lib/types";
 
 const ADMIN_GRID_COLS =
-  "grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_100px_110px_minmax(200px,auto)]";
+  "grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_6.5rem_7rem_13rem]";
 
 const ALL_ROLES: AppRole[] = ["QA", "DEVELOPER", "PM", "ADMIN"];
 

@@ -46,7 +46,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { cn } from "@/lib/utils";
 
 const GRID_COLS =
-  "grid-cols-[minmax(0,1fr)_minmax(7.5rem,11rem)_7.5rem_6.5rem_96px]";
+  "grid-cols-[minmax(0,1fr)_minmax(7.5rem,10rem)_8.5rem_6.5rem_7.5rem]";
 
 export type TestCaseListItem = {
   id: string;
@@ -630,7 +630,13 @@ export function TestCasesListClient({
                   editable={canManage}
                   editOnDoubleClick
                   display={
-                    <p className="text-xs text-[var(--muted)]">
+                    <p
+                      className="truncate text-xs text-[var(--muted)]"
+                      title={formatTestedAt(
+                        row.testedAt,
+                        t("testCases.neverTested"),
+                      )}
+                    >
                       {formatTestedAt(row.testedAt, t("testCases.neverTested"))}
                     </p>
                   }
