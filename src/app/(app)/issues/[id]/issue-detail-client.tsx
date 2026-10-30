@@ -153,17 +153,24 @@ export function IssueDetailClient({
         );
         return;
       }
+      const data = await res.json().catch(() => ({}));
+      const linkedStatus =
+        typeof data.testCase?.status === "string"
+          ? data.testCase.status
+          : testCase.status;
       setIssue((current) => ({
         ...current,
         testCases: current.testCases.some((row) => row.id === testCase.id)
-          ? current.testCases
+          ? current.testCases.map((row) =>
+              row.id === testCase.id ? { ...row, status: linkedStatus } : row,
+            )
           : [
               ...current.testCases,
               {
                 id: testCase.id,
                 code: testCase.code,
                 title: testCase.title,
-                status: testCase.status,
+                status: linkedStatus,
               },
             ].sort((a, b) => a.code.localeCompare(b.code)),
       }));
@@ -235,6 +242,19 @@ export function IssueDetailClient({
         );
         return;
       }
+      const data = await res.json().catch(() => ({}));
+      const syncedStatus =
+        next === "RESOLVED" ? "PASS" : next === "REOPENED" ? "FAIL" : null;
+      setIssue((prev) => ({
+        ...prev,
+        status: (data.issue?.status as AppIssueStatus | undefined) ?? next,
+        assigneeId: data.issue?.assigneeId ?? prev.assigneeId,
+        assignee: data.issue?.assignee ?? prev.assignee,
+        acknowledgedAt: data.issue?.acknowledgedAt ?? prev.acknowledgedAt,
+        testCases: syncedStatus
+          ? prev.testCases.map((row) => ({ ...row, status: syncedStatus }))
+          : prev.testCases,
+      }));
       toast.success(t("toasts.movedTo", { status: statusLabel(next, t) }));
       setNote("");
       router.refresh();

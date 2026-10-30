@@ -14,9 +14,16 @@ import {
   statusOptionsFor,
   type SessionUser,
 } from "@/lib/permissions";
-import { revalidateIssueCaches } from "@/lib/revalidate-issues";
+import {
+  revalidateIssueCaches,
+  revalidateTestCaseCaches,
+} from "@/lib/revalidate-issues";
 import { serializeIssueDetail } from "@/lib/serialize-issue";
 import { getSettingBool, getSettingValue } from "@/lib/settings";
+import {
+  setLinkedTestCasesStatus,
+  statusForLinkedIssue,
+} from "@/lib/test-case-issue-sync";
 import { formatIssueStatusLabel, type AppIssueStatus } from "@/lib/types";
 import type { z } from "zod";
 import {
@@ -276,7 +283,10 @@ export async function changeIssueStatus(
 
   const clearAck = isBacklog || isReopen || isCancel;
   const setAck = isStartWork && !issue.acknowledgedAt;
+  const syncLinkedCases =
+    nextStatus === "RESOLVED" || nextStatus === "REOPENED";
 
+  let linkedTestCaseCount = 0;
   const updated = await prisma.$transaction(async (tx) => {
     const result = await tx.issue.update({
       where: { id: issueId },
@@ -301,6 +311,15 @@ export async function changeIssueStatus(
         note: input.note,
       },
     });
+
+    if (syncLinkedCases) {
+      const synced = await setLinkedTestCasesStatus(tx, {
+        issueId,
+        status: statusForLinkedIssue(nextStatus),
+        updatedById: user.id,
+      });
+      linkedTestCaseCount = synced.count;
+    }
 
     return result;
   });
@@ -336,15 +355,23 @@ export async function changeIssueStatus(
     });
   }
 
+  const syncNote =
+    linkedTestCaseCount > 0
+      ? ` · synced ${linkedTestCaseCount} test case${linkedTestCaseCount === 1 ? "" : "s"}`
+      : "";
+
   await recordActivity({
     actorId: user.id,
     action: "issue.status",
     targetType: "issue",
     targetId: issueId,
-    summary: `Changed “${issue.title}” from ${formatIssueStatusLabel(issue.status)} to ${formatIssueStatusLabel(nextStatus)}`,
+    summary: `Changed “${issue.title}” from ${formatIssueStatusLabel(issue.status)} to ${formatIssueStatusLabel(nextStatus)}${syncNote}`,
   });
 
   revalidateIssueCaches();
+  if (linkedTestCaseCount > 0) {
+    revalidateTestCaseCaches();
+  }
   return updated;
 }
 

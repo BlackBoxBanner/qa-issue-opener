@@ -261,7 +261,8 @@ const th: Messages = {
     copyAgentPromptCopied: "คัดลอกแล้ว",
     copyAgentPromptAria: "คัดลอกรายงานนี้",
     linkedTestCases: "เทสเคสที่ลิงก์",
-    linkedTestCasesHint: "เคสที่ผูกกับปัญหานี้สำหรับถดถอย",
+    linkedTestCasesHint:
+      "เคสที่ผูกกับปัญหานี้สำหรับถดถอย การลิงก์จะตั้งเป็น Fail, Resolved จะตั้งเป็น Pass, และการเปิดใหม่จะตั้งเป็น Fail อีกครั้ง ยังเปลี่ยนสถานะด้วยมือได้จนกว่าจะเกิดเหตุการณ์เหล่านั้นอีกครั้ง",
     noLinkedTestCases: "ยังไม่มีเทสเคสที่ลิงก์",
     newTestCase: "สร้างเทสเคส",
     linkExistingTestCase: "ลิงก์เทสเคสที่มีอยู่",

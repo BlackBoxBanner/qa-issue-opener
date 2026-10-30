@@ -262,7 +262,8 @@ const en = {
     copyAgentPromptCopied: "Copied",
     copyAgentPromptAria: "Copy this report",
     linkedTestCases: "Linked test cases",
-    linkedTestCasesHint: "Cases tied to this issue for regression coverage.",
+    linkedTestCasesHint:
+      "Cases tied to this issue for regression coverage. Linking marks Fail; Resolved marks Pass; reopening marks Fail again. Manual status changes still apply until the next of those events.",
     noLinkedTestCases: "No test cases linked yet.",
     newTestCase: "New test case",
     linkExistingTestCase: "Link existing test case",

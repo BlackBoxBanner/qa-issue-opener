@@ -14,10 +14,12 @@ import {
 } from "@/lib/test-case-code";
 import {
   TEST_CASE_STATUS_VALUES,
+  type AppIssueStatus,
   type AppTestCasePlatform,
   type AppTestCasePriority,
   type AppTestCaseStatus,
 } from "@/lib/types";
+import { statusForLinkedIssue } from "@/lib/test-case-issue-sync";
 import type { z } from "zod";
 import { testCaseCreateSchema, testCaseUpdateSchema } from "@/lib/validators";
 import { ServiceError } from "@/lib/services/errors";
@@ -178,15 +180,18 @@ function parseTestedAt(
   return date;
 }
 
-async function assertIssueExists(issueId: string | null | undefined) {
-  if (issueId === undefined || issueId === null) return;
+async function assertIssueExists(
+  issueId: string | null | undefined,
+): Promise<AppIssueStatus | undefined> {
+  if (issueId === undefined || issueId === null) return undefined;
   const issue = await prisma.issue.findUnique({
     where: { id: issueId },
-    select: { id: true },
+    select: { id: true, status: true },
   });
   if (!issue) {
     throw new ServiceError("Linked issue not found", 400);
   }
+  return issue.status as AppIssueStatus;
 }
 
 export async function listTestCases(filters: {
@@ -278,7 +283,7 @@ export async function createTestCase(
     throw new ServiceError("Only QA and admins can create test cases", 403);
   }
 
-  await assertIssueExists(input.issueId ?? null);
+  const linkedIssueStatus = await assertIssueExists(input.issueId ?? null);
 
   const maxSort = await prisma.testCase.aggregate({
     where: { suite: input.suite },
@@ -289,6 +294,13 @@ export async function createTestCase(
   const feature = input.feature;
   const page = input.page;
   let lastError: unknown;
+
+  let status = input.status as AppTestCaseStatus;
+  let testedAt = parseTestedAt(input.testedAt) ?? null;
+  if (input.issueId && linkedIssueStatus && status === "NOT_RUN") {
+    status = statusForLinkedIssue(linkedIssueStatus);
+    testedAt = testedAt ?? new Date();
+  }
 
   for (let attempt = 0; attempt < MAX_CODE_ALLOCATION_ATTEMPTS; attempt += 1) {
     const number = await nextNumberForPrefix(feature, page);
@@ -307,11 +319,11 @@ export async function createTestCase(
           expectedResult: input.expectedResult ?? "",
           actualResult: input.actualResult ?? "",
           remarks: input.remarks ?? "",
-          status: input.status as AppTestCaseStatus,
+          status,
           priority: input.priority as AppTestCasePriority,
           platform: input.platform as AppTestCasePlatform,
           sortOrder,
-          testedAt: parseTestedAt(input.testedAt) ?? null,
+          testedAt,
           issueId: input.issueId ?? null,
           createdById: user.id,
           updatedById: user.id,
@@ -366,14 +378,31 @@ export async function updateTestCase(
 
   const existing = await prisma.testCase.findUnique({
     where: { id },
-    select: { id: true, code: true, feature: true, page: true },
+    select: {
+      id: true,
+      code: true,
+      feature: true,
+      page: true,
+      issueId: true,
+      status: true,
+    },
   });
   if (!existing) {
     throw new ServiceError("Not found", 404);
   }
 
-  if (input.issueId !== undefined) {
-    await assertIssueExists(input.issueId);
+  const linkedIssueStatus =
+    input.issueId !== undefined
+      ? await assertIssueExists(input.issueId)
+      : undefined;
+
+  const linkChanged =
+    input.issueId !== undefined && input.issueId !== existing.issueId;
+  const userChangedStatus =
+    input.status !== undefined && input.status !== existing.status;
+  let syncStatus: AppTestCaseStatus | undefined;
+  if (linkChanged && input.issueId && linkedIssueStatus && !userChangedStatus) {
+    syncStatus = statusForLinkedIssue(linkedIssueStatus);
   }
 
   const isStructuredUpdate =
@@ -403,7 +432,12 @@ export async function updateTestCase(
     if (input.actualResult !== undefined)
       data.actualResult = input.actualResult;
     if (input.remarks !== undefined) data.remarks = input.remarks;
-    if (input.status !== undefined) {
+    if (syncStatus !== undefined) {
+      data.status = syncStatus;
+      if (input.testedAt === undefined) {
+        data.testedAt = new Date();
+      }
+    } else if (input.status !== undefined) {
       data.status = input.status as AppTestCaseStatus;
     }
     if (input.priority !== undefined) {
