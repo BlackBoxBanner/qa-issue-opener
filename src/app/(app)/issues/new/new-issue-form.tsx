@@ -1,48 +1,28 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { ChoiceTile, ChoiceTileGroup } from "@/components/ui/choice-tile";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/page-header";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { MediaUrlsField, cleanMediaUrls } from "@/components/media-urls-field";
 import { useT } from "@/i18n/locale-provider";
-import {
-  featureRequestStatusLabel,
-  localizedIssueScopes,
-  mapApiError,
-} from "@/i18n/labels";
+import { localizedIssueScopes, mapApiError } from "@/i18n/labels";
 import { type AppIssueScope } from "@/lib/types";
-
-type FeatureRequestOption = {
-  id: string;
-  title: string;
-  status: string;
-};
 
 export default function NewIssueForm({
   mediaHint,
   requireMedia,
-  featureRequests,
 }: {
   mediaHint: string;
   requireMedia: boolean;
-  featureRequests: FeatureRequestOption[];
 }) {
   const t = useT();
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { data: session, status } = useSession();
   const [title, setTitle] = useState("");
   const [reproductionSteps, setReproductionSteps] = useState("");
@@ -50,9 +30,6 @@ export default function NewIssueForm({
   const [expectedResult, setExpectedResult] = useState("");
   const [actualResult, setActualResult] = useState("");
   const [mediaUrls, setMediaUrls] = useState<string[]>([""]);
-  const [featureRequestId, setFeatureRequestId] = useState(
-    () => searchParams.get("featureRequestId") ?? "",
-  );
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const scopes = localizedIssueScopes(t);
@@ -89,7 +66,6 @@ export default function NewIssueForm({
         reproductionSteps,
         mediaUrls: cleaned,
         scope,
-        featureRequestId: featureRequestId || null,
       }),
     });
     setLoading(false);
@@ -126,37 +102,6 @@ export default function NewIssueForm({
         onSubmit={onSubmit}
         className="w-full max-w-none space-y-5 rounded-md border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:p-6"
       >
-        {featureRequests.length > 0 ? (
-          <div className="space-y-1.5">
-            <Label htmlFor="featureRequestId">
-              {t("issues.relatedFeatureRequest")}{" "}
-              <span className="font-normal text-[var(--muted)]">
-                ({t("common.optional")})
-              </span>
-            </Label>
-            <Select
-              value={featureRequestId || "__none__"}
-              onValueChange={(value) =>
-                setFeatureRequestId(value === "__none__" ? "" : value)
-              }
-            >
-              <SelectTrigger id="featureRequestId">
-                <SelectValue placeholder={t("issues.noFeatureRequest")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__none__">
-                  {t("issues.noFeatureRequest")}
-                </SelectItem>
-                {featureRequests.map((fr) => (
-                  <SelectItem key={fr.id} value={fr.id}>
-                    {fr.title} ({featureRequestStatusLabel(fr.status, t)})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        ) : null}
-
         <fieldset className="space-y-2">
           <legend className="inline-flex flex-wrap items-center gap-1.5 text-sm font-medium text-[var(--ink)]">
             <span>{t("issues.scope")}</span>

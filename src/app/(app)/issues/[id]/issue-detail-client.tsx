@@ -11,7 +11,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { ScopeBadge } from "@/components/scope-badge";
 import { SeverityBadge } from "@/components/severity-badge";
 import { MediaUrlsField, cleanMediaUrls } from "@/components/media-urls-field";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -37,6 +37,17 @@ import type {
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { CopyAgentPromptButton } from "@/components/copy-agent-prompt-button";
+import {
+  TestCaseSearchSelect,
+  type TestCaseOption,
+} from "@/components/test-case-search-select";
+
+type LinkedTestCase = {
+  id: string;
+  code: string;
+  title: string;
+  status: string;
+};
 
 type IssueDetail = {
   id: string;
@@ -52,8 +63,7 @@ type IssueDetail = {
   acknowledgedAt: string | null;
   createdById: string;
   assigneeId: string | null;
-  featureRequestId: string | null;
-  featureRequest: { id: string; title: string; status: string } | null;
+  testCases: LinkedTestCase[];
   createdAt: string;
   updatedAt: string;
   createdBy: { id: string; name: string; username: string; role: string };
@@ -74,6 +84,7 @@ export function IssueDetailClient({
   canEditSeverity,
   canChangeStatus,
   canCopyAgentPrompt,
+  canManageTestCases,
   statusOptions,
   historySlot,
   chatSlot,
@@ -86,6 +97,7 @@ export function IssueDetailClient({
   canEditSeverity: boolean;
   canChangeStatus: boolean;
   canCopyAgentPrompt: boolean;
+  canManageTestCases: boolean;
   statusOptions: AppIssueStatus[];
   historySlot: ReactNode;
   chatSlot: ReactNode;
@@ -115,9 +127,52 @@ export function IssueDetailClient({
   const [savingStatus, setSavingStatus] = useState(false);
   const [savingSeverity, setSavingSeverity] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [linkingTestCase, setLinkingTestCase] = useState(false);
   const [editing, setEditing] = useState(false);
   const scopes = localizedIssueScopes(t);
   const severities = localizedIssueSeverities(t);
+
+  async function linkExistingTestCase(testCase: TestCaseOption) {
+    if (linkingTestCase) return;
+    setLinkingTestCase(true);
+    try {
+      const res = await fetch(`/api/test-cases/${testCase.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ issueId: issue.id }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        toast.error(
+          mapApiError(
+            typeof data.error === "string"
+              ? data.error
+              : "Could not link test case",
+            t,
+          ),
+        );
+        return;
+      }
+      setIssue((current) => ({
+        ...current,
+        testCases: current.testCases.some((row) => row.id === testCase.id)
+          ? current.testCases
+          : [
+              ...current.testCases,
+              {
+                id: testCase.id,
+                code: testCase.code,
+                title: testCase.title,
+                status: testCase.status,
+              },
+            ].sort((a, b) => a.code.localeCompare(b.code)),
+      }));
+      toast.success(t("toasts.testCaseLinked"));
+      router.refresh();
+    } finally {
+      setLinkingTestCase(false);
+    }
+  }
 
   async function saveEdits(e: FormEvent) {
     e.preventDefault();
@@ -340,15 +395,6 @@ export function IssueDetailClient({
               <StatusBadge status={issue.status} />
               <SeverityBadge severity={issue.severity} />
               <ScopeBadge scope={issue.scope} />
-              {issue.featureRequest ? (
-                <Link
-                  href={`/feature-requests/${issue.featureRequest.id}`}
-                  className="inline-flex items-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-xs font-medium text-[var(--ink)] hover:border-[var(--border-strong)]"
-                >
-                  {t("issues.linkedFeatureRequest")}:{" "}
-                  {issue.featureRequest.title}
-                </Link>
-              ) : null}
               {locked ? (
                 <span className="inline-flex items-center gap-1 rounded-md bg-[var(--surface)] px-2 py-0.5 text-xs text-[var(--muted)]">
                   <Lock className="h-3 w-3" />
@@ -802,6 +848,70 @@ export function IssueDetailClient({
             </div>
           </section>
         )}
+
+        <section className="rounded-lg border border-[var(--border)] bg-[var(--surface-raised)]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] px-4 py-3 sm:px-5">
+            <div>
+              <h2 className="text-sm font-semibold text-[var(--ink)]">
+                {t("issues.linkedTestCases")}
+              </h2>
+              <p className="mt-0.5 text-xs text-[var(--muted)]">
+                {t("issues.linkedTestCasesHint")}
+              </p>
+            </div>
+            {canManageTestCases ? (
+              <Link
+                href={`/test-cases/new?issueId=${issue.id}`}
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "sm" }),
+                )}
+              >
+                {t("issues.newTestCase")}
+              </Link>
+            ) : null}
+          </div>
+          <div className="space-y-4 px-4 py-4 sm:px-5">
+            {canManageTestCases ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="link-existing-test-case">
+                  {t("issues.linkExistingTestCase")}
+                </Label>
+                <TestCaseSearchSelect
+                  id="link-existing-test-case"
+                  excludeIds={issue.testCases.map((row) => row.id)}
+                  onSelect={(testCase) => void linkExistingTestCase(testCase)}
+                  disabled={linkingTestCase}
+                />
+              </div>
+            ) : null}
+            {issue.testCases.length === 0 ? (
+              <p className="text-sm text-[var(--muted)]">
+                {t("issues.noLinkedTestCases")}
+              </p>
+            ) : (
+              <ul className="divide-y divide-[var(--border)] rounded-md border border-[var(--border)]">
+                {issue.testCases.map((testCase) => (
+                  <li key={testCase.id}>
+                    <Link
+                      href={`/test-cases/${testCase.id}`}
+                      className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 transition-colors hover:bg-[var(--surface)]"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="font-mono text-xs text-[var(--muted)]">
+                          {testCase.code}
+                        </p>
+                        <p className="truncate text-sm font-medium text-[var(--ink)]">
+                          {testCase.title}
+                        </p>
+                      </div>
+                      <StatusBadge status={testCase.status} kind="testCase" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
 
         {historySlot}
         {chatSlot}

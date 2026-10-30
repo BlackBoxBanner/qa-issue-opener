@@ -1,0 +1,552 @@
+import { recordActivity } from "@/lib/activity-log";
+import { prisma } from "@/lib/db";
+import {
+  canManageTestCases,
+  canViewTestCases,
+  type SessionUser,
+} from "@/lib/permissions";
+import { revalidateTestCaseCaches } from "@/lib/revalidate-issues";
+import {
+  codePrefix,
+  composeTestCaseCode,
+  formatTestCaseNumber,
+  parseStructuredTestCaseCode,
+} from "@/lib/test-case-code";
+import {
+  TEST_CASE_STATUS_VALUES,
+  type AppTestCasePlatform,
+  type AppTestCasePriority,
+  type AppTestCaseStatus,
+} from "@/lib/types";
+import type { z } from "zod";
+import { testCaseCreateSchema, testCaseUpdateSchema } from "@/lib/validators";
+import { ServiceError } from "@/lib/services/errors";
+import { Prisma } from "@/generated/prisma/client";
+
+const PAGE_SIZE = 50;
+const MAX_CODE_ALLOCATION_ATTEMPTS = 8;
+
+type TestCaseCreateInput = z.infer<typeof testCaseCreateSchema>;
+type TestCaseUpdateInput = z.infer<typeof testCaseUpdateSchema>;
+
+const listSelect = {
+  id: true,
+  code: true,
+  feature: true,
+  page: true,
+  title: true,
+  suite: true,
+  status: true,
+  priority: true,
+  platform: true,
+  sortOrder: true,
+  testedAt: true,
+  updatedAt: true,
+  createdBy: {
+    select: { id: true, name: true, username: true },
+  },
+  issue: {
+    select: { id: true, title: true },
+  },
+} as const;
+
+const detailSelect = {
+  id: true,
+  code: true,
+  feature: true,
+  page: true,
+  title: true,
+  suite: true,
+  precondition: true,
+  steps: true,
+  expectedResult: true,
+  actualResult: true,
+  remarks: true,
+  status: true,
+  priority: true,
+  platform: true,
+  sortOrder: true,
+  testedAt: true,
+  issueId: true,
+  createdById: true,
+  updatedById: true,
+  createdAt: true,
+  updatedAt: true,
+  createdBy: {
+    select: { id: true, name: true, username: true, role: true },
+  },
+  updatedBy: {
+    select: { id: true, name: true, username: true, role: true },
+  },
+  issue: {
+    select: { id: true, title: true, status: true },
+  },
+} as const;
+
+async function nextNumberForPrefix(
+  feature: string,
+  page: string,
+  excludeId?: string,
+): Promise<number> {
+  const prefix = codePrefix(feature, page);
+  const rows = await prisma.testCase.findMany({
+    where: {
+      code: { startsWith: prefix },
+      ...(excludeId ? { id: { not: excludeId } } : {}),
+    },
+    select: { code: true },
+  });
+
+  let max = 0;
+  for (const row of rows) {
+    const parsed = parseStructuredTestCaseCode(row.code);
+    if (
+      parsed &&
+      parsed.feature === feature &&
+      parsed.page === page &&
+      parsed.number > max
+    ) {
+      max = parsed.number;
+    }
+  }
+  return max + 1;
+}
+
+export async function getTestCaseCodeParts(
+  user: SessionUser,
+  filters?: {
+    feature?: string;
+    page?: string;
+  },
+) {
+  if (!canViewTestCases(user.role)) {
+    throw new ServiceError("Forbidden", 403);
+  }
+
+  const [featureRows, pageRows] = await Promise.all([
+    prisma.testCase.findMany({
+      where: { feature: { not: null } },
+      select: { feature: true },
+      distinct: ["feature"],
+      orderBy: { feature: "asc" },
+    }),
+    prisma.testCase.findMany({
+      where: {
+        page: { not: null },
+        ...(filters?.feature?.trim()
+          ? { feature: filters.feature.trim() }
+          : {}),
+      },
+      select: { page: true },
+      distinct: ["page"],
+      orderBy: { page: "asc" },
+    }),
+  ]);
+
+  const feature = filters?.feature?.trim() || "";
+  const page = filters?.page?.trim() || "";
+  let nextNumber: string | null = null;
+  let previewCode: string | null = null;
+
+  if (/^[A-Za-z0-9]{1,40}$/.test(feature) && /^[A-Za-z0-9]{1,40}$/.test(page)) {
+    const n = await nextNumberForPrefix(feature, page);
+    nextNumber = formatTestCaseNumber(n);
+    previewCode = composeTestCaseCode(feature, page, n);
+  }
+
+  return {
+    features: featureRows
+      .map((row) => row.feature)
+      .filter((value): value is string => Boolean(value)),
+    pages: pageRows
+      .map((row) => row.page)
+      .filter((value): value is string => Boolean(value)),
+    nextNumber,
+    previewCode,
+  };
+}
+
+function parseTestedAt(
+  value: string | null | undefined,
+): Date | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null || value === "") return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    throw new ServiceError("Invalid testedAt date", 400);
+  }
+  return date;
+}
+
+async function assertIssueExists(issueId: string | null | undefined) {
+  if (issueId === undefined || issueId === null) return;
+  const issue = await prisma.issue.findUnique({
+    where: { id: issueId },
+    select: { id: true },
+  });
+  if (!issue) {
+    throw new ServiceError("Linked issue not found", 400);
+  }
+}
+
+export async function listTestCases(filters: {
+  status?: string;
+  suite?: string;
+  q?: string;
+  page?: number;
+}) {
+  const page = Math.max(1, filters.page ?? 1);
+  const skip = (page - 1) * PAGE_SIZE;
+
+  const where: Prisma.TestCaseWhereInput = {};
+  if (
+    filters.status &&
+    (TEST_CASE_STATUS_VALUES as readonly string[]).includes(filters.status)
+  ) {
+    where.status = filters.status as AppTestCaseStatus;
+  }
+  if (filters.suite?.trim()) {
+    where.suite = filters.suite.trim();
+  }
+  if (filters.q?.trim()) {
+    const q = filters.q.trim();
+    where.OR = [
+      { code: { contains: q, mode: "insensitive" } },
+      { title: { contains: q, mode: "insensitive" } },
+    ];
+  }
+
+  const [rows, total, suites] = await Promise.all([
+    prisma.testCase.findMany({
+      where,
+      select: listSelect,
+      orderBy: [{ suite: "asc" }, { sortOrder: "asc" }, { code: "asc" }],
+      take: PAGE_SIZE,
+      skip,
+    }),
+    prisma.testCase.count({ where }),
+    prisma.testCase.findMany({
+      select: { suite: true },
+      distinct: ["suite"],
+      orderBy: { suite: "asc" },
+    }),
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  return {
+    testCases: rows.map((row) => ({
+      ...row,
+      testedAt: row.testedAt?.toISOString() ?? null,
+      updatedAt: row.updatedAt.toISOString(),
+    })),
+    total,
+    page,
+    totalPages,
+    hasPrev: page > 1,
+    hasNext: page < totalPages,
+    suites: suites.map((s) => s.suite),
+  };
+}
+
+export async function getTestCaseDetail(user: SessionUser, id: string) {
+  if (!canViewTestCases(user.role)) {
+    throw new ServiceError("Forbidden", 403);
+  }
+
+  const testCase = await prisma.testCase.findUnique({
+    where: { id },
+    select: detailSelect,
+  });
+  if (!testCase) {
+    throw new ServiceError("Not found", 404);
+  }
+
+  return {
+    ...testCase,
+    testedAt: testCase.testedAt?.toISOString() ?? null,
+    createdAt: testCase.createdAt.toISOString(),
+    updatedAt: testCase.updatedAt.toISOString(),
+    canManage: canManageTestCases(user.role),
+  };
+}
+
+export async function createTestCase(
+  user: SessionUser,
+  input: TestCaseCreateInput,
+) {
+  if (!canManageTestCases(user.role)) {
+    throw new ServiceError("Only QA and admins can create test cases", 403);
+  }
+
+  await assertIssueExists(input.issueId ?? null);
+
+  const maxSort = await prisma.testCase.aggregate({
+    where: { suite: input.suite },
+    _max: { sortOrder: true },
+  });
+  const sortOrder = input.sortOrder ?? (maxSort._max.sortOrder ?? 0) + 1;
+
+  const feature = input.feature;
+  const page = input.page;
+  let lastError: unknown;
+
+  for (let attempt = 0; attempt < MAX_CODE_ALLOCATION_ATTEMPTS; attempt += 1) {
+    const number = await nextNumberForPrefix(feature, page);
+    const code = composeTestCaseCode(feature, page, number);
+
+    try {
+      const testCase = await prisma.testCase.create({
+        data: {
+          code,
+          feature,
+          page,
+          title: input.title,
+          suite: input.suite,
+          precondition: input.precondition ?? "",
+          steps: input.steps ?? "",
+          expectedResult: input.expectedResult ?? "",
+          actualResult: input.actualResult ?? "",
+          remarks: input.remarks ?? "",
+          status: input.status as AppTestCaseStatus,
+          priority: input.priority as AppTestCasePriority,
+          platform: input.platform as AppTestCasePlatform,
+          sortOrder,
+          testedAt: parseTestedAt(input.testedAt) ?? null,
+          issueId: input.issueId ?? null,
+          createdById: user.id,
+          updatedById: user.id,
+        },
+        select: detailSelect,
+      });
+
+      await recordActivity({
+        actorId: user.id,
+        action: "test_case.create",
+        targetType: "test_case",
+        targetId: testCase.id,
+        summary: `Created test case ${testCase.code}`,
+      });
+
+      revalidateTestCaseCaches();
+      return {
+        ...testCase,
+        testedAt: testCase.testedAt?.toISOString() ?? null,
+        createdAt: testCase.createdAt.toISOString(),
+        updatedAt: testCase.updatedAt.toISOString(),
+      };
+    } catch (error) {
+      lastError = error;
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002"
+      ) {
+        continue;
+      }
+      throw error;
+    }
+  }
+
+  if (
+    lastError instanceof Prisma.PrismaClientKnownRequestError &&
+    lastError.code === "P2002"
+  ) {
+    throw new ServiceError("A test case with this code already exists", 409);
+  }
+  throw lastError;
+}
+
+export async function updateTestCase(
+  user: SessionUser,
+  id: string,
+  input: TestCaseUpdateInput,
+) {
+  if (!canManageTestCases(user.role)) {
+    throw new ServiceError("Only QA and admins can update test cases", 403);
+  }
+
+  const existing = await prisma.testCase.findUnique({
+    where: { id },
+    select: { id: true, code: true, feature: true, page: true },
+  });
+  if (!existing) {
+    throw new ServiceError("Not found", 404);
+  }
+
+  if (input.issueId !== undefined) {
+    await assertIssueExists(input.issueId);
+  }
+
+  const isStructuredUpdate =
+    input.feature !== undefined && input.page !== undefined;
+
+  async function applyUpdate(codeOverride?: {
+    code: string;
+    feature: string | null;
+    page: string | null;
+  }) {
+    const data: Prisma.TestCaseUpdateInput = {
+      updatedBy: { connect: { id: user.id } },
+    };
+    if (codeOverride) {
+      data.code = codeOverride.code;
+      data.feature = codeOverride.feature;
+      data.page = codeOverride.page;
+    }
+    if (input.title !== undefined) data.title = input.title;
+    if (input.suite !== undefined) data.suite = input.suite;
+    if (input.precondition !== undefined)
+      data.precondition = input.precondition;
+    if (input.steps !== undefined) data.steps = input.steps;
+    if (input.expectedResult !== undefined) {
+      data.expectedResult = input.expectedResult;
+    }
+    if (input.actualResult !== undefined)
+      data.actualResult = input.actualResult;
+    if (input.remarks !== undefined) data.remarks = input.remarks;
+    if (input.status !== undefined) {
+      data.status = input.status as AppTestCaseStatus;
+    }
+    if (input.priority !== undefined) {
+      data.priority = input.priority as AppTestCasePriority;
+    }
+    if (input.platform !== undefined) {
+      data.platform = input.platform as AppTestCasePlatform;
+    }
+    if (input.sortOrder !== undefined) data.sortOrder = input.sortOrder;
+    if (input.testedAt !== undefined) {
+      data.testedAt = parseTestedAt(input.testedAt) ?? null;
+    }
+    if (input.issueId !== undefined) {
+      data.issue =
+        input.issueId === null
+          ? { disconnect: true }
+          : { connect: { id: input.issueId } };
+    }
+
+    return prisma.testCase.update({
+      where: { id },
+      data,
+      select: detailSelect,
+    });
+  }
+
+  try {
+    let testCase;
+
+    if (isStructuredUpdate && input.feature && input.page) {
+      const feature = input.feature;
+      const page = input.page;
+      const samePair = existing.feature === feature && existing.page === page;
+
+      if (samePair) {
+        testCase = await applyUpdate({
+          code: existing.code,
+          feature,
+          page,
+        });
+      } else {
+        let lastError: unknown;
+        let updated = false;
+        for (
+          let attempt = 0;
+          attempt < MAX_CODE_ALLOCATION_ATTEMPTS;
+          attempt += 1
+        ) {
+          const number = await nextNumberForPrefix(feature, page, id);
+          const code = composeTestCaseCode(feature, page, number);
+          try {
+            testCase = await applyUpdate({ code, feature, page });
+            updated = true;
+            break;
+          } catch (error) {
+            lastError = error;
+            if (
+              error instanceof Prisma.PrismaClientKnownRequestError &&
+              error.code === "P2002"
+            ) {
+              continue;
+            }
+            throw error;
+          }
+        }
+        if (!updated) {
+          if (
+            lastError instanceof Prisma.PrismaClientKnownRequestError &&
+            lastError.code === "P2002"
+          ) {
+            throw new ServiceError(
+              "A test case with this code already exists",
+              409,
+            );
+          }
+          throw lastError;
+        }
+      }
+    } else if (input.code !== undefined) {
+      const parsed = parseStructuredTestCaseCode(input.code);
+      testCase = await applyUpdate({
+        code: input.code,
+        feature: parsed?.feature ?? null,
+        page: parsed?.page ?? null,
+      });
+    } else {
+      testCase = await applyUpdate();
+    }
+
+    if (!testCase) {
+      throw new ServiceError("Failed to update test case", 500);
+    }
+
+    await recordActivity({
+      actorId: user.id,
+      action: "test_case.update",
+      targetType: "test_case",
+      targetId: testCase.id,
+      summary: `Updated test case ${testCase.code}`,
+    });
+
+    revalidateTestCaseCaches();
+    return {
+      ...testCase,
+      testedAt: testCase.testedAt?.toISOString() ?? null,
+      createdAt: testCase.createdAt.toISOString(),
+      updatedAt: testCase.updatedAt.toISOString(),
+    };
+  } catch (error) {
+    if (error instanceof ServiceError) throw error;
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      throw new ServiceError("A test case with this code already exists", 409);
+    }
+    throw error;
+  }
+}
+
+export async function deleteTestCase(user: SessionUser, id: string) {
+  if (!canManageTestCases(user.role)) {
+    throw new ServiceError("Only QA and admins can delete test cases", 403);
+  }
+
+  const existing = await prisma.testCase.findUnique({
+    where: { id },
+    select: { id: true, code: true },
+  });
+  if (!existing) {
+    throw new ServiceError("Not found", 404);
+  }
+
+  await prisma.testCase.delete({ where: { id } });
+
+  await recordActivity({
+    actorId: user.id,
+    action: "test_case.delete",
+    targetType: "test_case",
+    targetId: id,
+    summary: `Deleted test case ${existing.code}`,
+  });
+
+  revalidateTestCaseCaches();
+  return { ok: true };
+}

@@ -43,12 +43,16 @@ export type SerializableIssue = {
   acknowledgedAt: string | null;
   createdById: string;
   assigneeId: string | null;
-  featureRequestId: string | null;
-  featureRequest: { id: string; title: string; status: string } | null;
   createdAt: string;
   updatedAt: string;
   createdBy: IssueUser;
   assignee: IssueUser | null;
+  testCases: Array<{
+    id: string;
+    code: string;
+    title: string;
+    status: string;
+  }>;
   statusHistory: Array<{
     id: string;
     fromStatus: string | null;
@@ -82,12 +86,16 @@ export function serializeIssueDetail(
     acknowledgedAt: DateLike | null;
     createdById: string;
     assigneeId: string | null;
-    featureRequestId?: string | null;
-    featureRequest?: { id: string; title: string; status: string } | null;
     createdAt: DateLike;
     updatedAt: DateLike;
     createdBy: IssueUser;
     assignee: IssueUser | null;
+    testCases?: Array<{
+      id: string;
+      code: string;
+      title: string;
+      status: string;
+    }>;
     statusHistory: StatusHistoryRow[];
     messages: MessageRow[];
   },
@@ -107,12 +115,11 @@ export function serializeIssueDetail(
     acknowledgedAt: toIso(issue.acknowledgedAt),
     createdById: issue.createdById,
     assigneeId: issue.assigneeId,
-    featureRequestId: issue.featureRequestId ?? null,
-    featureRequest: issue.featureRequest ?? null,
     createdAt: toIso(issue.createdAt)!,
     updatedAt: toIso(issue.updatedAt)!,
     createdBy: issue.createdBy,
     assignee: issue.assignee,
+    testCases: issue.testCases ?? [],
     statusHistory: issue.statusHistory.map((h) => ({
       id: h.id,
       fromStatus: h.fromStatus,

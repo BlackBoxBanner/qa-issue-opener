@@ -11,6 +11,7 @@ export async function GET(req: Request) {
     const ownership = searchParams.get("scope");
     const area = searchParams.get("area");
     const status = searchParams.get("status");
+    const q = searchParams.get("q");
     const page = Math.max(
       1,
       Number.parseInt(searchParams.get("page") ?? "1", 10) || 1,
@@ -20,13 +21,17 @@ export async function GET(req: Request) {
       scope: ownership ?? undefined,
       status: status ?? undefined,
       area: area ?? undefined,
+      q: q ?? undefined,
       page,
     });
 
     return NextResponse.json(result);
   } catch (error) {
     if (error instanceof Response) return error;
-    return NextResponse.json({ error: "Failed to list issues" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to list issues" },
+      { status: 500 },
+    );
   }
 }
 
@@ -36,7 +41,10 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = issueCreateSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
+      return NextResponse.json(
+        { error: parsed.error.flatten() },
+        { status: 400 },
+      );
     }
 
     const issue = await createIssue(user, parsed.data);
@@ -45,10 +53,16 @@ export async function POST(req: Request) {
     if (error instanceof Response) return error;
     if (error instanceof ServiceError) {
       return NextResponse.json(
-        { error: error.message, ...(error.details ? { details: error.details } : {}) },
+        {
+          error: error.message,
+          ...(error.details ? { details: error.details } : {}),
+        },
         { status: error.status },
       );
     }
-    return NextResponse.json({ error: "Failed to create issue" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to create issue" },
+      { status: 500 },
+    );
   }
 }

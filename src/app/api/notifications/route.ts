@@ -12,7 +12,6 @@ export async function GET() {
         take: 50,
         include: {
           issue: { select: { id: true, title: true } },
-          featureRequest: { select: { id: true, title: true } },
         },
       }),
       prisma.notification.count({

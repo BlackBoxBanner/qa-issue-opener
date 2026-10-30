@@ -21,8 +21,6 @@ export const NOTIFICATION_TYPE_VALUES = [
   "ISSUE_REOPENED",
   "ISSUE_ASSIGNED",
   "CHAT_MESSAGE",
-  "FEATURE_REQUEST_CREATED",
-  "FEATURE_REQUEST_STATUS_CHANGED",
 ] as const;
 
 export type PreferenceNotificationType =
@@ -62,16 +60,6 @@ export const NOTIFICATION_TYPE_OPTIONS: Array<{
     value: "CHAT_MESSAGE",
     label: "Chat messages",
     description: "When someone posts on an issue you follow",
-  },
-  {
-    value: "FEATURE_REQUEST_CREATED",
-    label: "New feature requests",
-    description: "When a developer asks QA to test a feature",
-  },
-  {
-    value: "FEATURE_REQUEST_STATUS_CHANGED",
-    label: "Feature request status",
-    description: "When a feature request changes status",
   },
 ];
 

@@ -34,17 +34,91 @@ export const issueCreateSchema = z.object({
     .max(20)
     .default([])
     .transform((urls) => [...new Set(urls)]),
-  featureRequestId: z.string().cuid().optional().nullable(),
 });
 
-export const featureRequestCreateSchema = z.object({
-  title: z.string().trim().min(3).max(160),
-  description: z.string().trim().min(3).max(10_000),
+const testCaseStatusEnum = z.enum([
+  "NOT_RUN",
+  "PASS",
+  "WARNING",
+  "FAIL",
+  "SKIP",
+  "BLOCKED",
+]);
+
+const testCasePriorityEnum = z.enum(["HIGH", "MEDIUM", "LOW"]);
+const testCasePlatformEnum = z.enum(["ALL", "DESKTOP", "MOBILE"]);
+
+const testCaseCodeSegmentSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(40)
+  .regex(/^[A-Za-z0-9]+$/, {
+    message: "Feature and page may only contain letters and numbers",
+  });
+
+const legacyTestCaseCodeSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(80)
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/, {
+    message:
+      "Code may only contain letters, numbers, dots, underscores, and hyphens",
+  });
+
+export const testCaseCreateSchema = z.object({
+  feature: testCaseCodeSegmentSchema,
+  page: testCaseCodeSegmentSchema,
+  title: z.string().trim().min(1).max(200),
+  suite: z.string().trim().min(1).max(80),
+  precondition: z.string().trim().max(10_000).default(""),
+  steps: z.string().trim().max(10_000).default(""),
+  expectedResult: z.string().trim().max(10_000).default(""),
+  actualResult: z.string().trim().max(10_000).default(""),
+  remarks: z.string().trim().max(10_000).default(""),
+  status: testCaseStatusEnum.default("NOT_RUN"),
+  priority: testCasePriorityEnum.default("MEDIUM"),
+  platform: testCasePlatformEnum.default("ALL"),
+  sortOrder: z.number().int().min(0).max(1_000_000).optional(),
+  testedAt: z
+    .union([z.string().datetime(), z.string().date(), z.null()])
+    .optional(),
+  issueId: z.string().cuid().nullable().optional(),
 });
 
-export const featureRequestActionSchema = z.object({
-  action: z.enum(["start", "complete", "fail", "cancel"]),
-});
+export const testCaseUpdateSchema = z
+  .object({
+    feature: testCaseCodeSegmentSchema.optional(),
+    page: testCaseCodeSegmentSchema.optional(),
+    code: legacyTestCaseCodeSchema.optional(),
+    title: z.string().trim().min(1).max(200).optional(),
+    suite: z.string().trim().min(1).max(80).optional(),
+    precondition: z.string().trim().max(10_000).optional(),
+    steps: z.string().trim().max(10_000).optional(),
+    expectedResult: z.string().trim().max(10_000).optional(),
+    actualResult: z.string().trim().max(10_000).optional(),
+    remarks: z.string().trim().max(10_000).optional(),
+    status: testCaseStatusEnum.optional(),
+    priority: testCasePriorityEnum.optional(),
+    platform: testCasePlatformEnum.optional(),
+    sortOrder: z.number().int().min(0).max(1_000_000).optional(),
+    testedAt: z
+      .union([z.string().datetime(), z.string().date(), z.null()])
+      .optional(),
+    issueId: z.string().cuid().nullable().optional(),
+  })
+  .superRefine((value, ctx) => {
+    const hasFeature = value.feature !== undefined;
+    const hasPage = value.page !== undefined;
+    if (hasFeature !== hasPage) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Feature and page must be provided together",
+        path: hasFeature ? ["page"] : ["feature"],
+      });
+    }
+  });
 
 export const issueUpdateSchema = issueCreateSchema.partial().extend({
   title: z.string().trim().min(3).max(160).optional(),
@@ -143,8 +217,6 @@ export const userPreferencesSchema = z.object({
         "ISSUE_REOPENED",
         "ISSUE_ASSIGNED",
         "CHAT_MESSAGE",
-        "FEATURE_REQUEST_CREATED",
-        "FEATURE_REQUEST_STATUS_CHANGED",
       ]),
     )
     .optional(),

@@ -46,16 +46,27 @@ enum NotificationType {
   ISSUE_REOPENED
   ISSUE_ASSIGNED
   CHAT_MESSAGE
-  FEATURE_REQUEST_CREATED
-  FEATURE_REQUEST_STATUS_CHANGED
 }
 
-enum FeatureRequestStatus {
-  OPEN
-  IN_TESTING
-  DONE
-  FAILED
-  CANCELLED
+enum TestCaseStatus {
+  NOT_RUN
+  PASS
+  WARNING
+  FAIL
+  SKIP
+  BLOCKED
+}
+
+enum TestCasePriority {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum TestCasePlatform {
+  ALL
+  DESKTOP
+  MOBILE
 }
 
 model User {
@@ -68,16 +79,17 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  issuesCreated           Issue[]              @relation("IssueCreator")
-  issuesAssigned          Issue[]              @relation("IssueAssignee")
-  featureRequestsCreated  FeatureRequest[]     @relation("FeatureRequestCreator")
-  messages                Message[]
-  notifications           Notification[]
-  statusChanges           IssueStatusHistory[]
-  settingsUpdated         AppSetting[]         @relation("SettingUpdater")
-  preference              UserPreference?
-  apiKeys                 ApiKey[]
-  activityLogs            ActivityLog[]
+  issuesCreated    Issue[]              @relation("IssueCreator")
+  issuesAssigned   Issue[]              @relation("IssueAssignee")
+  testCasesCreated TestCase[]           @relation("TestCaseCreator")
+  testCasesUpdated TestCase[]           @relation("TestCaseUpdater")
+  messages         Message[]
+  notifications    Notification[]
+  statusChanges    IssueStatusHistory[]
+  settingsUpdated  AppSetting[]         @relation("SettingUpdater")
+  preference       UserPreference?
+  apiKeys          ApiKey[]
+  activityLogs     ActivityLog[]
 
   @@index([role, active])
 }
@@ -128,59 +140,77 @@ model UserPreference {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
-model FeatureRequest {
-  id          String               @id @default(cuid())
-  title       String
-  description String
-  status      FeatureRequestStatus @default(OPEN)
-  createdById String
-  createdAt   DateTime             @default(now())
-  updatedAt   DateTime             @updatedAt
-
-  createdBy     User           @relation("FeatureRequestCreator", fields: [createdById], references: [id])
-  issues        Issue[]
-  notifications Notification[]
-
-  @@index([status])
-  @@index([createdById])
-  @@index([createdAt])
-  @@index([updatedAt])
-}
-
 model Issue {
-  id                 String      @id @default(cuid())
-  title              String
-  description        String
-  reproductionSteps String        @default("")
-  expectedResult     String        @default("")
-  actualResult       String        @default("")
-  mediaUrls          String[]      @default([])
-  scope              IssueScope    @default(OTHER)
-  severity           IssueSeverity?
-  status             IssueStatus   @default(OPEN)
-  createdById        String
-  assigneeId         String?
-  featureRequestId   String?
-  acknowledgedAt     DateTime?
-  createdAt          DateTime    @default(now())
-  updatedAt          DateTime    @updatedAt
+  id                String         @id @default(cuid())
+  title             String
+  description       String
+  reproductionSteps String         @default("")
+  expectedResult    String         @default("")
+  actualResult      String         @default("")
+  mediaUrls         String[]       @default([])
+  scope             IssueScope     @default(OTHER)
+  severity          IssueSeverity?
+  status            IssueStatus    @default(OPEN)
+  createdById       String
+  assigneeId        String?
+  acknowledgedAt    DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
 
-  createdBy      User                 @relation("IssueCreator", fields: [createdById], references: [id])
-  assignee       User?                @relation("IssueAssignee", fields: [assigneeId], references: [id])
-  featureRequest FeatureRequest?      @relation(fields: [featureRequestId], references: [id], onDelete: SetNull)
-  messages       Message[]
-  notifications  Notification[]
-  statusHistory  IssueStatusHistory[]
+  createdBy     User                 @relation("IssueCreator", fields: [createdById], references: [id])
+  assignee      User?                @relation("IssueAssignee", fields: [assigneeId], references: [id])
+  testCases     TestCase[]
+  messages      Message[]
+  notifications Notification[]
+  statusHistory IssueStatusHistory[]
 
   @@index([status])
   @@index([scope])
   @@index([severity])
   @@index([createdById])
   @@index([assigneeId])
-  @@index([featureRequestId])
   @@index([createdAt])
   @@index([updatedAt])
   @@index([assigneeId, status])
+}
+
+model TestCase {
+  id             String           @id @default(cuid())
+  code           String           @unique
+  feature        String?
+  page           String?
+  title          String
+  suite          String
+  precondition   String           @default("")
+  steps          String           @default("")
+  expectedResult String           @default("")
+  actualResult   String           @default("")
+  remarks        String           @default("")
+  status         TestCaseStatus   @default(NOT_RUN)
+  priority       TestCasePriority @default(MEDIUM)
+  platform       TestCasePlatform @default(ALL)
+  sortOrder      Int              @default(0)
+  testedAt       DateTime?
+  issueId        String?
+  createdById    String
+  updatedById    String
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  createdBy User   @relation("TestCaseCreator", fields: [createdById], references: [id])
+  updatedBy User   @relation("TestCaseUpdater", fields: [updatedById], references: [id])
+  issue     Issue? @relation(fields: [issueId], references: [id], onDelete: SetNull)
+
+  @@index([suite])
+  @@index([status])
+  @@index([priority])
+  @@index([platform])
+  @@index([issueId])
+  @@index([createdById])
+  @@index([updatedById])
+  @@index([suite, sortOrder])
+  @@index([updatedAt])
+  @@index([feature, page])
 }
 
 model IssueStatusHistory {
@@ -212,22 +242,19 @@ model Message {
 }
 
 model Notification {
-  id               String           @id @default(cuid())
-  userId           String
-  issueId          String?
-  featureRequestId String?
-  type             NotificationType
-  title            String
-  body             String
-  read             Boolean          @default(false)
-  createdAt        DateTime         @default(now())
+  id        String           @id @default(cuid())
+  userId    String
+  issueId   String?
+  type      NotificationType
+  title     String
+  body      String
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now())
 
-  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  issue          Issue?          @relation(fields: [issueId], references: [id], onDelete: Cascade)
-  featureRequest FeatureRequest? @relation(fields: [featureRequestId], references: [id], onDelete: Cascade)
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  issue Issue? @relation(fields: [issueId], references: [id], onDelete: Cascade)
 
   @@index([userId, read, createdAt])
-  @@index([featureRequestId])
 }
 
 model AppSetting {

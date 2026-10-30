@@ -9,10 +9,12 @@ import {
   ISSUE_SCOPES,
   ISSUE_SEVERITIES,
   ISSUE_STATUSES,
-  formatFeatureRequestStatusLabel as formatFeatureRequestStatusLabelEn,
   formatIssueStatusLabel as formatIssueStatusLabelEn,
   formatScopeLabel as formatScopeLabelEn,
   formatSeverityLabel as formatSeverityLabelEn,
+  formatTestCasePlatformLabel as formatTestCasePlatformLabelEn,
+  formatTestCasePriorityLabel as formatTestCasePriorityLabelEn,
+  formatTestCaseStatusLabel as formatTestCaseStatusLabelEn,
 } from "@/lib/types";
 
 export function statusLabel(status: string, t: TranslateFn): string {
@@ -22,14 +24,37 @@ export function statusLabel(status: string, t: TranslateFn): string {
   return formatIssueStatusLabelEn(status);
 }
 
-export function featureRequestStatusLabel(status: string, t: TranslateFn): string {
-  const key = `featureRequestStatus.${status}_label`;
+export function testCaseStatusLabel(status: string, t: TranslateFn): string {
+  const key = `testCaseStatus.${status}_label`;
   const translated = t(key);
   if (translated !== key) return translated;
-  return formatFeatureRequestStatusLabelEn(status);
+  return formatTestCaseStatusLabelEn(status);
 }
 
-export function statusDescription(status: AppIssueStatus, t: TranslateFn): string {
+export function testCasePriorityLabel(
+  priority: string,
+  t: TranslateFn,
+): string {
+  const key = `testCasePriority.${priority}_label`;
+  const translated = t(key);
+  if (translated !== key) return translated;
+  return formatTestCasePriorityLabelEn(priority);
+}
+
+export function testCasePlatformLabel(
+  platform: string,
+  t: TranslateFn,
+): string {
+  const key = `testCasePlatform.${platform}_label`;
+  const translated = t(key);
+  if (translated !== key) return translated;
+  return formatTestCasePlatformLabelEn(platform);
+}
+
+export function statusDescription(
+  status: AppIssueStatus,
+  t: TranslateFn,
+): string {
   return t(`status.${status}_description`);
 }
 
@@ -101,7 +126,8 @@ export function mapApiError(message: string, t: TranslateFn): string {
     "Update failed": "errors.updateFailed",
     "Status update failed": "errors.statusUpdateFailed",
     "Assignee update failed": "errors.assigneeUpdateFailed",
-    "Only developers and admins can set severity": "errors.onlyDevAdminSeverity",
+    "Only developers and admins can set severity":
+      "errors.onlyDevAdminSeverity",
     "Could not refresh chat": "errors.couldNotRefreshChat",
     "Could not load older messages": "errors.couldNotLoadOlderMessages",
     "Could not send message": "errors.couldNotSendMessage",

@@ -1,7 +1,11 @@
 import { recordActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/db";
 import { buildIssueListWhere } from "@/lib/issue-list-where";
-import { notifyRole, notifyUsers, createNotification } from "@/lib/notifications";
+import {
+  notifyRole,
+  notifyUsers,
+  createNotification,
+} from "@/lib/notifications";
 import {
   canAcceptIssue,
   canChat,
@@ -21,8 +25,6 @@ import {
   messageSchema,
 } from "@/lib/validators";
 import { ServiceError } from "@/lib/services/errors";
-import { recomputeFeatureRequestStatus } from "@/lib/services/feature-requests";
-
 const PAGE_SIZE = 50;
 const INITIAL_MESSAGE_LIMIT = 50;
 const STATUS_HISTORY_LIMIT = 20;
@@ -37,6 +39,7 @@ export async function listIssues(
     scope?: string;
     status?: string;
     area?: string;
+    q?: string;
     page?: number;
   },
 ) {
@@ -49,7 +52,21 @@ export async function listIssues(
     scope: filters.scope,
     status: filters.status,
     area: filters.area,
-  });
+  }) as Record<string, unknown>;
+
+  const q = filters.q?.trim();
+  if (q) {
+    const searchClause = {
+      OR: [{ title: { contains: q, mode: "insensitive" as const } }, { id: q }],
+    };
+    if (where.OR) {
+      where.AND = [{ OR: where.OR }, searchClause];
+      delete where.OR;
+    } else {
+      const existingAnd = Array.isArray(where.AND) ? where.AND : [];
+      where.AND = [...existingAnd, searchClause];
+    }
+  }
 
   const [issues, total] = await Promise.all([
     prisma.issue.findMany({
@@ -92,37 +109,39 @@ export async function listIssues(
 }
 
 export async function getIssueDetail(issueId: string) {
-  const [issue, messageTotal, recentMessages, statusHistory] = await Promise.all([
-    prisma.issue.findUnique({
-      where: { id: issueId },
-      include: {
-        createdBy: {
-          select: { id: true, name: true, username: true, role: true },
+  const [issue, messageTotal, recentMessages, statusHistory] =
+    await Promise.all([
+      prisma.issue.findUnique({
+        where: { id: issueId },
+        include: {
+          createdBy: {
+            select: { id: true, name: true, username: true, role: true },
+          },
+          assignee: {
+            select: { id: true, name: true, username: true, role: true },
+          },
+          testCases: {
+            select: { id: true, code: true, title: true, status: true },
+            orderBy: [{ code: "asc" }],
+          },
         },
-        assignee: {
-          select: { id: true, name: true, username: true, role: true },
+      }),
+      prisma.message.count({ where: { issueId } }),
+      prisma.message.findMany({
+        where: { issueId },
+        include: {
+          author: { select: { id: true, name: true, role: true } },
         },
-        featureRequest: {
-          select: { id: true, title: true, status: true },
-        },
-      },
-    }),
-    prisma.message.count({ where: { issueId } }),
-    prisma.message.findMany({
-      where: { issueId },
-      include: {
-        author: { select: { id: true, name: true, role: true } },
-      },
-      orderBy: { createdAt: "desc" },
-      take: INITIAL_MESSAGE_LIMIT,
-    }),
-    prisma.issueStatusHistory.findMany({
-      where: { issueId },
-      include: { changedBy: { select: { id: true, name: true } } },
-      orderBy: { createdAt: "desc" },
-      take: STATUS_HISTORY_LIMIT,
-    }),
-  ]);
+        orderBy: { createdAt: "desc" },
+        take: INITIAL_MESSAGE_LIMIT,
+      }),
+      prisma.issueStatusHistory.findMany({
+        where: { issueId },
+        include: { changedBy: { select: { id: true, name: true } } },
+        orderBy: { createdAt: "desc" },
+        take: STATUS_HISTORY_LIMIT,
+      }),
+    ]);
 
   if (!issue) {
     throw new ServiceError("Not found", 404);
@@ -152,24 +171,7 @@ export async function createIssue(user: SessionUser, input: IssueCreateInput) {
       "default_media_hint",
       "A media URL is required",
     );
-    throw new ServiceError(
-      `At least one media URL is required. ${hint}`,
-      400,
-    );
-  }
-
-  const featureRequestId = input.featureRequestId ?? null;
-  if (featureRequestId) {
-    const fr = await prisma.featureRequest.findUnique({
-      where: { id: featureRequestId },
-      select: { id: true, status: true },
-    });
-    if (!fr) {
-      throw new ServiceError("Feature request not found", 400);
-    }
-    if (fr.status === "CANCELLED") {
-      throw new ServiceError("Cannot link to a cancelled feature request", 400);
-    }
+    throw new ServiceError(`At least one media URL is required. ${hint}`, 400);
   }
 
   const issue = await prisma.issue.create({
@@ -182,7 +184,6 @@ export async function createIssue(user: SessionUser, input: IssueCreateInput) {
       mediaUrls: input.mediaUrls,
       scope: input.scope,
       createdById: user.id,
-      featureRequestId,
       statusHistory: {
         create: {
           toStatus: "OPEN",
@@ -206,24 +207,6 @@ export async function createIssue(user: SessionUser, input: IssueCreateInput) {
     },
     user.id,
   );
-
-  if (featureRequestId) {
-    const fr = await prisma.featureRequest.findUnique({
-      where: { id: featureRequestId },
-      select: { createdById: true, title: true },
-    });
-    if (fr && fr.createdById !== user.id) {
-      await createNotification({
-        userId: fr.createdById,
-        issueId: issue.id,
-        featureRequestId,
-        type: "ISSUE_CREATED",
-        title: "Bug linked to your feature request",
-        body: `${user.name} opened “${issue.title}” on “${fr.title}”`,
-      });
-    }
-    await recomputeFeatureRequestStatus(featureRequestId);
-  }
 
   await recordActivity({
     actorId: user.id,
@@ -351,10 +334,6 @@ export async function changeIssueStatus(
       title: "Issue assigned to you",
       body: `You were assigned “${issue.title}”`,
     });
-  }
-
-  if (issue.featureRequestId) {
-    await recomputeFeatureRequestStatus(issue.featureRequestId);
   }
 
   await recordActivity({

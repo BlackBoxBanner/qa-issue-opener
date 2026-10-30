@@ -3,6 +3,7 @@ import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import type { Role } from "../src/generated/prisma/client";
+import { HOME_STORE_TEST_CASES } from "./data/home-store-test-cases";
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL!,
@@ -58,6 +59,49 @@ async function upsertUser(user: SeedUser) {
   });
 }
 
+async function seedHomeStoreTestCases(actorId: string) {
+  let created = 0;
+  let skipped = 0;
+
+  for (const row of HOME_STORE_TEST_CASES) {
+    const existing = await prisma.testCase.findUnique({
+      where: { code: row.code },
+      select: { id: true },
+    });
+    if (existing) {
+      skipped += 1;
+      continue;
+    }
+
+    const structured = /^([A-Za-z0-9]+)-([A-Za-z0-9]+)-(\d+)$/.exec(row.code);
+
+    await prisma.testCase.create({
+      data: {
+        code: row.code,
+        feature: structured ? structured[1] : null,
+        page: structured ? structured[2] : null,
+        title: row.title,
+        suite: row.suite,
+        precondition: row.precondition,
+        steps: row.steps,
+        expectedResult: row.expectedResult,
+        actualResult: row.actualResult,
+        remarks: row.remarks,
+        status: row.status,
+        priority: row.priority,
+        platform: row.platform,
+        sortOrder: row.sortOrder,
+        testedAt: row.testedAt ? new Date(row.testedAt) : null,
+        createdById: actorId,
+        updatedById: actorId,
+      },
+    });
+    created += 1;
+  }
+
+  return { created, skipped };
+}
+
 async function main() {
   if (isProduction) {
     const username = (process.env.SEED_ADMIN_USERNAME ?? "admin").toLowerCase();
@@ -77,8 +121,13 @@ async function main() {
       password,
     });
 
-    console.log("Production seed complete (admin only):");
+    const cases = await seedHomeStoreTestCases(admin.id);
+
+    console.log("Production seed complete (admin + test cases):");
     console.log(`  ${admin.username} / <seeded password>`);
+    console.log(
+      `  test cases: ${cases.created} created, ${cases.skipped} already present`,
+    );
     return;
   }
 
@@ -96,10 +145,16 @@ async function main() {
     created.push(await upsertUser(user));
   }
 
-  console.log("Development seed complete (accounts only, no issues):");
+  const qa = created.find((u) => u.role === "QA") ?? created[0]!;
+  const cases = await seedHomeStoreTestCases(qa.id);
+
+  console.log("Development seed complete (accounts + test cases):");
   for (const user of created) {
     console.log(`  ${user.role.padEnd(10)} ${user.username} / ${password}`);
   }
+  console.log(
+    `  test cases: ${cases.created} created, ${cases.skipped} already present`,
+  );
 }
 
 main()

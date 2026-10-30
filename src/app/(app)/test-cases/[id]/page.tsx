@@ -2,24 +2,24 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { DetailLoading } from "@/components/page-loading";
-import { getFeatureRequestDetail } from "@/lib/services/feature-requests";
+import { getTestCaseDetail } from "@/lib/services/test-cases";
 import { ServiceError } from "@/lib/services/errors";
 import type { AppRole } from "@/lib/types";
-import { FeatureRequestDetailClient } from "./feature-request-detail-client";
+import { TestCaseDetailClient } from "./test-case-detail-client";
 
-export default function FeatureRequestPage({
+export default function TestCasePage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   return (
     <Suspense fallback={<DetailLoading />}>
-      <FeatureRequestContent params={params} />
+      <TestCaseContent params={params} />
     </Suspense>
   );
 }
 
-async function FeatureRequestContent({
+async function TestCaseContent({
   params,
 }: {
   params: Promise<{ id: string }>;
@@ -29,7 +29,7 @@ async function FeatureRequestContent({
   const { id } = await params;
 
   try {
-    const featureRequest = await getFeatureRequestDetail(
+    const testCase = await getTestCaseDetail(
       {
         id: user.id,
         username: user.username,
@@ -40,9 +40,9 @@ async function FeatureRequestContent({
     );
 
     return (
-      <FeatureRequestDetailClient
-        key={`${featureRequest.id}-${featureRequest.updatedAt}`}
-        featureRequest={featureRequest}
+      <TestCaseDetailClient
+        key={`${testCase.id}-${testCase.updatedAt}`}
+        testCase={testCase}
         userRole={user.role as AppRole}
       />
     );

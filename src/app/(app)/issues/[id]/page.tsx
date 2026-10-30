@@ -12,6 +12,7 @@ import {
   canEditIssue,
   canEditSeverity,
   canCopyAgentPrompt,
+  canManageTestCases,
   statusOptionsFor,
 } from "@/lib/permissions";
 import {
@@ -59,8 +60,9 @@ async function IssueContent({
         assignee: {
           select: { id: true, name: true, username: true, role: true },
         },
-        featureRequest: {
-          select: { id: true, title: true, status: true },
+        testCases: {
+          select: { id: true, code: true, title: true, status: true },
+          orderBy: [{ code: "asc" }],
         },
       },
     }),
@@ -102,8 +104,7 @@ async function IssueContent({
         acknowledgedAt: core.acknowledgedAt,
         createdById: core.createdById,
         assigneeId: core.assigneeId,
-        featureRequestId: core.featureRequestId,
-        featureRequest: core.featureRequest,
+        testCases: core.testCases,
         createdAt: core.createdAt,
         updatedAt: core.updatedAt,
         createdBy: {
@@ -123,6 +124,7 @@ async function IssueContent({
       canAssign={canAssign}
       canEditSeverity={canEditSeverity(user.role)}
       canCopyAgentPrompt={canCopyAgentPrompt(user.role)}
+      canManageTestCases={canManageTestCases(user.role as AppRole)}
       canChangeStatus={canChangeIssueStatus(
         user.role,
         issue.status,

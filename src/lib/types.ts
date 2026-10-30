@@ -209,56 +209,38 @@ export function formatSeverityLabel(severity: string): string {
   return ISSUE_SEVERITIES.find((s) => s.value === severity)?.label ?? severity;
 }
 
-export type AppFeatureRequestStatus =
-  | "OPEN"
-  | "IN_TESTING"
-  | "DONE"
-  | "FAILED"
-  | "CANCELLED";
+export type AppTestCaseStatus =
+  | "NOT_RUN"
+  | "PASS"
+  | "WARNING"
+  | "FAIL"
+  | "SKIP"
+  | "BLOCKED";
 
-export const FEATURE_REQUEST_STATUS_VALUES = [
-  "OPEN",
-  "IN_TESTING",
-  "DONE",
-  "FAILED",
-  "CANCELLED",
-] as const satisfies readonly AppFeatureRequestStatus[];
+export const TEST_CASE_STATUS_VALUES = [
+  "NOT_RUN",
+  "PASS",
+  "WARNING",
+  "FAIL",
+  "SKIP",
+  "BLOCKED",
+] as const satisfies readonly AppTestCaseStatus[];
 
-export const FEATURE_REQUEST_STATUSES: Array<{
-  value: AppFeatureRequestStatus;
+export const TEST_CASE_STATUSES: Array<{
+  value: AppTestCaseStatus;
   label: string;
-  description: string;
 }> = [
-  {
-    value: "OPEN",
-    label: "Open",
-    description: "Waiting for QA to start testing.",
-  },
-  {
-    value: "IN_TESTING",
-    label: "In testing",
-    description: "QA is actively testing the feature.",
-  },
-  {
-    value: "DONE",
-    label: "Done",
-    description: "Testing finished; no unfinished linked bugs.",
-  },
-  {
-    value: "FAILED",
-    label: "Failed",
-    description: "Bugs found; linked issues still open.",
-  },
-  {
-    value: "CANCELLED",
-    label: "Cancelled",
-    description: "Testing abandoned.",
-  },
+  { value: "NOT_RUN", label: "Not run" },
+  { value: "PASS", label: "Pass" },
+  { value: "WARNING", label: "Warning" },
+  { value: "FAIL", label: "Fail" },
+  { value: "SKIP", label: "Skip" },
+  { value: "BLOCKED", label: "Blocked" },
 ];
 
-export function formatFeatureRequestStatusLabel(status: string): string {
+export function formatTestCaseStatusLabel(status: string): string {
   return (
-    FEATURE_REQUEST_STATUSES.find((s) => s.value === status)?.label ??
+    TEST_CASE_STATUSES.find((s) => s.value === status)?.label ??
     status
       .toLowerCase()
       .split("_")
@@ -267,11 +249,48 @@ export function formatFeatureRequestStatusLabel(status: string): string {
   );
 }
 
-/** Issue statuses that still block a feature request from being Done. */
-export const UNFINISHED_ISSUE_STATUSES: AppIssueStatus[] = [
-  "OPEN",
-  "IN_PROGRESS",
-  "DEPLOY_PENDING",
-  "READY_TO_SHIP",
-  "REOPENED",
+export type AppTestCasePriority = "HIGH" | "MEDIUM" | "LOW";
+
+export const TEST_CASE_PRIORITY_VALUES = [
+  "HIGH",
+  "MEDIUM",
+  "LOW",
+] as const satisfies readonly AppTestCasePriority[];
+
+export const TEST_CASE_PRIORITIES: Array<{
+  value: AppTestCasePriority;
+  label: string;
+}> = [
+  { value: "HIGH", label: "High" },
+  { value: "MEDIUM", label: "Medium" },
+  { value: "LOW", label: "Low" },
 ];
+
+export function formatTestCasePriorityLabel(priority: string): string {
+  return (
+    TEST_CASE_PRIORITIES.find((p) => p.value === priority)?.label ?? priority
+  );
+}
+
+export type AppTestCasePlatform = "ALL" | "DESKTOP" | "MOBILE";
+
+export const TEST_CASE_PLATFORM_VALUES = [
+  "ALL",
+  "DESKTOP",
+  "MOBILE",
+] as const satisfies readonly AppTestCasePlatform[];
+
+export const TEST_CASE_PLATFORMS: Array<{
+  value: AppTestCasePlatform;
+  label: string;
+}> = [
+  { value: "ALL", label: "All" },
+  { value: "DESKTOP", label: "Desktop" },
+  { value: "MOBILE", label: "Mobile" },
+];
+
+export function formatTestCasePlatformLabel(platform: string): string {
+  return (
+    TEST_CASE_PLATFORMS.find((p) => p.value === platform)?.label ?? platform
+  );
+}
