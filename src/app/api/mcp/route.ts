@@ -13,11 +13,18 @@ import {
   listIssues,
   postIssueMessage,
 } from "@/lib/services/issues";
+import {
+  createTestCase,
+  getTestCaseDetail,
+  listTestCases,
+} from "@/lib/services/test-cases";
+import { importTestCases } from "@/lib/services/test-case-import";
 import { getActiveDevelopers } from "@/lib/developers";
 import {
   issueCreateSchema,
   issueStatusSchema,
   messageSchema,
+  testCaseCreateSchema,
 } from "@/lib/validators";
 
 function getMcpUser(ctx: ServerContext): SessionUser {
@@ -205,6 +212,88 @@ const mcpHandler = createMcpHandler(
         runTool(async () => {
           const user = getMcpUser(ctx);
           return getIssueStats(user);
+        }),
+    );
+
+    server.registerTool(
+      "list_test_cases",
+      {
+        title: "List test cases",
+        description:
+          "List test cases with optional filters by status, suite, search query, and page.",
+        inputSchema: z.object({
+          status: z
+            .enum(["NOT_RUN", "PASS", "WARNING", "FAIL", "SKIP", "BLOCKED"])
+            .optional(),
+          suite: z.string().optional(),
+          q: z.string().optional(),
+          page: z.number().int().min(1).optional(),
+        }),
+      },
+      async (args, ctx) =>
+        runTool(async () => {
+          getMcpUser(ctx);
+          return listTestCases({
+            status: args.status,
+            suite: args.suite,
+            q: args.q,
+            page: args.page,
+          });
+        }),
+    );
+
+    server.registerTool(
+      "get_test_case",
+      {
+        title: "Get test case",
+        description: "Get full details for a single test case by id.",
+        inputSchema: z.object({
+          testCaseId: z.string().cuid(),
+        }),
+      },
+      async ({ testCaseId }, ctx) =>
+        runTool(async () => {
+          const user = getMcpUser(ctx);
+          return getTestCaseDetail(user, testCaseId);
+        }),
+    );
+
+    server.registerTool(
+      "create_test_case",
+      {
+        title: "Create test case",
+        description:
+          "Create a single test case. Requires QA or ADMIN. Code is auto-assigned as Feature-Page-NN from feature + page.",
+        inputSchema: testCaseCreateSchema,
+      },
+      async (args, ctx) =>
+        runTool(async () => {
+          const user = getMcpUser(ctx);
+          const parsed = testCaseCreateSchema.parse(args);
+          return createTestCase(user, parsed);
+        }),
+    );
+
+    server.registerTool(
+      "import_test_cases",
+      {
+        title: "Import test cases from CSV",
+        description: `Import test cases from Home Store–style CSV text. Requires QA or ADMIN.
+
+CSV columns (header row may repeat after section titles):
+Test Case ID, Test Case Name, Pre-Condition, Test Case Description, Expected Result, Actual Result, Remarks, Status Check, Edit priority, QA Test Date
+
+Test Case ID must be Feature-Page-NN (e.g. Ads-Home-01). Status Check maps Pass→PASS, Warning→WARNING, Fail→FAIL, ไม่ต้องเทส→SKIP, test ต่อไม่ได้→BLOCKED, empty→NOT_RUN. QA Test Date is d/m/yyyy. Existing codes are skipped (create-only).
+
+Returns { created, skipped, failed, errors }.`,
+        inputSchema: z.object({
+          csv: z.string().min(1).describe("Full CSV file contents"),
+        }),
+      },
+      async ({ csv }, ctx) =>
+        runTool(async () => {
+          const user = getMcpUser(ctx);
+          return importTestCases(user, csv);
         }),
     );
   },
