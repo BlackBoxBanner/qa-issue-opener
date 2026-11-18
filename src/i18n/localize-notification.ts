@@ -6,6 +6,7 @@ const TITLE_KEY_BY_ENGLISH: Record<string, string> = {
   "Issue re-opened": "notifications.title_reopened",
   "Issue cancelled": "notifications.title_cancelled",
   "Issue in progress": "notifications.title_inProgress",
+  "Sent back to QA": "notifications.title_sentBackToQa",
   "Issue status updated": "notifications.title_statusUpdated",
   "Issue assigned to you": "notifications.title_assigned",
   "New chat message": "notifications.title_chat",
@@ -59,6 +60,7 @@ export function localizeNotification(
     n.title === "Issue re-opened" ||
     n.title === "Issue cancelled" ||
     n.title === "Issue in progress" ||
+    n.title === "Sent back to QA" ||
     n.title === "Issue status updated"
   ) {
     const statusMatch = n.body.match(/is now (.+)$/);
@@ -101,6 +103,7 @@ const EN_STATUS_LABELS: Record<string, string> = {
   "In Progress": "IN_PROGRESS",
   "Deploy Pending": "DEPLOY_PENDING",
   "Ready to Ship": "READY_TO_SHIP",
+  "Send back to QA": "SENT_BACK_TO_QA",
   Resolved: "RESOLVED",
   Cancel: "CLOSED",
   "Re-open": "REOPENED",

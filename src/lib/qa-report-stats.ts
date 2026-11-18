@@ -12,6 +12,7 @@ const OPEN_PIPELINE: AppIssueStatus[] = [
   "IN_PROGRESS",
   "DEPLOY_PENDING",
   "READY_TO_SHIP",
+  "SENT_BACK_TO_QA",
   "REOPENED",
 ];
 
@@ -268,7 +269,10 @@ async function fetchReportStats(createdById?: string): Promise<QaReportStats> {
 
   const attention: QaReportStats["attention"] = [];
   for (const issue of issues) {
-    if (issue.status === "READY_TO_SHIP") {
+    if (
+      issue.status === "READY_TO_SHIP" ||
+      issue.status === "SENT_BACK_TO_QA"
+    ) {
       attention.push({
         id: issue.id,
         title: issue.title,
