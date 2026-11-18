@@ -1,0 +1,2 @@
+-- AlterEnum
+ALTER TYPE "IssueStatus" ADD VALUE 'SENT_BACK_TO_QA' BEFORE 'RESOLVED';

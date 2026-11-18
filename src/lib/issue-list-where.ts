@@ -5,6 +5,7 @@ const IN_FLIGHT: AppIssueStatus[] = [
   "IN_PROGRESS",
   "DEPLOY_PENDING",
   "READY_TO_SHIP",
+  "SENT_BACK_TO_QA",
   "REOPENED",
 ];
 

@@ -11,6 +11,8 @@ const styles: Record<string, string> = {
   DEPLOY_PENDING:
     "bg-[var(--surface)] text-[var(--ink)] ring-1 ring-dashed ring-[var(--border-strong)]",
   READY_TO_SHIP: "bg-[var(--primary)] text-[var(--primary-fg)]",
+  SENT_BACK_TO_QA:
+    "bg-[var(--warning-soft)] font-semibold text-[var(--warning-ink)] ring-1 ring-[var(--border-strong)]",
   RESOLVED: "bg-[var(--success-soft)] text-[var(--success)]",
   CLOSED: "bg-transparent text-[var(--muted)] ring-1 ring-[var(--border)]",
   REOPENED:

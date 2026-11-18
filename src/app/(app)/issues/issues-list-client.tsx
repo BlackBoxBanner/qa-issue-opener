@@ -175,10 +175,11 @@ export function IssuesListClient({
   const settledActive = sp.status === "RESOLVED" || sp.status === "CLOSED";
   const [moreOpen, setMoreOpen] = useState(Boolean(sp.area) || settledActive);
   const [issues, setIssues] = useState(initialIssues);
-
-  useEffect(() => {
+  const [prevInitialIssues, setPrevInitialIssues] = useState(initialIssues);
+  if (initialIssues !== prevInitialIssues) {
+    setPrevInitialIssues(initialIssues);
     setIssues(initialIssues);
-  }, [initialIssues]);
+  }
 
   const ownershipFilters = [
     {
@@ -211,6 +212,7 @@ export function IssuesListClient({
     "IN_PROGRESS",
     "DEPLOY_PENDING",
     "READY_TO_SHIP",
+    "SENT_BACK_TO_QA",
     "REOPENED",
   ] as const;
 

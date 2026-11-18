@@ -265,6 +265,7 @@ export async function changeIssueStatus(
   const isReopen = nextStatus === "REOPENED";
   const isCancel = nextStatus === "CLOSED";
   const isBacklog = nextStatus === "OPEN";
+  const isSentBackToQa = nextStatus === "SENT_BACK_TO_QA";
   const isStartWork =
     nextStatus === "IN_PROGRESS" &&
     (issue.status === "OPEN" || issue.status === "REOPENED");
@@ -341,7 +342,9 @@ export async function changeIssueStatus(
         ? "Issue cancelled"
         : isStartWork
           ? "Issue in progress"
-          : "Issue status updated",
+          : isSentBackToQa
+            ? "Sent back to QA"
+            : "Issue status updated",
     body: `“${issue.title}” is now ${formatIssueStatusLabel(nextStatus)}`,
   });
 

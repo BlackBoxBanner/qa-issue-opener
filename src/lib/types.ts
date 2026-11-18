@@ -5,6 +5,7 @@ export type AppIssueStatus =
   | "IN_PROGRESS"
   | "DEPLOY_PENDING"
   | "READY_TO_SHIP"
+  | "SENT_BACK_TO_QA"
   | "RESOLVED"
   | "CLOSED"
   | "REOPENED";
@@ -14,6 +15,7 @@ export const ISSUE_STATUS_VALUES = [
   "IN_PROGRESS",
   "DEPLOY_PENDING",
   "READY_TO_SHIP",
+  "SENT_BACK_TO_QA",
   "RESOLVED",
   "CLOSED",
   "REOPENED",
@@ -45,6 +47,11 @@ export const ISSUE_STATUSES: Array<{
     description: "Fix is deployed; waiting for QA verification.",
   },
   {
+    value: "SENT_BACK_TO_QA",
+    label: "Send back to QA",
+    description: "Developer asked QA to recheck the issue.",
+  },
+  {
     value: "RESOLVED",
     label: "Resolved",
     description: "QA verified the fix. Done.",
@@ -70,9 +77,10 @@ export const DEV_STATUS_TRANSITIONS: Partial<
   Record<AppIssueStatus, AppIssueStatus[]>
 > = {
   OPEN: ["IN_PROGRESS", "CLOSED"],
-  IN_PROGRESS: ["DEPLOY_PENDING", "CLOSED", "OPEN"],
-  DEPLOY_PENDING: ["READY_TO_SHIP", "CLOSED", "OPEN"],
-  REOPENED: ["IN_PROGRESS", "CLOSED"],
+  IN_PROGRESS: ["DEPLOY_PENDING", "SENT_BACK_TO_QA", "CLOSED", "OPEN"],
+  DEPLOY_PENDING: ["READY_TO_SHIP", "SENT_BACK_TO_QA", "CLOSED", "OPEN"],
+  SENT_BACK_TO_QA: ["IN_PROGRESS", "CLOSED", "OPEN"],
+  REOPENED: ["IN_PROGRESS", "SENT_BACK_TO_QA", "CLOSED"],
   CLOSED: ["REOPENED"],
 };
 
@@ -81,16 +89,18 @@ export const QA_STATUS_TRANSITIONS: Partial<
 > = {
   OPEN: ["CLOSED"],
   READY_TO_SHIP: ["REOPENED", "RESOLVED", "CLOSED"],
+  SENT_BACK_TO_QA: ["REOPENED", "RESOLVED", "CLOSED"],
   CLOSED: ["REOPENED"],
 };
 
 /** @deprecated Prefer role-specific maps; kept for any generic fallbacks. */
 export const STATUS_WORKFLOW: Record<AppIssueStatus, AppIssueStatus[]> = {
   OPEN: ["IN_PROGRESS", "CLOSED"],
-  REOPENED: ["IN_PROGRESS", "CLOSED"],
-  IN_PROGRESS: ["DEPLOY_PENDING", "CLOSED", "OPEN"],
-  DEPLOY_PENDING: ["READY_TO_SHIP", "CLOSED", "OPEN"],
+  REOPENED: ["IN_PROGRESS", "SENT_BACK_TO_QA", "CLOSED"],
+  IN_PROGRESS: ["DEPLOY_PENDING", "SENT_BACK_TO_QA", "CLOSED", "OPEN"],
+  DEPLOY_PENDING: ["READY_TO_SHIP", "SENT_BACK_TO_QA", "CLOSED", "OPEN"],
   READY_TO_SHIP: ["REOPENED", "RESOLVED", "CLOSED"],
+  SENT_BACK_TO_QA: ["REOPENED", "RESOLVED", "CLOSED", "IN_PROGRESS", "OPEN"],
   RESOLVED: [],
   CLOSED: ["REOPENED"],
 };

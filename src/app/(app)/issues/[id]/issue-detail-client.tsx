@@ -384,7 +384,10 @@ export function IssueDetailClient({
   const nextAction = (() => {
     if (emphasizeAssign) return t("issues.nextAssign");
     if (emphasizeSeverity) return t("issues.nextTriage");
-    if (canChangeStatus && issue.status === "READY_TO_SHIP") {
+    if (
+      canChangeStatus &&
+      (issue.status === "READY_TO_SHIP" || issue.status === "SENT_BACK_TO_QA")
+    ) {
       return t("issues.nextVerify");
     }
     if (canChangeStatus) return t("issues.nextMoveStatus");
