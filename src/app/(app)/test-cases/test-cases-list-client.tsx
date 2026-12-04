@@ -426,14 +426,13 @@ export function TestCasesListClient({
   return (
     <div className="w-full space-y-5">
       <PageHeader
-        eyebrow={t("nav.testCases")}
         title={t("testCases.title")}
         description={t("testCases.subtitle")}
         actions={
           canManage ? (
             <Link
               href="/test-cases/new"
-              className={cn(buttonVariants({ size: "sm" }), "shrink-0")}
+              className={cn(buttonVariants(), "w-full shrink-0 sm:w-auto")}
             >
               {t("testCases.newCase")}
             </Link>
@@ -601,24 +600,20 @@ export function TestCasesListClient({
       </div>
 
       {rows.length === 0 ? (
-        <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-raised)]">
-          <div className="space-y-3 px-[var(--row-px)] py-10 text-center">
-            <p className="text-sm text-[var(--muted)]">
-              {hasActiveFilters
-                ? t("testCases.emptyFiltered")
-                : t("testCases.empty")}
-            </p>
-            {hasActiveFilters ? (
-              <Link
-                href="/test-cases"
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "sm" }),
-                )}
-              >
-                {t("testCases.clearFilters")}
-              </Link>
-            ) : null}
-          </div>
+        <div className="-mx-3 space-y-3 border-y border-[var(--border)] px-[var(--row-px)] py-10 text-center sm:-mx-5 lg:-mx-6">
+          <p className="text-[13px] text-[var(--muted)]">
+            {hasActiveFilters
+              ? t("testCases.emptyFiltered")
+              : t("testCases.empty")}
+          </p>
+          {hasActiveFilters ? (
+            <Link
+              href="/test-cases"
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+            >
+              {t("testCases.clearFilters")}
+            </Link>
+          ) : null}
         </div>
       ) : (
         <EditableGrid rowCount={rows.length} colCount={5}>

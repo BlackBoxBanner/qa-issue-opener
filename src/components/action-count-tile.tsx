@@ -1,10 +1,5 @@
+import type { ReactNode } from "react";
 import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 export function ActionCountTile({
@@ -14,6 +9,7 @@ export function ActionCountTile({
   href,
   featured = false,
   quiet = false,
+  accentDot,
 }: {
   label: string;
   value: string | number;
@@ -21,36 +17,71 @@ export function ActionCountTile({
   href?: string;
   featured?: boolean;
   quiet?: boolean;
+  accentDot?: string;
 }) {
   const body = (
-    <Card
+    <div
       className={cn(
-        "h-full transition-colors duration-150 ease-out hover:border-[var(--border-strong)] hover:bg-[var(--hover)]",
+        "flex h-full min-h-[5.5rem] flex-col justify-between rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--panel)] p-3 transition-colors duration-150 ease-out",
+        href && "hover:bg-[var(--grid-hover)]",
         featured &&
-          "border-[var(--border-strong)] bg-[var(--selected)] shadow-sm",
-        quiet && "bg-[var(--surface)] shadow-none",
+          "border-[var(--primary)]/40 bg-[color-mix(in_srgb,var(--primary)_6%,var(--panel))]",
+        quiet && "min-h-[4.5rem]",
       )}
     >
-      <CardHeader className="gap-1 p-3 pb-3 sm:p-4">
-        <CardDescription className="text-xs">{label}</CardDescription>
-        <CardTitle
+      {accentDot ? (
+        <span
+          className="mb-2 h-2 w-2 shrink-0 rounded-full"
+          style={{ backgroundColor: accentDot }}
+          aria-hidden
+        />
+      ) : (
+        <span
+          className="mb-2 h-2 w-2 shrink-0 rounded-full bg-[var(--border-strong)]"
+          aria-hidden
+        />
+      )}
+      <div className="space-y-0.5">
+        <p
           className={cn(
-            "tabular-nums",
-            quiet ? "text-xl sm:text-2xl" : "text-2xl sm:text-3xl",
+            "font-semibold tabular-nums tracking-tight text-[var(--ink)]",
+            quiet ? "text-lg" : "text-2xl",
           )}
         >
           {value}
-        </CardTitle>
+        </p>
+        <p className="text-[13px] font-medium text-[var(--ink)]">{label}</p>
         {hint ? (
-          <p className="text-xs text-[var(--muted)]">{hint}</p>
+          <p className="text-[11px] text-[var(--muted)]">{hint}</p>
         ) : null}
-      </CardHeader>
-    </Card>
+      </div>
+    </div>
   );
   if (!href) return body;
   return (
     <HoverPrefetchLink href={href} className="block h-full min-w-0">
       {body}
     </HoverPrefetchLink>
+  );
+}
+
+/** Grid of stat cards with consistent gap (ClickUp-style). */
+export function BorderedGrid({
+  children,
+  className,
+  columns = 3,
+}: {
+  children: ReactNode;
+  className?: string;
+  columns?: 2 | 3 | 4;
+}) {
+  const colClass =
+    columns === 4
+      ? "grid-cols-2 lg:grid-cols-4"
+      : columns === 2
+        ? "grid-cols-2"
+        : "grid-cols-2 sm:grid-cols-3";
+  return (
+    <div className={cn("grid gap-2", colClass, className)}>{children}</div>
   );
 }

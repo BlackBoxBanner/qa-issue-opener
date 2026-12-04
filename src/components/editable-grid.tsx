@@ -174,7 +174,7 @@ export function EditableGrid({
     <EditableGridContext.Provider value={value}>
       <div
         className={cn(
-          "overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-raised)]",
+          "-mx-3 overflow-hidden border-y border-[var(--border)] bg-[var(--panel)] sm:-mx-5 lg:-mx-6",
           className,
         )}
       >
@@ -187,14 +187,19 @@ export function EditableGrid({
 export function EditableGridHeader({
   className,
   children,
+  showFrom = "lg",
 }: {
   className?: string;
   children: ReactNode;
+  /** Minimum viewport width before the header grid is shown (issues list uses xl). */
+  showFrom?: "lg" | "xl";
 }) {
+  const gridAt = showFrom === "xl" ? "xl:grid" : "lg:grid";
   return (
     <div
       className={cn(
-        "hidden items-center gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-[var(--row-px)] py-2 text-xs font-medium text-[var(--muted)] lg:grid",
+        "hidden items-center gap-3 border-b border-[var(--border)] bg-[var(--grid-hover)] px-[var(--row-px)] py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]",
+        gridAt,
         className,
       )}
     >
@@ -213,7 +218,7 @@ export function EditableGridRow({
   return (
     <div
       className={cn(
-        "border-b border-[var(--border)]/80 last:border-b-0",
+        "border-b border-[var(--border)]/80 last:border-b-0 transition-colors hover:bg-[var(--grid-hover)]",
         className,
       )}
     >
@@ -351,7 +356,7 @@ export function EditableGridCell({
           {editorNode}
         </div>
       ) : (
-        <div className="w-fit max-w-full">{display}</div>
+        <div className="min-w-0 w-full max-w-full">{display}</div>
       )}
     </div>
   );

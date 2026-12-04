@@ -11,7 +11,7 @@ export const SegmentedControl = React.forwardRef<
   <RadioGroupPrimitive.Root
     ref={ref}
     className={cn(
-      "grid gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] p-1",
+      "inline-grid gap-0.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] p-0.5",
       className,
     )}
     {...props}
@@ -26,11 +26,10 @@ export const SegmentedControlItem = React.forwardRef<
   <RadioGroupPrimitive.Item
     ref={ref}
     className={cn(
-      "min-h-11 rounded-md px-3 py-2.5 text-sm font-medium text-[var(--muted)] outline-none transition-colors duration-150",
-      "hover:bg-transparent hover:text-[var(--ink)]",
-      "focus:outline-none focus-visible:outline-none focus-visible:ring-0",
-      "active:bg-transparent",
-      "data-[state=checked]:bg-[var(--surface-raised)] data-[state=checked]:text-[var(--ink)] data-[state=checked]:shadow-sm",
+      "min-h-7 rounded-[calc(var(--radius-control)-2px)] px-2.5 py-1 text-[13px] font-medium text-[var(--muted)] outline-none transition-colors duration-150",
+      "hover:text-[var(--ink)]",
+      "focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]/25",
+      "data-[state=checked]:bg-[var(--panel)] data-[state=checked]:text-[var(--ink)] data-[state=checked]:shadow-[var(--nav-shadow)]",
       "disabled:cursor-not-allowed disabled:opacity-50",
       className,
     )}

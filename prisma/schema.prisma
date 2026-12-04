@@ -157,6 +157,8 @@ model Issue {
   createdById       String
   assigneeId        String?
   acknowledgedAt    DateTime?
+  startDate         DateTime?      @db.Date
+  dueDate           DateTime?      @db.Date
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
 
@@ -175,6 +177,7 @@ model Issue {
   @@index([createdAt])
   @@index([updatedAt])
   @@index([assigneeId, status])
+  @@index([dueDate])
 }
 
 /// Single-row counter for allocating Issue.seq / Issue.code.

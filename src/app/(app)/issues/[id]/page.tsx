@@ -13,6 +13,7 @@ import {
   canEditIssue,
   canEditSeverity,
   canCopyAgentPrompt,
+  canEditIssueDates,
   canManageTestCases,
   statusOptionsFor,
 } from "@/lib/permissions";
@@ -41,11 +42,7 @@ export default function IssuePage({
   );
 }
 
-async function IssueContent({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+async function IssueContent({ params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
   const user = session!.user;
   const { id: idOrCode } = await params;
@@ -108,6 +105,8 @@ async function IssueContent({
         acknowledgedAt: core.acknowledgedAt,
         createdById: core.createdById,
         assigneeId: core.assigneeId,
+        startDate: core.startDate,
+        dueDate: core.dueDate,
         testCases: core.testCases,
         createdAt: core.createdAt,
         updatedAt: core.updatedAt,
@@ -123,12 +122,18 @@ async function IssueContent({
           : null,
       }}
       developers={developers}
-      canEdit={canEditIssue(user.role, issue.status, issue.createdById, user.id)}
+      canEdit={canEditIssue(
+        user.role,
+        issue.status,
+        issue.createdById,
+        user.id,
+      )}
       canDelete={canDeleteIssue(user.role)}
       canAssign={canAssign}
       canEditSeverity={canEditSeverity(user.role)}
       canCopyAgentPrompt={canCopyAgentPrompt(user.role)}
       canManageTestCases={canManageTestCases(user.role as AppRole)}
+      canEditDates={canEditIssueDates(user.role, issue.createdById, user.id)}
       canChangeStatus={canChangeIssueStatus(
         user.role,
         issue.status,

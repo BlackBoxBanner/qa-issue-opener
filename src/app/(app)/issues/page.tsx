@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { formatCalendarDateString } from "@/lib/bangkok-calendar";
 import { prisma } from "@/lib/db";
 import { getActiveDevelopers } from "@/lib/developers";
 import { buildIssueListWhere } from "@/lib/issue-list-where";
@@ -10,6 +11,9 @@ import {
 } from "@/lib/user-preferences";
 import { getUserPreferences } from "@/lib/user-preferences-server";
 import type { AppRole } from "@/lib/types";
+import type { Prisma } from "@/generated/prisma/client";
+import { parseIssueView, TIMELINE_VIEW_CAP } from "@/lib/issue-timeline";
+import { hrefWithoutLegacyBoard } from "@/lib/issues-list-href";
 import { IssuesListClient, IssuesLoadingFallback } from "./issues-list-client";
 
 const PAGE_SIZE = 50;
@@ -21,8 +25,13 @@ type SearchParams = Promise<{
   q?: string;
   severity?: string;
   assignee?: string;
+  due?: string;
+  sort?: string;
   page?: string;
   all?: string;
+  view?: string;
+  month?: string;
+  group?: string;
 }>;
 
 export default function IssuesPage({
@@ -41,6 +50,11 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
   const session = await auth();
   const user = session!.user;
   const sp = await searchParams;
+  if (sp.view === "board" || sp.group) {
+    redirect(hrefWithoutLegacyBoard(sp));
+  }
+
+  const view = parseIssueView(sp.view);
 
   const hasFilterParams = Boolean(
     sp.scope ||
@@ -49,6 +63,8 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
     sp.q ||
     sp.severity ||
     sp.assignee ||
+    sp.due ||
+    sp.sort ||
     sp.page ||
     sp.all,
   );
@@ -57,11 +73,16 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
     if (preferencesHaveIssueDefaults(prefs)) {
       redirect(buildIssuesHrefFromPreferences(prefs));
     }
-    redirect("/issues?scope=needs");
+    const viewQuery =
+      view !== "list" ? `&view=${view}` : "";
+    const monthQuery = sp.month ? `&month=${sp.month}` : "";
+    redirect(`/issues?scope=needs${viewQuery}${monthQuery}`);
   }
 
   const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
-  const skip = (page - 1) * PAGE_SIZE;
+  const timelineView = view !== "list";
+  const take = timelineView ? TIMELINE_VIEW_CAP : PAGE_SIZE;
+  const skip = timelineView ? 0 : (page - 1) * PAGE_SIZE;
 
   const where = buildIssueListWhere({
     role: user.role,
@@ -72,10 +93,17 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
     q: sp.q,
     severity: sp.severity,
     assignee: sp.assignee,
+    due: sp.due,
   });
 
   const hasListFilters = Boolean(
-    sp.scope || sp.status || sp.area || sp.q || sp.severity || sp.assignee,
+    sp.scope ||
+    sp.status ||
+    sp.area ||
+    sp.q ||
+    sp.severity ||
+    sp.assignee ||
+    sp.due,
   );
 
   const filterBase = {
@@ -85,8 +113,19 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
     q: sp.q,
     severity: sp.severity,
     assignee: sp.assignee,
+    due: sp.due,
+    sort: sp.sort,
     all: !hasListFilters ? "1" : undefined,
+    view: view !== "list" ? view : undefined,
+    month: sp.month,
   };
+
+  const orderBy:
+    | Prisma.IssueOrderByWithRelationInput
+    | Prisma.IssueOrderByWithRelationInput[] =
+    sp.sort === "due"
+      ? [{ dueDate: { sort: "asc", nulls: "last" } }, { updatedAt: "desc" }]
+      : { updatedAt: "desc" };
 
   const [issues, total, developers] = await Promise.all([
     prisma.issue.findMany({
@@ -100,13 +139,15 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
         status: true,
         createdById: true,
         assigneeId: true,
+        startDate: true,
+        dueDate: true,
         updatedAt: true,
         createdBy: { select: { name: true } },
-        assignee: { select: { name: true } },
+        assignee: { select: { id: true, name: true } },
         _count: { select: { messages: true } },
       },
-      orderBy: { updatedAt: "desc" },
-      take: PAGE_SIZE,
+      orderBy,
+      take,
       skip,
     }),
     prisma.issue.count({ where }),
@@ -114,14 +155,17 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
   ]);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const hasPrev = page > 1;
-  const hasNext = page < totalPages;
+  const hasPrev = !timelineView && page > 1;
+  const hasNext = !timelineView && page < totalPages;
+  const truncated = timelineView && total > TIMELINE_VIEW_CAP;
 
   return (
     <IssuesListClient
       issues={issues.map((issue) => ({
         ...issue,
         updatedAt: issue.updatedAt.toISOString(),
+        startDate: formatCalendarDateString(issue.startDate),
+        dueDate: formatCalendarDateString(issue.dueDate),
       }))}
       total={total}
       page={page}
@@ -136,10 +180,15 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
         q: sp.q,
         severity: sp.severity,
         assignee: sp.assignee,
+        due: sp.due,
+        sort: sp.sort,
       }}
       userRole={user.role as AppRole}
       userId={user.id}
       developers={developers}
+      view={view}
+      month={sp.month}
+      truncated={truncated}
     />
   );
 }

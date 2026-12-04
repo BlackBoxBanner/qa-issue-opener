@@ -25,6 +25,8 @@ import {
   setLinkedTestCasesStatus,
   statusForLinkedIssue,
 } from "@/lib/test-case-issue-sync";
+import { formatCalendarDateString } from "@/lib/bangkok-calendar";
+import { parseOptionalCalendarDate } from "@/lib/issue-dates";
 import { formatIssueStatusLabel, type AppIssueStatus } from "@/lib/types";
 import type { z } from "zod";
 import {
@@ -80,6 +82,10 @@ export async function listIssues(
         scope: true,
         severity: true,
         status: true,
+        startDate: true,
+        dueDate: true,
+        createdById: true,
+        assigneeId: true,
         updatedAt: true,
         createdAt: true,
         createdBy: {
@@ -102,6 +108,8 @@ export async function listIssues(
       ...issue,
       createdAt: issue.createdAt.toISOString(),
       updatedAt: issue.updatedAt.toISOString(),
+      startDate: formatCalendarDateString(issue.startDate),
+      dueDate: formatCalendarDateString(issue.dueDate),
     })),
     page,
     pageSize: PAGE_SIZE,
@@ -181,6 +189,19 @@ export async function createIssue(user: SessionUser, input: IssueCreateInput) {
     throw new ServiceError(`At least one media URL is required. ${hint}`, 400);
   }
 
+  let startDate: Date | null = null;
+  let dueDate: Date | null = null;
+  try {
+    if (input.startDate !== undefined) {
+      startDate = parseOptionalCalendarDate(input.startDate) ?? null;
+    }
+    if (input.dueDate !== undefined) {
+      dueDate = parseOptionalCalendarDate(input.dueDate) ?? null;
+    }
+  } catch {
+    throw new ServiceError("Invalid calendar date; use YYYY-MM-DD", 400);
+  }
+
   const issue = await prisma.$transaction(async (tx) => {
     const { seq, code } = await allocateIssueCode(tx);
     return tx.issue.create({
@@ -194,6 +215,8 @@ export async function createIssue(user: SessionUser, input: IssueCreateInput) {
         actualResult: input.actualResult,
         mediaUrls: input.mediaUrls,
         scope: input.scope,
+        startDate,
+        dueDate,
         createdById: user.id,
         statusHistory: {
           create: {

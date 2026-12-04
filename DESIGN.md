@@ -1,6 +1,6 @@
 ---
 name: QA Issue Opener
-description: Cool violet ops console for role-aware production issue work.
+description: ClickUp-inspired white workspace for role-aware production issue work.
 colors:
   bg: "oklch(1 0 0)"
   surface: "oklch(0.97 0.008 270)"
@@ -9,8 +9,8 @@ colors:
   muted: "oklch(0.38 0.025 270)"
   border: "oklch(0.88 0.012 270)"
   border-strong: "oklch(0.75 0.02 270)"
-  primary: "oklch(0.34 0.13 270)"
-  primary-hover: "oklch(0.28 0.13 270)"
+  primary: "#111111"
+  primary-hover: "#2a2a2a"
   primary-fg: "oklch(0.99 0 0)"
   accent: "oklch(0.45 0.11 195)"
   danger: "oklch(0.5 0.19 25)"

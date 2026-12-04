@@ -8,7 +8,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "min-w-0 max-w-full overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-raised)]",
+        "min-w-0 max-w-full overflow-hidden rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--panel)]",
         className,
       )}
       {...props}
@@ -50,5 +50,5 @@ export function CardContent({
   className,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("min-w-0 p-4 pt-2 sm:p-5", className)} {...props} />;
+  return <div className={cn("p-4 pt-0 sm:p-5 sm:pt-0", className)} {...props} />;
 }

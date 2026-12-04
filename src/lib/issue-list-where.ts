@@ -1,9 +1,24 @@
 import {
+  bangkokTodayDate,
+} from "@/lib/bangkok-calendar";
+import {
+  dueListFilterRange,
+  type DueListFilter,
+} from "@/lib/due-buckets";
+import {
   isIssueScope,
   isIssueSeverity,
   type AppIssueStatus,
   type AppRole,
 } from "@/lib/types";
+
+const DUE_FILTERS: DueListFilter[] = [
+  "overdue",
+  "today",
+  "week",
+  "later",
+  "none",
+];
 
 const IN_FLIGHT: AppIssueStatus[] = [
   "OPEN",
@@ -38,8 +53,9 @@ export function buildIssueListWhere(params: {
   q?: string;
   severity?: string;
   assignee?: string;
+  due?: string;
 }): Record<string, unknown> {
-  const { role, userId, scope, status, area, severity, assignee } = params;
+  const { role, userId, scope, status, area, severity, assignee, due } = params;
   const where: Record<string, unknown> = {};
 
   if (status) where.status = status;
@@ -82,6 +98,29 @@ export function buildIssueListWhere(params: {
           { assigneeId: userId },
           { assigneeId: null, status: { in: ["OPEN", "REOPENED"] } },
         ];
+      }
+    }
+  }
+
+  if (due && DUE_FILTERS.includes(due as DueListFilter)) {
+    const filter = due as DueListFilter;
+    if (filter === "overdue") {
+      mergeAnd(where, {
+        dueDate: { lt: bangkokTodayDate() },
+        status: { notIn: ["RESOLVED", "CLOSED"] as AppIssueStatus[] },
+      });
+    } else {
+      const range = dueListFilterRange(filter);
+      if (range.isNull) {
+        mergeAnd(where, { dueDate: null });
+      } else if (range.equals) {
+        mergeAnd(where, { dueDate: range.equals });
+      } else if (range.lt) {
+        mergeAnd(where, { dueDate: { lt: range.lt } });
+      } else if (range.gte != null && range.lte != null) {
+        mergeAnd(where, { dueDate: { gte: range.gte, lte: range.lte } });
+      } else if (range.gte != null) {
+        mergeAnd(where, { dueDate: { gte: range.gte } });
       }
     }
   }

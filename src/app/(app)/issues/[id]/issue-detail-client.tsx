@@ -36,7 +36,9 @@ import type {
   AppIssueStatus,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { DatePicker } from "@/components/ui/date-picker";
 import { CopyAgentPromptButton } from "@/components/copy-agent-prompt-button";
+import { isCalendarDateOverdue } from "@/lib/due-buckets";
 import {
   TestCaseSearchSelect,
   type TestCaseOption,
@@ -64,6 +66,8 @@ type IssueDetail = {
   acknowledgedAt: string | null;
   createdById: string;
   assigneeId: string | null;
+  startDate: string | null;
+  dueDate: string | null;
   testCases: LinkedTestCase[];
   createdAt: string;
   updatedAt: string;
@@ -86,6 +90,7 @@ export function IssueDetailClient({
   canChangeStatus,
   canCopyAgentPrompt,
   canManageTestCases,
+  canEditDates,
   statusOptions,
   historySlot,
   chatSlot,
@@ -99,6 +104,7 @@ export function IssueDetailClient({
   canChangeStatus: boolean;
   canCopyAgentPrompt: boolean;
   canManageTestCases: boolean;
+  canEditDates: boolean;
   statusOptions: AppIssueStatus[];
   historySlot: ReactNode;
   chatSlot: ReactNode;
@@ -123,8 +129,11 @@ export function IssueDetailClient({
     statusOptions[0] ?? initial.status,
   );
   const [assigneeId, setAssigneeId] = useState(initial.assigneeId ?? "");
+  const [startDate, setStartDate] = useState(initial.startDate ?? "");
+  const [dueDate, setDueDate] = useState(initial.dueDate ?? "");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+  const [savingDates, setSavingDates] = useState(false);
   const [savingStatus, setSavingStatus] = useState(false);
   const [savingSeverity, setSavingSeverity] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -307,6 +316,50 @@ export function IssueDetailClient({
     }
   }
 
+  async function saveDates(e: FormEvent) {
+    e.preventDefault();
+    const nextStart = startDate || null;
+    const nextDue = dueDate || null;
+    if (
+      nextStart === (issue.startDate ?? null) &&
+      nextDue === (issue.dueDate ?? null)
+    ) {
+      toast.message(t("toasts.datesUnchanged"));
+      return;
+    }
+    setSavingDates(true);
+    try {
+      const res = await fetch(`/api/issues/${issue.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          startDate: nextStart,
+          dueDate: nextDue,
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        toast.error(
+          mapApiError(
+            typeof data.error === "string" ? data.error : "Update failed",
+            t,
+          ),
+        );
+        return;
+      }
+      const data = await res.json();
+      setIssue((prev) => ({
+        ...prev,
+        startDate: data.issue.startDate ?? null,
+        dueDate: data.issue.dueDate ?? null,
+      }));
+      toast.success(t("toasts.issueUpdated"));
+      router.refresh();
+    } finally {
+      setSavingDates(false);
+    }
+  }
+
   async function saveSeverity(e: FormEvent) {
     e.preventDefault();
     const next = severity || null;
@@ -374,8 +427,17 @@ export function IssueDetailClient({
   const locked = Boolean(issue.acknowledgedAt) && !canEdit;
   const assigneeDirty = (assigneeId || null) !== (issue.assigneeId ?? null);
   const severityDirty = (severity || null) !== (issue.severity ?? null);
+  const datesDirty =
+    (startDate || null) !== (issue.startDate ?? null) ||
+    (dueDate || null) !== (issue.dueDate ?? null);
+  const dueOverdue = isCalendarDateOverdue(issue.dueDate, issue.status);
   const showWorkbench =
-    canAssign || canChangeStatus || canEditSeverity || locked || canEdit;
+    canAssign ||
+    canChangeStatus ||
+    canEditSeverity ||
+    canEditDates ||
+    locked ||
+    canEdit;
   const statusGated = canChangeStatus && !issue.assigneeId;
   const emphasizeAssign = canAssign && !issue.assigneeId;
   const emphasizeSeverity =
@@ -412,7 +474,7 @@ export function IssueDetailClient({
         </span>
       </div>
 
-      <header className="space-y-4 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] p-4 shadow-sm sm:p-5">
+      <header className="space-y-4 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] p-4  sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1 space-y-3">
             <div className="flex flex-wrap items-center gap-2">
@@ -474,7 +536,7 @@ export function IssueDetailClient({
                 {t("issues.lockedExplain")}
               </p>
             ) : null}
-            <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] shadow-sm">
+            <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] ">
               {canAssign ? (
                 <div className="border-b border-[var(--border)] px-4 py-2.5">
                   <div className="grid items-start gap-x-4 gap-y-2 md:grid-cols-[8.5rem_minmax(0,1fr)] md:items-center">
@@ -600,6 +662,66 @@ export function IssueDetailClient({
                         {savingSeverity
                           ? t("common.saving")
                           : t("issues.saveSeverity")}
+                      </Button>
+                    </div>
+                  </div>
+                </form>
+              ) : null}
+              {canEditDates ? (
+                <form
+                  className="border-b border-[var(--border)] px-4 py-2.5"
+                  onSubmit={(e) => void saveDates(e)}
+                >
+                  <div className="grid items-start gap-x-4 gap-y-3 md:grid-cols-[8.5rem_minmax(0,1fr)]">
+                    <div>
+                      <p className="text-sm font-medium text-[var(--ink)]">
+                        {t("issues.dueDate")}
+                      </p>
+                      <p className="mt-0.5 text-xs text-[var(--muted)]">
+                        {t("issues.dueDateHint")}
+                      </p>
+                    </div>
+                    <div className="flex flex-col gap-3 md:col-start-2">
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <label className="space-y-1">
+                          <span className="text-xs font-medium text-[var(--muted)]">
+                            {t("issues.startDate")}
+                          </span>
+                          <DatePicker
+                            id="issue-start-date"
+                            value={startDate}
+                            onChange={setStartDate}
+                            disabled={savingDates}
+                          />
+                        </label>
+                        <label className="space-y-1">
+                          <span
+                            className={cn(
+                              "text-xs font-medium",
+                              dueOverdue
+                                ? "text-rose-600"
+                                : "text-[var(--muted)]",
+                            )}
+                          >
+                            {t("issues.dueDate")}
+                          </span>
+                          <DatePicker
+                            id="issue-due-date"
+                            value={dueDate}
+                            onChange={setDueDate}
+                            disabled={savingDates}
+                          />
+                        </label>
+                      </div>
+                      <Button
+                        type="submit"
+                        variant={datesDirty ? "default" : "outline"}
+                        className="w-full sm:w-auto"
+                        disabled={savingDates || !datesDirty}
+                      >
+                        {savingDates
+                          ? t("common.saving")
+                          : t("issues.saveDates")}
                       </Button>
                     </div>
                   </div>

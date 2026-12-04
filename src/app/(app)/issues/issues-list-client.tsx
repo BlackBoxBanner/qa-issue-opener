@@ -39,39 +39,44 @@ import {
 import {
   ISSUE_SCOPES,
   ISSUE_SEVERITY_VALUES,
-  ISSUE_STATUS_VALUES,
   type AppIssueScope,
   type AppIssueSeverity,
   type AppIssueStatus,
   type AppRole,
 } from "@/lib/types";
 import type { ActiveDeveloper } from "@/lib/developers";
+import { DatePicker } from "@/components/ui/date-picker";
+import { isCalendarDateOverdue } from "@/lib/due-buckets";
 import {
   canAssignIssue,
   canEditIssue,
+  canEditIssueDates,
   canEditSeverity,
   statusOptionsFor,
 } from "@/lib/permissions";
 import { buttonVariants } from "@/components/ui/button";
-import { FilterChipLink } from "@/components/ui/filter-chip";
-import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { buildIssuesHref, type IssuesFilterBase } from "@/lib/issues-list-href";
+import type { IssueViewMode } from "@/lib/issue-timeline";
+import { IssuesGanttView } from "./issues-gantt-view";
+import { IssuesCalendarView } from "./issues-calendar-view";
+import { IssuesPeopleView } from "./issues-people-view";
+import { IssuesCommandBar } from "./issues-command-bar";
+import { IssuesWorkSurface } from "./issues-work-surface";
+import { IssuesEmptyState } from "./issues-empty-state";
+import { IssuesCalendarHeaderNav } from "./issues-calendar-nav";
 
 const PAGE_SIZE = 50;
-const FILTER_ANY = "__any__";
 const UNSET_SEVERITY = "__unset__";
-const ASSIGNEE_UNASSIGNED = "unassigned";
 const UNSET_ASSIGNEE = "__unassigned__";
+/** Wide table only at xl+; below that rows use the card layout. */
 const GRID_COLS =
-  "grid-cols-[minmax(0,1fr)_8.5rem_8.5rem_minmax(7.5rem,11rem)_7.5rem]";
+  "w-full grid-cols-[minmax(0,2fr)_minmax(4rem,6rem)_minmax(4.5rem,6.5rem)_minmax(4.5rem,8rem)_minmax(4rem,6rem)_minmax(4rem,6.5rem)]";
+const STICKY_TITLE_CELL =
+  "xl:sticky xl:left-0 xl:z-10 xl:border-r xl:border-[var(--border)] xl:bg-[var(--panel)]";
+const STICKY_TITLE_HEADER =
+  "xl:sticky xl:left-0 xl:z-20 xl:border-r xl:border-[var(--border)] xl:bg-[var(--surface)]";
 
 export type IssuesListIssue = {
   id: string;
@@ -82,24 +87,13 @@ export type IssuesListIssue = {
   status: string;
   createdById: string;
   assigneeId: string | null;
+  startDate: string | null;
+  dueDate: string | null;
   updatedAt: string | Date;
   createdBy: { name: string };
   assignee: { name: string } | null;
   _count: { messages: number };
 };
-
-function buildFilterHref(
-  base: Record<string, string | undefined>,
-  overrides: Record<string, string | undefined> = {},
-) {
-  const params = new URLSearchParams();
-  const merged = { ...base, ...overrides };
-  for (const [key, value] of Object.entries(merged)) {
-    if (value) params.set(key, value);
-  }
-  const qs = params.toString();
-  return qs ? `/issues?${qs}` : "/issues";
-}
 
 /** Single-click navigates; double-click can open an editor without racing navigation. */
 function IssueTitleLink({
@@ -159,6 +153,9 @@ export function IssuesListClient({
   userRole,
   userId,
   developers,
+  view,
+  month,
+  truncated = false,
 }: {
   issues: IssuesListIssue[];
   total: number;
@@ -166,15 +163,7 @@ export function IssuesListClient({
   totalPages: number;
   hasPrev: boolean;
   hasNext: boolean;
-  filterBase: {
-    scope?: string;
-    status?: string;
-    area?: string;
-    q?: string;
-    severity?: string;
-    assignee?: string;
-    all?: string;
-  };
+  filterBase: IssuesFilterBase;
   sp: {
     scope?: string;
     status?: string;
@@ -182,10 +171,15 @@ export function IssuesListClient({
     q?: string;
     severity?: string;
     assignee?: string;
+    due?: string;
+    sort?: string;
   };
   userRole: AppRole;
   userId: string;
   developers: ActiveDeveloper[];
+  view: IssueViewMode;
+  month?: string;
+  truncated?: boolean;
 }) {
   const t = useT();
   const router = useRouter();
@@ -205,55 +199,23 @@ export function IssuesListClient({
   }
 
   const hasAnyListFilter = Boolean(
-    sp.scope || sp.status || sp.area || sp.q || sp.severity || sp.assignee,
+    sp.scope ||
+    sp.status ||
+    sp.area ||
+    sp.q ||
+    sp.severity ||
+    sp.assignee ||
+    sp.due,
   );
 
   function pushFilters(overrides: Record<string, string | undefined>) {
-    router.push(buildFilterHref(filterBase, { ...overrides, page: undefined }));
+    router.push(buildIssuesHref(filterBase, { ...overrides, page: undefined }));
   }
 
   function onSearch(e: FormEvent) {
     e.preventDefault();
     pushFilters({ q: q.trim() || undefined });
   }
-
-  const ownershipFilters = [
-    {
-      href: buildFilterHref(filterBase, {
-        scope: "needs",
-        all: undefined,
-        page: undefined,
-      }),
-      label: t("issues.filterNeedsMe"),
-      show: userRole !== "PM",
-      active: sp.scope === "needs",
-    },
-    {
-      href: "/issues?all=1",
-      label: t("issues.filterAll"),
-      active: !hasAnyListFilter,
-    },
-    {
-      href: buildFilterHref(filterBase, {
-        scope: "mine",
-        all: undefined,
-        page: undefined,
-      }),
-      label: t("issues.filterMyIssues"),
-      show: userRole === "QA" || userRole === "ADMIN",
-      active: sp.scope === "mine",
-    },
-    {
-      href: buildFilterHref(filterBase, {
-        scope: "assigned",
-        all: undefined,
-        page: undefined,
-      }),
-      label: t("issues.filterAssignedToMe"),
-      show: userRole === "DEVELOPER" || userRole === "ADMIN",
-      active: sp.scope === "assigned",
-    },
-  ];
 
   function patchIssue(id: string, patch: Partial<IssuesListIssue>) {
     setIssues((prev) =>
@@ -298,6 +260,8 @@ export function IssuesListClient({
           assignee: data.issue.assignee
             ? { name: data.issue.assignee.name }
             : null,
+          dueDate: data.issue.dueDate ?? null,
+          startDate: data.issue.startDate ?? null,
           updatedAt: data.issue.updatedAt ?? new Date().toISOString(),
         });
       }
@@ -455,6 +419,37 @@ export function IssuesListClient({
     );
   }
 
+  function dueDateControl(issue: IssuesListIssue, editable: boolean) {
+    const overdue = isCalendarDateOverdue(issue.dueDate, issue.status);
+    if (!editable) {
+      return (
+        <span
+          className={cn(
+            "text-xs",
+            issue.dueDate
+              ? overdue
+                ? "font-medium text-rose-600"
+                : "text-[var(--ink)]"
+              : "text-[var(--muted)]",
+          )}
+        >
+          {issue.dueDate ?? "—"}
+        </span>
+      );
+    }
+    return (
+      <DatePicker
+        value={issue.dueDate ?? ""}
+        onChange={async (value) => {
+          const dueDate = value || null;
+          await saveIssueFields(issue, { dueDate }, { dueDate });
+        }}
+        placeholder={t("issues.dueDateUnset")}
+        clearable
+      />
+    );
+  }
+
   function assigneeControl(issue: IssuesListIssue, editable: boolean) {
     if (!editable) {
       return <AssigneeBadge name={issue.assignee?.name} />;
@@ -495,10 +490,53 @@ export function IssuesListClient({
     );
   }
 
+  const listPaginationFooter =
+    view === "list" && total > 0 ? (
+      <div className="flex flex-col gap-3 text-sm text-[var(--muted)] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <p className="text-center text-xs sm:text-left sm:text-sm">
+          {t("common.showingRangeOf", {
+            from: (page - 1) * PAGE_SIZE + 1,
+            to: Math.min(page * PAGE_SIZE, total),
+            total,
+          })}
+        </p>
+        <div className="flex flex-wrap justify-center gap-2 sm:justify-end">
+          {hasPrev ? (
+            <Link
+              href={buildIssuesHref(filterBase, { page: String(page - 1) })}
+              prefetch
+              className="rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface)]"
+            >
+              {t("common.previous")}
+            </Link>
+          ) : (
+            <span className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--muted)] opacity-50">
+              {t("common.previous")}
+            </span>
+          )}
+          <span className="px-2 py-1.5 text-xs">
+            {t("common.pageOf", { page, totalPages })}
+          </span>
+          {hasNext ? (
+            <Link
+              href={buildIssuesHref(filterBase, { page: String(page + 1) })}
+              prefetch
+              className="rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface)]"
+            >
+              {t("common.next")}
+            </Link>
+          ) : (
+            <span className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--muted)] opacity-50">
+              {t("common.next")}
+            </span>
+          )}
+        </div>
+      </div>
+    ) : null;
+
   return (
-    <div className="w-full space-y-5">
+    <div className="w-full min-w-0 space-y-4">
       <PageHeader
-        eyebrow={t("nav.issues")}
         title={t("issues.title")}
         description={t("issues.subtitle")}
         actions={
@@ -506,7 +544,7 @@ export function IssuesListClient({
             <Link
               href="/issues/new"
               prefetch
-              className={cn(buttonVariants({ size: "sm" }), "w-full sm:w-auto")}
+              className={cn(buttonVariants(), "w-full sm:w-auto")}
             >
               {t("issues.newIssue")}
             </Link>
@@ -514,411 +552,258 @@ export function IssuesListClient({
         }
       />
 
-      <div className="flex flex-col gap-3 border-b border-[var(--border)] pb-3">
-        <form
-          onSubmit={onSearch}
-          className="flex min-w-0 flex-wrap items-center gap-2"
-        >
-          <Input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={t("issues.searchPlaceholder")}
-            aria-label={t("issues.searchPlaceholder")}
-            className="h-8 min-h-8 min-w-0 flex-1 sm:max-w-md"
+      <IssuesCommandBar
+        filterBase={filterBase}
+        sp={sp}
+        view={view}
+        total={total}
+        page={page}
+        q={q}
+        setQ={setQ}
+        onSearch={onSearch}
+        pushFilters={pushFilters}
+        hasAnyListFilter={hasAnyListFilter}
+        userRole={userRole}
+        developers={developers}
+      />
+
+      <IssuesWorkSurface
+        view={view}
+        truncated={truncated}
+        headerExtra={
+          view === "calendar" ? (
+            <IssuesCalendarHeaderNav
+              filterBase={filterBase}
+              monthParam={month}
+            />
+          ) : null
+        }
+        footer={listPaginationFooter ?? undefined}
+      >
+        {issues.length === 0 ? (
+          <IssuesEmptyState
+            hasAnyListFilter={hasAnyListFilter}
+            userRole={userRole}
           />
-          <button
-            type="submit"
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+        ) : view === "gantt" ? (
+          <IssuesGanttView issues={issues} />
+        ) : view === "calendar" ? (
+          <IssuesCalendarView
+            issues={issues}
+            filterBase={filterBase}
+            monthParam={month}
+          />
+        ) : view === "people" ? (
+          <IssuesPeopleView issues={issues} />
+        ) : (
+          <EditableGrid
+            rowCount={issues.length}
+            colCount={6}
+            className="!mx-0 w-full min-w-0 max-w-full overflow-x-clip border-0 border-y-0 bg-[var(--panel)]"
           >
-            {t("issues.search")}
-          </button>
-          {sp.q ? (
-            <button
-              type="button"
-              className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
-              onClick={() => pushFilters({ q: undefined })}
+            <EditableGridHeader
+              showFrom="xl"
+              className={cn(GRID_COLS, "bg-[var(--surface)]")}
             >
-              {t("issues.clearSearch")}
-            </button>
-          ) : null}
-        </form>
-
-        <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-end lg:gap-3">
-          <div className="-mx-1 flex flex-wrap items-center gap-1 px-1 lg:pb-0.5">
-            {ownershipFilters
-              .filter((f) => f.show !== false)
-              .map((f) => (
-                <FilterChipLink
-                  key={f.href}
-                  href={f.href}
-                  prefetch
-                  active={f.active}
-                >
-                  {f.label}
-                </FilterChipLink>
-              ))}
-          </div>
-
-          <div className="grid w-full gap-2 sm:grid-cols-2 lg:ml-auto lg:w-auto lg:grid-cols-4">
-            <label className="flex min-w-0 flex-col gap-1">
-              <span className="text-xs font-medium text-[var(--muted)]">
-                {t("issues.filterStatus")}
+              <span className={cn("min-w-0", STICKY_TITLE_HEADER)}>
+                {t("issues.colTitle")}
               </span>
-              <Select
-                value={sp.status ?? FILTER_ANY}
-                onValueChange={(value) => {
-                  pushFilters({
-                    status: value === FILTER_ANY ? undefined : value,
-                  });
-                }}
-              >
-                <SelectTrigger className="h-8 min-h-8 w-full sm:min-w-[9.5rem]">
-                  <SelectValue placeholder={t("issues.filterAny")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={FILTER_ANY}>
-                    {t("issues.filterAny")}
-                  </SelectItem>
-                  {ISSUE_STATUS_VALUES.map((status) => (
-                    <SelectItem key={status} value={status}>
-                      {statusLabel(status, t)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </label>
+              <span className="min-w-0">{t("issues.colScope")}</span>
+              <span className="min-w-0">{t("issues.colStatus")}</span>
+              <span className="min-w-0">{t("issues.colAssignee")}</span>
+              <span className="min-w-0">{t("issues.colDue")}</span>
+              <span className="min-w-0">{t("issues.colUpdated")}</span>
+            </EditableGridHeader>
 
-            <label className="flex min-w-0 flex-col gap-1">
-              <span className="text-xs font-medium text-[var(--muted)]">
-                {t("issues.filterScopeArea")}
-              </span>
-              <Select
-                value={sp.area ?? FILTER_ANY}
-                onValueChange={(value) => {
-                  pushFilters({
-                    area: value === FILTER_ANY ? undefined : value,
-                  });
-                }}
-              >
-                <SelectTrigger className="h-8 min-h-8 w-full sm:min-w-[9.5rem]">
-                  <SelectValue placeholder={t("issues.filterAny")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={FILTER_ANY}>
-                    {t("issues.filterAny")}
-                  </SelectItem>
-                  {ISSUE_SCOPES.map((scope) => (
-                    <SelectItem key={scope.value} value={scope.value}>
-                      {scopeLabel(scope.value, t)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </label>
+            {issues.map((issue, rowIndex) => {
+              const canEditContent = canEditIssue(
+                userRole,
+                issue.status as AppIssueStatus,
+                issue.createdById,
+                userId,
+              );
+              const canSeverity = canEditSeverity(userRole);
+              const canAssign = canAssignIssue(userRole);
+              const canDates = canEditIssueDates(
+                userRole,
+                issue.createdById,
+                userId,
+              );
+              const statusOpts = statusOptionsFor(
+                userRole,
+                issue.status as AppIssueStatus,
+                issue.createdById,
+                userId,
+              );
+              const canStatus =
+                Boolean(issue.assigneeId) && statusOpts.length > 0;
+              const updatedLabel = formatDistanceToNow(
+                new Date(issue.updatedAt),
+                { addSuffix: true, locale: dateLocale },
+              );
 
-            <label className="flex min-w-0 flex-col gap-1">
-              <span className="text-xs font-medium text-[var(--muted)]">
-                {t("issues.filterSeverity")}
-              </span>
-              <Select
-                value={sp.severity ?? FILTER_ANY}
-                onValueChange={(value) => {
-                  pushFilters({
-                    severity: value === FILTER_ANY ? undefined : value,
-                  });
-                }}
-              >
-                <SelectTrigger className="h-8 min-h-8 w-full sm:min-w-[9.5rem]">
-                  <SelectValue placeholder={t("issues.filterAny")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={FILTER_ANY}>
-                    {t("issues.filterAny")}
-                  </SelectItem>
-                  <SelectItem value="unset">
-                    {t("issues.severityUnset")}
-                  </SelectItem>
-                  {ISSUE_SEVERITY_VALUES.map((severity) => (
-                    <SelectItem key={severity} value={severity}>
-                      {severityLabel(severity, t)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </label>
+              return (
+                <EditableGridRow key={issue.id}>
+                  {/* Mobile card */}
+                  <div className="min-w-0 max-w-full space-y-2.5 overflow-hidden px-3 py-3 sm:px-4 xl:hidden">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                      <InlineEditable
+                        className="min-w-0 flex-1"
+                        editable={canEditContent}
+                        editOnDoubleClick
+                        display={
+                          <IssueTitleLink
+                            href={`/issues/${issue.id}`}
+                            className="line-clamp-2 text-sm font-medium leading-snug break-words text-[var(--ink)]"
+                            title={
+                              canEditContent
+                                ? t("issues.editTitleHint")
+                                : undefined
+                            }
+                            delayNav={canEditContent}
+                          >
+                            <span className="mr-1.5 font-mono text-xs text-[var(--muted)]">
+                              {issue.code}
+                            </span>
+                            {issue.title}
+                          </IssueTitleLink>
+                        }
+                        editor={({ close }) => titleEditor(issue, close)}
+                      />
+                      <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:justify-end">
+                        {statusControl(issue, canStatus)}
+                      </div>
+                    </div>
+                    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-1.5">
+                      {scopeControl(issue, canEditContent)}
+                      <InlineEditable
+                        editable={canSeverity}
+                        display={
+                          <SeverityBadge
+                            severity={issue.severity as AppIssueSeverity}
+                          />
+                        }
+                        editor={({ close }) => severityEditor(issue, close)}
+                      />
+                      {assigneeControl(issue, canAssign)}
+                      {dueDateControl(issue, canDates)}
+                    </div>
+                    <p
+                      className="text-xs text-[var(--muted)]"
+                      suppressHydrationWarning
+                    >
+                      {issue.createdBy.name}
+                      <span className="mx-1.5 text-[var(--border-strong)]">
+                        ·
+                      </span>
+                      {t("common.messagesCount", {
+                        count: issue._count.messages,
+                      })}
+                      <span className="mx-1.5 text-[var(--border-strong)]">
+                        ·
+                      </span>
+                      {updatedLabel}
+                    </p>
+                  </div>
 
-            <label className="flex min-w-0 flex-col gap-1">
-              <span className="text-xs font-medium text-[var(--muted)]">
-                {t("issues.filterAssignee")}
-              </span>
-              <Select
-                value={sp.assignee ?? FILTER_ANY}
-                onValueChange={(value) => {
-                  pushFilters({
-                    assignee: value === FILTER_ANY ? undefined : value,
-                  });
-                }}
-              >
-                <SelectTrigger className="h-8 min-h-8 w-full sm:min-w-[9.5rem]">
-                  <SelectValue placeholder={t("issues.filterAny")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={FILTER_ANY}>
-                    {t("issues.filterAny")}
-                  </SelectItem>
-                  <SelectItem value={ASSIGNEE_UNASSIGNED}>
-                    {t("common.unassigned")}
-                  </SelectItem>
-                  {developers.map((dev) => (
-                    <SelectItem key={dev.id} value={dev.id}>
-                      {dev.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </label>
-          </div>
-        </div>
-      </div>
-
-      {issues.length === 0 ? (
-        <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-raised)]">
-          <div className="space-y-3 px-[var(--row-px)] py-10 text-center">
-            <p className="text-sm text-[var(--muted)]">
-              {hasAnyListFilter ? t("issues.empty") : t("issues.emptyFirst")}
-            </p>
-            <div className="flex flex-col items-center justify-center gap-2 sm:flex-row">
-              {hasAnyListFilter ? (
-                <Link
-                  href="/issues?all=1"
-                  className={cn(buttonVariants({ variant: "outline" }))}
-                >
-                  {t("issues.clearFilters")}
-                </Link>
-              ) : null}
-            </div>
-          </div>
-        </div>
-      ) : (
-        <EditableGrid rowCount={issues.length} colCount={5}>
-          <EditableGridHeader className={GRID_COLS}>
-            <span>{t("issues.colTitle")}</span>
-            <span>{t("issues.colScope")}</span>
-            <span>{t("issues.colStatus")}</span>
-            <span>{t("issues.colAssignee")}</span>
-            <span>{t("issues.colUpdated")}</span>
-          </EditableGridHeader>
-
-          {issues.map((issue, rowIndex) => {
-            const canEditContent = canEditIssue(
-              userRole,
-              issue.status as AppIssueStatus,
-              issue.createdById,
-              userId,
-            );
-            const canSeverity = canEditSeverity(userRole);
-            const canAssign = canAssignIssue(userRole);
-            const statusOpts = statusOptionsFor(
-              userRole,
-              issue.status as AppIssueStatus,
-              issue.createdById,
-              userId,
-            );
-            const canStatus =
-              Boolean(issue.assigneeId) && statusOpts.length > 0;
-            const updatedLabel = formatDistanceToNow(
-              new Date(issue.updatedAt),
-              { addSuffix: true, locale: dateLocale },
-            );
-
-            return (
-              <EditableGridRow key={issue.id}>
-                {/* Mobile card */}
-                <div className="space-y-2.5 px-[var(--row-px)] py-3 lg:hidden">
-                  <div className="flex items-start justify-between gap-3">
-                    <InlineEditable
-                      className="min-w-0 flex-1"
+                  {/* Desktop grid */}
+                  <div
+                    className={cn(
+                      "hidden items-center gap-3 px-[var(--row-px)] py-[var(--row-py)] xl:grid",
+                      GRID_COLS,
+                    )}
+                  >
+                    <EditableGridCell
+                      rowIndex={rowIndex}
+                      colIndex={0}
                       editable={canEditContent}
                       editOnDoubleClick
+                      className={STICKY_TITLE_CELL}
                       display={
-                        <IssueTitleLink
-                          href={`/issues/${issue.id}`}
-                          className="text-sm font-medium leading-snug text-[var(--ink)]"
-                          title={
-                            canEditContent
-                              ? t("issues.editTitleHint")
-                              : undefined
-                          }
-                          delayNav={canEditContent}
-                        >
-                          <span className="mr-1.5 font-mono text-xs text-[var(--muted)]">
-                            {issue.code}
-                          </span>
-                          {issue.title}
-                        </IssueTitleLink>
+                        <div className="min-w-0">
+                          <IssueTitleLink
+                            href={`/issues/${issue.id}`}
+                            className="line-clamp-2 block break-words font-medium text-[var(--ink)] hover:underline"
+                            title={
+                              canEditContent
+                                ? t("issues.editTitleHint")
+                                : undefined
+                            }
+                            delayNav={canEditContent}
+                          >
+                            <span className="mr-1.5 font-mono text-xs text-[var(--muted)]">
+                              {issue.code}
+                            </span>
+                            {issue.title}
+                          </IssueTitleLink>
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                            <InlineEditable
+                              editable={canSeverity}
+                              display={
+                                <SeverityBadge
+                                  severity={issue.severity as AppIssueSeverity}
+                                />
+                              }
+                              editor={({ close }) =>
+                                severityEditor(issue, close)
+                              }
+                            />
+                            <p className="truncate text-xs text-[var(--muted)]">
+                              {t("common.byAuthorMessages", {
+                                name: issue.createdBy.name,
+                                count: issue._count.messages,
+                              })}
+                            </p>
+                          </div>
+                        </div>
                       }
                       editor={({ close }) => titleEditor(issue, close)}
                     />
-                    {statusControl(issue, canStatus)}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {scopeControl(issue, canEditContent)}
-                    <InlineEditable
-                      editable={canSeverity}
-                      display={
-                        <SeverityBadge
-                          severity={issue.severity as AppIssueSeverity}
-                        />
-                      }
-                      editor={({ close }) => severityEditor(issue, close)}
+                    <EditableGridCell
+                      rowIndex={rowIndex}
+                      colIndex={1}
+                      className="min-w-0"
+                      display={scopeControl(issue, canEditContent)}
                     />
-                    {assigneeControl(issue, canAssign)}
-                  </div>
-                  <p
-                    className="text-xs text-[var(--muted)]"
-                    suppressHydrationWarning
-                  >
-                    {issue.createdBy.name}
-                    <span className="mx-1.5 text-[var(--border-strong)]">
-                      ·
-                    </span>
-                    {t("common.messagesCount", {
-                      count: issue._count.messages,
-                    })}
-                    <span className="mx-1.5 text-[var(--border-strong)]">
-                      ·
-                    </span>
-                    {updatedLabel}
-                  </p>
-                </div>
-
-                {/* Desktop grid */}
-                <div
-                  className={cn(
-                    "hidden items-center gap-3 px-[var(--row-px)] py-[var(--row-py)] lg:grid",
-                    GRID_COLS,
-                  )}
-                >
-                  <EditableGridCell
-                    rowIndex={rowIndex}
-                    colIndex={0}
-                    editable={canEditContent}
-                    editOnDoubleClick
-                    display={
-                      <div className="min-w-0">
-                        <IssueTitleLink
-                          href={`/issues/${issue.id}`}
-                          className="block truncate font-medium text-[var(--ink)] hover:underline"
-                          title={
-                            canEditContent
-                              ? t("issues.editTitleHint")
-                              : undefined
-                          }
-                          delayNav={canEditContent}
+                    <EditableGridCell
+                      rowIndex={rowIndex}
+                      colIndex={2}
+                      className="min-w-0"
+                      display={statusControl(issue, canStatus)}
+                    />
+                    <EditableGridCell
+                      rowIndex={rowIndex}
+                      colIndex={3}
+                      className="min-w-0"
+                      display={assigneeControl(issue, canAssign)}
+                    />
+                    <EditableGridCell
+                      rowIndex={rowIndex}
+                      colIndex={4}
+                      className="min-w-0"
+                      display={dueDateControl(issue, canDates)}
+                    />
+                    <EditableGridCell
+                      rowIndex={rowIndex}
+                      colIndex={5}
+                      className="min-w-0"
+                      display={
+                        <p
+                          className="truncate text-xs text-[var(--muted)]"
+                          suppressHydrationWarning
+                          title={updatedLabel}
                         >
-                          <span className="mr-1.5 font-mono text-xs text-[var(--muted)]">
-                            {issue.code}
-                          </span>
-                          {issue.title}
-                        </IssueTitleLink>
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                          <InlineEditable
-                            editable={canSeverity}
-                            display={
-                              <SeverityBadge
-                                severity={issue.severity as AppIssueSeverity}
-                              />
-                            }
-                            editor={({ close }) => severityEditor(issue, close)}
-                          />
-                          <p className="truncate text-xs text-[var(--muted)]">
-                            {t("common.byAuthorMessages", {
-                              name: issue.createdBy.name,
-                              count: issue._count.messages,
-                            })}
-                          </p>
-                        </div>
-                      </div>
-                    }
-                    editor={({ close }) => titleEditor(issue, close)}
-                  />
-                  <EditableGridCell
-                    rowIndex={rowIndex}
-                    colIndex={1}
-                    display={scopeControl(issue, canEditContent)}
-                  />
-                  <EditableGridCell
-                    rowIndex={rowIndex}
-                    colIndex={2}
-                    display={statusControl(issue, canStatus)}
-                  />
-                  <EditableGridCell
-                    rowIndex={rowIndex}
-                    colIndex={3}
-                    display={assigneeControl(issue, canAssign)}
-                  />
-                  <EditableGridCell
-                    rowIndex={rowIndex}
-                    colIndex={4}
-                    display={
-                      <p
-                        className="truncate text-xs text-[var(--muted)]"
-                        suppressHydrationWarning
-                        title={updatedLabel}
-                      >
-                        {updatedLabel}
-                      </p>
-                    }
-                  />
-                </div>
-              </EditableGridRow>
-            );
-          })}
-        </EditableGrid>
-      )}
-
-      {total > 0 ? (
-        <div className="flex flex-col gap-3 text-sm text-[var(--muted)] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <p>
-            {t("common.showingRangeOf", {
-              from: (page - 1) * PAGE_SIZE + 1,
-              to: Math.min(page * PAGE_SIZE, total),
-              total,
+                          {updatedLabel}
+                        </p>
+                      }
+                    />
+                  </div>
+                </EditableGridRow>
+              );
             })}
-          </p>
-          <div className="flex gap-2">
-            {hasPrev ? (
-              <Link
-                href={buildFilterHref(filterBase, { page: String(page - 1) })}
-                prefetch
-                className="rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface)]"
-              >
-                {t("common.previous")}
-              </Link>
-            ) : (
-              <span className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--muted)] opacity-50">
-                {t("common.previous")}
-              </span>
-            )}
-            <span className="px-2 py-1.5 text-xs">
-              {t("common.pageOf", { page, totalPages })}
-            </span>
-            {hasNext ? (
-              <Link
-                href={buildFilterHref(filterBase, { page: String(page + 1) })}
-                prefetch
-                className="rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface)]"
-              >
-                {t("common.next")}
-              </Link>
-            ) : (
-              <span className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--muted)] opacity-50">
-                {t("common.next")}
-              </span>
-            )}
-          </div>
-        </div>
-      ) : null}
+          </EditableGrid>
+        )}
+      </IssuesWorkSurface>
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { formatCalendarDateString } from "@/lib/bangkok-calendar";
+
 type DateLike = Date | string;
 
 function toIso(value: DateLike | null | undefined): string | null {
@@ -45,6 +47,8 @@ export type SerializableIssue = {
   acknowledgedAt: string | null;
   createdById: string;
   assigneeId: string | null;
+  startDate: string | null;
+  dueDate: string | null;
   createdAt: string;
   updatedAt: string;
   createdBy: IssueUser;
@@ -90,6 +94,8 @@ export function serializeIssueDetail(
     acknowledgedAt: DateLike | null;
     createdById: string;
     assigneeId: string | null;
+    startDate?: DateLike | null;
+    dueDate?: DateLike | null;
     createdAt: DateLike;
     updatedAt: DateLike;
     createdBy: IssueUser;
@@ -121,6 +127,20 @@ export function serializeIssueDetail(
     acknowledgedAt: toIso(issue.acknowledgedAt),
     createdById: issue.createdById,
     assigneeId: issue.assigneeId,
+    startDate: formatCalendarDateString(
+      issue.startDate instanceof Date
+        ? issue.startDate
+        : issue.startDate
+          ? new Date(issue.startDate)
+          : null,
+    ),
+    dueDate: formatCalendarDateString(
+      issue.dueDate instanceof Date
+        ? issue.dueDate
+        : issue.dueDate
+          ? new Date(issue.dueDate)
+          : null,
+    ),
     createdAt: toIso(issue.createdAt)!,
     updatedAt: toIso(issue.updatedAt)!,
     createdBy: issue.createdBy,

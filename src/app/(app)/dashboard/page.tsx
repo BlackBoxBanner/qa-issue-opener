@@ -24,6 +24,8 @@ async function DashboardContent() {
     openUnassigned,
     assignedToMe,
     createdByMe,
+    overdueAssignedToMe,
+    overdueWorkspace,
     recent,
   } = await getDashboardStats(user.id, user.role);
 
@@ -34,6 +36,8 @@ async function DashboardContent() {
       openUnassigned={openUnassigned}
       assignedToMe={assignedToMe}
       createdByMe={createdByMe}
+      overdueAssignedToMe={overdueAssignedToMe}
+      overdueWorkspace={overdueWorkspace}
       recent={recent}
       userRole={user.role}
     />

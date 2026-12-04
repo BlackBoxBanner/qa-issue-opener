@@ -7,8 +7,11 @@ import {
   canEditIssue,
   canAssignIssue,
   canEditSeverity,
+  canEditIssueDates,
   canDeleteIssue,
 } from "@/lib/permissions";
+import { parseOptionalCalendarDate } from "@/lib/issue-dates";
+import { formatCalendarDateString } from "@/lib/bangkok-calendar";
 import { createNotification } from "@/lib/notifications";
 import { revalidateIssueCaches } from "@/lib/revalidate-issues";
 import { resolveIssueId } from "@/lib/resolve-issue-id";
@@ -110,8 +113,16 @@ export async function PATCH(req: Request, ctx: Ctx) {
       data.scope !== undefined;
     const wantsSeverity = data.severity !== undefined;
     const wantsAssignee = data.assigneeId !== undefined;
+    const wantsStartDate = data.startDate !== undefined;
+    const wantsDueDate = data.dueDate !== undefined;
+    const wantsDates = wantsStartDate || wantsDueDate;
 
-    if (!wantsContentEdit && !wantsAssignee && !wantsSeverity) {
+    if (
+      !wantsContentEdit &&
+      !wantsAssignee &&
+      !wantsSeverity &&
+      !wantsDates
+    ) {
       return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
     }
 
@@ -136,6 +147,32 @@ export async function PATCH(req: Request, ctx: Ctx) {
       return NextResponse.json(
         { error: "Only developers and admins can set severity" },
         { status: 403 },
+      );
+    }
+
+    if (
+      wantsDates &&
+      !canEditIssueDates(user.role, existing.createdById, user.id)
+    ) {
+      return NextResponse.json(
+        { error: "You cannot edit dates on this issue" },
+        { status: 403 },
+      );
+    }
+
+    let parsedStartDate: Date | null | undefined;
+    let parsedDueDate: Date | null | undefined;
+    try {
+      if (wantsStartDate) {
+        parsedStartDate = parseOptionalCalendarDate(data.startDate);
+      }
+      if (wantsDueDate) {
+        parsedDueDate = parseOptionalCalendarDate(data.dueDate);
+      }
+    } catch {
+      return NextResponse.json(
+        { error: "Invalid calendar date; use YYYY-MM-DD" },
+        { status: 400 },
       );
     }
 
@@ -173,6 +210,8 @@ export async function PATCH(req: Request, ctx: Ctx) {
         ...(data.scope !== undefined ? { scope: data.scope } : {}),
         ...(data.severity !== undefined ? { severity: data.severity } : {}),
         ...(wantsAssignee ? { assigneeId: data.assigneeId } : {}),
+        ...(wantsStartDate ? { startDate: parsedStartDate } : {}),
+        ...(wantsDueDate ? { dueDate: parsedDueDate } : {}),
       },
       include: {
         createdBy: {
@@ -203,6 +242,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
     if (wantsContentEdit) parts.push("content");
     if (wantsAssignee) parts.push("assignee");
     if (wantsSeverity) parts.push("severity");
+    if (wantsDates) parts.push("dates");
     await recordActivity({
       actorId: user.id,
       action: "issue.update",
@@ -218,6 +258,8 @@ export async function PATCH(req: Request, ctx: Ctx) {
         createdAt: issue.createdAt.toISOString(),
         updatedAt: issue.updatedAt.toISOString(),
         acknowledgedAt: issue.acknowledgedAt?.toISOString() ?? null,
+        startDate: formatCalendarDateString(issue.startDate),
+        dueDate: formatCalendarDateString(issue.dueDate),
       },
     });
   } catch (error) {

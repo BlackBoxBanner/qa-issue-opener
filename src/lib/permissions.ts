@@ -43,6 +43,17 @@ export function canEditSeverity(role: AppRole): boolean {
   return role === "DEVELOPER" || role === "ADMIN";
 }
 
+/** Start/due dates — scheduling, not locked bug-report content. */
+export function canEditIssueDates(
+  role: AppRole,
+  createdById: string,
+  userId: string,
+): boolean {
+  if (role === "ADMIN" || role === "PM" || role === "DEVELOPER") return true;
+  if (role === "QA") return createdById === userId;
+  return false;
+}
+
 /** Copy the report as an AI coding-agent prompt. */
 export function canCopyAgentPrompt(role: AppRole): boolean {
   return role === "DEVELOPER" || role === "ADMIN";

@@ -23,12 +23,23 @@ export const loginSchema = z.object({
   password: z.string().min(6),
 });
 
+const calendarDateField = z
+  .union([
+    z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Use YYYY-MM-DD" }),
+    z.null(),
+  ])
+  .optional();
+
 export const issueCreateSchema = z.object({
   title: z.string().trim().min(3).max(160),
   expectedResult: z.string().trim().min(3).max(10_000),
   actualResult: z.string().trim().min(3).max(10_000),
   reproductionSteps: z.string().trim().min(10).max(10_000),
   scope: z.enum(["BACKEND", "STOREFRONT", "VENDOR", "ADMIN", "OTHER"]),
+  startDate: calendarDateField,
+  dueDate: calendarDateField,
   mediaUrls: z
     .array(httpUrl)
     .max(20)
@@ -136,6 +147,8 @@ export const issueUpdateSchema = issueCreateSchema.partial().extend({
     .transform((urls) => [...new Set(urls)])
     .optional(),
   assigneeId: z.string().cuid().nullable().optional(),
+  startDate: calendarDateField,
+  dueDate: calendarDateField,
 });
 
 export const issueStatusSchema = z.object({

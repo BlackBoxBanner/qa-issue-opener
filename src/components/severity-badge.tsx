@@ -7,11 +7,10 @@ import { isIssueSeverity, type AppIssueSeverity } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const styles: Record<AppIssueSeverity, string> = {
-  BLOCKER: "bg-[var(--primary)] font-semibold text-[var(--primary-fg)]",
-  MAJOR:
-    "bg-[var(--warning-soft)] font-semibold text-[var(--warning-ink)] ring-1 ring-[var(--border-strong)]",
-  MINOR: "bg-[var(--hover)] text-[var(--ink)] ring-1 ring-[var(--border)]",
-  COSMETIC: "bg-transparent text-[var(--muted)] ring-1 ring-[var(--border)]",
+  BLOCKER: "bg-[#e8384f] text-white",
+  MAJOR: "bg-[#fdab3d] text-white",
+  MINOR: "bg-[#579bfc] text-white",
+  COSMETIC: "bg-[#87909e] text-white",
 };
 
 export function SeverityBadge({
@@ -22,7 +21,7 @@ export function SeverityBadge({
   const t = useT();
   if (!severity || !isIssueSeverity(severity)) {
     return (
-      <Badge className="bg-transparent text-[var(--muted)] ring-1 ring-[var(--border)]">
+      <Badge className="bg-[#87909e] text-white">
         {t("issues.severityUnset")}
       </Badge>
     );

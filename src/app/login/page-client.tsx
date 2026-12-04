@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Bug } from "lucide-react";
+import { Bug, ClipboardList, GitBranch, ListChecks } from "lucide-react";
 import { AppearanceToggles } from "@/components/appearance-toggles";
 import {
   DENSITY_STORAGE_KEY,
@@ -38,6 +38,24 @@ async function persistGuestAppearance() {
     /* best-effort; LocaleSync may still apply DB defaults */
   }
 }
+
+const LOGIN_FEATURES = [
+  {
+    icon: ListChecks,
+    labelKey: "login.featureIssues",
+    hintKey: "login.featureIssuesHint",
+  },
+  {
+    icon: ClipboardList,
+    labelKey: "login.featureTestCases",
+    hintKey: "login.featureTestCasesHint",
+  },
+  {
+    icon: GitBranch,
+    labelKey: "login.featureHandoff",
+    hintKey: "login.featureHandoffHint",
+  },
+] as const;
 
 export default function LoginPage() {
   const t = useT();
@@ -74,66 +92,29 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-dvh w-full lg:grid-cols-[minmax(0,1.1fr)_minmax(22rem,28rem)]">
-      <section className="relative hidden overflow-hidden bg-[var(--chrome)] text-[var(--chrome-fg)] lg:flex lg:flex-col lg:justify-between lg:p-10 xl:p-14">
-        <div
-          className="pointer-events-none absolute inset-0 opacity-30"
-          style={{
-            backgroundImage:
-              "linear-gradient(to right, color-mix(in oklch, var(--chrome-fg) 18%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in oklch, var(--chrome-fg) 18%, transparent) 1px, transparent 1px)",
-            backgroundSize: "48px 48px",
-          }}
-          aria-hidden
-        />
-        <div className="relative flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-md bg-[var(--warning-soft)] text-[var(--warning-ink)]">
-            <Bug className="h-5 w-5" />
+    <div className="flex min-h-dvh flex-col bg-[var(--bg)] px-4 py-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <header className="mx-auto flex w-full max-w-md items-center justify-between">
+        <div className="flex items-center gap-2 font-semibold text-[var(--ink)]">
+          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-gradient-to-br from-pink-500 via-[#7B68EE] to-sky-500 text-white">
+            <Bug className="h-3.5 w-3.5" />
           </span>
-          <p className="font-mono text-sm tracking-[0.14em] uppercase">
-            QA Issue Opener
-          </p>
+          <span className="text-[13px]">QA Issue Opener</span>
         </div>
-        <div className="relative max-w-xl space-y-4">
-          <p className="font-mono text-[11px] tracking-[0.18em] text-[var(--chrome-muted)] uppercase">
-            Signal Desk
-          </p>
-          <h1 className="text-4xl font-semibold tracking-tight xl:text-5xl">
-            {t("login.title")}
-          </h1>
-          <p className="max-w-md text-base text-[var(--chrome-muted)]">
-            {t("login.description")}
-          </p>
-        </div>
-        <p className="relative font-mono text-[11px] tracking-[0.12em] text-[var(--chrome-muted)] uppercase">
-          Full-width · Monochrome · Role-aware
-        </p>
-      </section>
+        <AppearanceToggles />
+      </header>
 
-      <section className="relative flex min-h-dvh flex-col justify-center bg-[var(--surface-raised)] px-5 py-12 sm:px-8">
-        <div className="absolute top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))]">
-          <AppearanceToggles />
-        </div>
-        <div className="mx-auto w-full max-w-sm space-y-8">
-          <div className="space-y-2 lg:hidden">
-            <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-md bg-[var(--warning-soft)] text-[var(--warning-ink)]">
-              <Bug className="h-5 w-5" />
-            </div>
-            <h1 className="text-2xl font-semibold tracking-tight text-[var(--ink)]">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-8">
+        <div className="rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] p-6 shadow-[var(--nav-shadow)] sm:p-8">
+          <div className="space-y-1">
+            <h1 className="text-xl font-semibold tracking-tight text-[var(--ink)]">
               {t("login.title")}
             </h1>
-            <p className="text-sm text-[var(--muted)]">
+            <p className="text-[13px] text-[var(--muted)]">
               {t("login.description")}
             </p>
           </div>
-          <div className="hidden space-y-1 lg:block">
-            <p className="font-mono text-[11px] tracking-[0.14em] text-[var(--muted)] uppercase">
-              Sign in
-            </p>
-            <h2 className="text-2xl font-semibold tracking-tight text-[var(--ink)]">
-              {t("login.title")}
-            </h2>
-          </div>
-          <form onSubmit={onSubmit} className="space-y-4">
+
+          <form onSubmit={onSubmit} className="mt-6 space-y-4">
             <div className="space-y-2">
               <Label htmlFor="username">{t("login.username")}</Label>
               <Input
@@ -159,14 +140,34 @@ export default function LoginPage() {
               />
             </div>
             {error ? (
-              <p className="text-sm text-[var(--danger)]">{error}</p>
+              <p className="text-[13px] text-[var(--danger)]">{error}</p>
             ) : null}
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? t("login.signingIn") : t("login.submit")}
             </Button>
           </form>
         </div>
-      </section>
+
+        <ul className="mt-8 space-y-4">
+          {LOGIN_FEATURES.map((feature) => {
+            const Icon = feature.icon;
+            return (
+              <li
+                key={feature.labelKey}
+                className="flex gap-3 text-[var(--muted)]"
+              >
+                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" />
+                <div>
+                  <p className="text-[13px] font-medium text-[var(--ink)]">
+                    {t(feature.labelKey)}
+                  </p>
+                  <p className="text-[12px]">{t(feature.hintKey)}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </main>
     </div>
   );
 }
