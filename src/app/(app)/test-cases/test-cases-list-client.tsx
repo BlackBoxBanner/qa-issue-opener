@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { format, parseISO } from "date-fns";
+import { Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { StatusBadge } from "@/components/status-badge";
 import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
@@ -28,10 +29,12 @@ import {
 import { useT } from "@/i18n/locale-provider";
 import {
   mapApiError,
+  testCasePlatformLabel,
   testCasePriorityLabel,
   testCaseStatusLabel,
 } from "@/i18n/labels";
 import {
+  TEST_CASE_PLATFORM_VALUES,
   TEST_CASE_PRIORITY_VALUES,
   TEST_CASE_STATUS_VALUES,
   type AppRole,
@@ -175,20 +178,49 @@ export function TestCasesListClient({
   hasPrev: boolean;
   hasNext: boolean;
   suites: string[];
-  filterBase: { status?: string; suite?: string; q?: string };
-  sp: { status?: string; suite?: string; q?: string };
+  filterBase: {
+    status?: string;
+    suite?: string;
+    priority?: string;
+    platform?: string;
+    q?: string;
+  };
+  sp: {
+    status?: string;
+    suite?: string;
+    priority?: string;
+    platform?: string;
+    q?: string;
+  };
   userRole: AppRole;
 }) {
   const t = useT();
   const router = useRouter();
   const canManage = canManageTestCases(userRole);
   const [q, setQ] = useState(sp.q ?? "");
+  const [prevSpQ, setPrevSpQ] = useState(sp.q);
   const [rows, setRows] = useState(initialRows);
-  const [suitesOpen, setSuitesOpen] = useState(Boolean(sp.suite));
+  const [prevInitialRows, setPrevInitialRows] = useState(initialRows);
+  const hasExtraFilters = Boolean(sp.suite || sp.priority || sp.platform);
+  const [moreOpen, setMoreOpen] = useState(hasExtraFilters);
+  const [prevExtraFilters, setPrevExtraFilters] = useState(hasExtraFilters);
 
-  useEffect(() => {
+  if (initialRows !== prevInitialRows) {
+    setPrevInitialRows(initialRows);
     setRows(initialRows);
-  }, [initialRows]);
+  }
+  if (sp.q !== prevSpQ) {
+    setPrevSpQ(sp.q);
+    setQ(sp.q ?? "");
+  }
+  if (hasExtraFilters !== prevExtraFilters) {
+    setPrevExtraFilters(hasExtraFilters);
+    if (hasExtraFilters) setMoreOpen(true);
+  }
+
+  const hasActiveFilters = Boolean(
+    sp.status || sp.suite || sp.priority || sp.platform || sp.q,
+  );
 
   const from = total === 0 ? 0 : (page - 1) * 50 + 1;
   const to = Math.min(page * 50, total);
@@ -415,24 +447,34 @@ export function TestCasesListClient({
         </p>
       ) : null}
 
-      <div className="flex flex-col gap-2 border-b border-[var(--border)] pb-3">
-        <form
-          onSubmit={onSearch}
-          className="flex min-w-0 flex-wrap items-center gap-2"
-        >
+      <div className="flex flex-col gap-3 border-b border-[var(--border)] pb-3">
+        <form onSubmit={onSearch} className="relative min-w-0">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
           <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={t("testCases.searchPlaceholder")}
             aria-label={t("testCases.searchPlaceholder")}
-            className="h-8 min-h-8 max-w-sm"
+            className="h-8 min-h-8 pl-9 pr-9"
           />
-          <button
-            type="submit"
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-          >
-            {t("testCases.search")}
-          </button>
+          {q.trim() ? (
+            <button
+              type="button"
+              className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+              aria-label={t("testCases.clearFilters")}
+              onClick={() => {
+                setQ("");
+                router.push(
+                  buildFilterHref(filterBase, {
+                    q: undefined,
+                    page: undefined,
+                  }),
+                );
+              }}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          ) : null}
         </form>
 
         <div className="-mx-1 flex flex-wrap items-center gap-1 px-1">
@@ -454,46 +496,106 @@ export function TestCasesListClient({
               {testCaseStatusLabel(status, t)}
             </FilterChipLink>
           ))}
-          {suiteOptions.length > 0 ? (
-            <FilterChipButton
-              active={suitesOpen || Boolean(sp.suite)}
-              dashed
-              onClick={() => setSuitesOpen((open) => !open)}
-              aria-expanded={suitesOpen}
-            >
-              {suitesOpen
-                ? t("testCases.hideSuites")
-                : sp.suite
-                  ? sp.suite
-                  : t("testCases.showSuites")}
-            </FilterChipButton>
-          ) : null}
+          <FilterChipButton
+            active={moreOpen || hasExtraFilters}
+            dashed
+            onClick={() => setMoreOpen((open) => !open)}
+            aria-expanded={moreOpen}
+          >
+            {moreOpen
+              ? t("testCases.hideMoreFilters")
+              : t("testCases.moreFilters")}
+          </FilterChipButton>
         </div>
-        {suitesOpen && suiteOptions.length > 0 ? (
-          <div className="-mx-1 flex flex-wrap items-center gap-1 px-1">
-            <FilterChipLink
-              href={buildFilterHref(filterBase, {
-                suite: undefined,
-                page: undefined,
-              })}
-              active={!sp.suite}
-              dashed
-            >
-              {t("testCases.suiteAll")}
-            </FilterChipLink>
-            {suiteOptions.map((suite) => (
+
+        {moreOpen ? (
+          <div className="flex flex-col gap-2">
+            <div className="-mx-1 flex flex-wrap items-center gap-1 px-1">
+              <span className="px-1 text-[11px] font-medium uppercase tracking-wide text-[var(--muted)]">
+                {t("testCases.colPriority")}
+              </span>
               <FilterChipLink
-                key={suite}
                 href={buildFilterHref(filterBase, {
-                  suite,
+                  priority: undefined,
                   page: undefined,
                 })}
-                active={sp.suite === suite}
+                active={!sp.priority}
                 dashed
               >
-                {suite}
+                {t("testCases.filterAny")}
               </FilterChipLink>
-            ))}
+              {TEST_CASE_PRIORITY_VALUES.map((priority) => (
+                <FilterChipLink
+                  key={priority}
+                  href={buildFilterHref(filterBase, {
+                    priority,
+                    page: undefined,
+                  })}
+                  active={sp.priority === priority}
+                  dashed
+                >
+                  {testCasePriorityLabel(priority, t)}
+                </FilterChipLink>
+              ))}
+            </div>
+            <div className="-mx-1 flex flex-wrap items-center gap-1 px-1">
+              <span className="px-1 text-[11px] font-medium uppercase tracking-wide text-[var(--muted)]">
+                {t("testCases.platformLabel")}
+              </span>
+              <FilterChipLink
+                href={buildFilterHref(filterBase, {
+                  platform: undefined,
+                  page: undefined,
+                })}
+                active={!sp.platform}
+                dashed
+              >
+                {t("testCases.filterAny")}
+              </FilterChipLink>
+              {TEST_CASE_PLATFORM_VALUES.map((platform) => (
+                <FilterChipLink
+                  key={platform}
+                  href={buildFilterHref(filterBase, {
+                    platform,
+                    page: undefined,
+                  })}
+                  active={sp.platform === platform}
+                  dashed
+                >
+                  {testCasePlatformLabel(platform, t)}
+                </FilterChipLink>
+              ))}
+            </div>
+            {suiteOptions.length > 0 ? (
+              <div className="-mx-1 flex flex-wrap items-center gap-1 px-1">
+                <span className="px-1 text-[11px] font-medium uppercase tracking-wide text-[var(--muted)]">
+                  {t("testCases.colSuite")}
+                </span>
+                <FilterChipLink
+                  href={buildFilterHref(filterBase, {
+                    suite: undefined,
+                    page: undefined,
+                  })}
+                  active={!sp.suite}
+                  dashed
+                >
+                  {t("testCases.suiteAll")}
+                </FilterChipLink>
+                {suiteOptions.map((suite) => (
+                  <FilterChipLink
+                    key={suite}
+                    href={buildFilterHref(filterBase, {
+                      suite,
+                      page: undefined,
+                    })}
+                    active={sp.suite === suite}
+                    dashed
+                  >
+                    {suite}
+                  </FilterChipLink>
+                ))}
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -502,8 +604,20 @@ export function TestCasesListClient({
         <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-raised)]">
           <div className="space-y-3 px-[var(--row-px)] py-10 text-center">
             <p className="text-sm text-[var(--muted)]">
-              {t("testCases.empty")}
+              {hasActiveFilters
+                ? t("testCases.emptyFiltered")
+                : t("testCases.empty")}
             </p>
+            {hasActiveFilters ? (
+              <Link
+                href="/test-cases"
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "sm" }),
+                )}
+              >
+                {t("testCases.clearFilters")}
+              </Link>
+            ) : null}
           </div>
         </div>
       ) : (

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { getActiveDevelopers } from "@/lib/developers";
+import { resolveIssueId } from "@/lib/resolve-issue-id";
 import { serializeIssueDetail } from "@/lib/serialize-issue";
 import {
   canAssignIssue,
@@ -47,7 +48,9 @@ async function IssueContent({
 }) {
   const session = await auth();
   const user = session!.user;
-  const { id } = await params;
+  const { id: idOrCode } = await params;
+  const id = await resolveIssueId(idOrCode);
+  if (!id) notFound();
   const canAssign = canAssignIssue(user.role);
 
   const [issue, developers] = await Promise.all([
@@ -92,6 +95,7 @@ async function IssueContent({
       key={`${issue.id}-${core.updatedAt}`}
       issue={{
         id: core.id,
+        code: core.code,
         title: core.title,
         description: core.description,
         expectedResult: core.expectedResult,

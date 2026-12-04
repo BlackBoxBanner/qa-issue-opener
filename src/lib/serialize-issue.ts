@@ -31,6 +31,8 @@ type MessageRow = {
 
 export type SerializableIssue = {
   id: string;
+  seq: number;
+  code: string;
   title: string;
   description: string;
   expectedResult: string;
@@ -74,6 +76,8 @@ export type SerializableIssue = {
 export function serializeIssueDetail(
   issue: {
     id: string;
+    seq: number;
+    code: string;
     title: string;
     description: string;
     expectedResult?: string | null;
@@ -103,6 +107,8 @@ export function serializeIssueDetail(
 ): SerializableIssue {
   return {
     id: issue.id,
+    seq: issue.seq,
+    code: issue.code,
     title: issue.title,
     description: issue.description,
     expectedResult: issue.expectedResult ?? "",

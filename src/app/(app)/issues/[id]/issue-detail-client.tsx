@@ -51,6 +51,7 @@ type LinkedTestCase = {
 
 type IssueDetail = {
   id: string;
+  code: string;
   title: string;
   description: string;
   expectedResult: string;
@@ -406,8 +407,8 @@ export function IssueDetailClient({
           {t("issues.breadcrumbIssues")}
         </Link>
         <span className="text-[var(--border-strong)]">/</span>
-        <span className="truncate text-sm text-[var(--muted)]">
-          {issue.id.slice(0, 8)}
+        <span className="truncate font-mono text-sm text-[var(--muted)]">
+          {issue.code}
         </span>
       </div>
 

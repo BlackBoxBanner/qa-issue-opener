@@ -52,6 +52,12 @@ export async function POST(req: Request) {
           prisma.issueStatusHistory.deleteMany({}),
           prisma.issue.deleteMany({}),
         ]);
+      // Reset short-id counter so the next issue is iss-0001 again.
+      await prisma.issueCodeCounter.upsert({
+        where: { id: 1 },
+        create: { id: 1, nextSeq: 0 },
+        update: { nextSeq: 0 },
+      });
       deleted = {
         issues: issues.count,
         messages: messages.count,

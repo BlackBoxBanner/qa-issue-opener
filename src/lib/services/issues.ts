@@ -1,4 +1,5 @@
 import { recordActivity } from "@/lib/activity-log";
+import { allocateIssueCode } from "@/lib/allocate-issue-code";
 import { prisma } from "@/lib/db";
 import { buildIssueListWhere } from "@/lib/issue-list-where";
 import {
@@ -31,6 +32,7 @@ import {
   issueStatusSchema,
   messageSchema,
 } from "@/lib/validators";
+import { resolveIssueId } from "@/lib/resolve-issue-id";
 import { ServiceError } from "@/lib/services/errors";
 const PAGE_SIZE = 50;
 const INITIAL_MESSAGE_LIMIT = 50;
@@ -47,6 +49,8 @@ export async function listIssues(
     status?: string;
     area?: string;
     q?: string;
+    severity?: string;
+    assignee?: string;
     page?: number;
   },
 ) {
@@ -59,27 +63,18 @@ export async function listIssues(
     scope: filters.scope,
     status: filters.status,
     area: filters.area,
+    q: filters.q,
+    severity: filters.severity,
+    assignee: filters.assignee,
   }) as Record<string, unknown>;
-
-  const q = filters.q?.trim();
-  if (q) {
-    const searchClause = {
-      OR: [{ title: { contains: q, mode: "insensitive" as const } }, { id: q }],
-    };
-    if (where.OR) {
-      where.AND = [{ OR: where.OR }, searchClause];
-      delete where.OR;
-    } else {
-      const existingAnd = Array.isArray(where.AND) ? where.AND : [];
-      where.AND = [...existingAnd, searchClause];
-    }
-  }
 
   const [issues, total] = await Promise.all([
     prisma.issue.findMany({
       where,
       select: {
         id: true,
+        seq: true,
+        code: true,
         title: true,
         description: true,
         scope: true,
@@ -115,7 +110,12 @@ export async function listIssues(
   };
 }
 
-export async function getIssueDetail(issueId: string) {
+export async function getIssueDetail(issueIdOrCode: string) {
+  const issueId = await resolveIssueId(issueIdOrCode);
+  if (!issueId) {
+    throw new ServiceError("Not found", 404);
+  }
+
   const [issue, messageTotal, recentMessages, statusHistory] =
     await Promise.all([
       prisma.issue.findUnique({
@@ -181,27 +181,32 @@ export async function createIssue(user: SessionUser, input: IssueCreateInput) {
     throw new ServiceError(`At least one media URL is required. ${hint}`, 400);
   }
 
-  const issue = await prisma.issue.create({
-    data: {
-      title: input.title,
-      description: "",
-      reproductionSteps: input.reproductionSteps,
-      expectedResult: input.expectedResult,
-      actualResult: input.actualResult,
-      mediaUrls: input.mediaUrls,
-      scope: input.scope,
-      createdById: user.id,
-      statusHistory: {
-        create: {
-          toStatus: "OPEN",
-          changedById: user.id,
-          note: "Issue created",
+  const issue = await prisma.$transaction(async (tx) => {
+    const { seq, code } = await allocateIssueCode(tx);
+    return tx.issue.create({
+      data: {
+        seq,
+        code,
+        title: input.title,
+        description: "",
+        reproductionSteps: input.reproductionSteps,
+        expectedResult: input.expectedResult,
+        actualResult: input.actualResult,
+        mediaUrls: input.mediaUrls,
+        scope: input.scope,
+        createdById: user.id,
+        statusHistory: {
+          create: {
+            toStatus: "OPEN",
+            changedById: user.id,
+            note: "Issue created",
+          },
         },
       },
-    },
-    include: {
-      createdBy: { select: { id: true, name: true, username: true } },
-    },
+      include: {
+        createdBy: { select: { id: true, name: true, username: true } },
+      },
+    });
   });
 
   await notifyRole(
@@ -210,7 +215,7 @@ export async function createIssue(user: SessionUser, input: IssueCreateInput) {
       issueId: issue.id,
       type: "ISSUE_CREATED",
       title: "New issue opened",
-      body: `${user.name} created “${issue.title}”`,
+      body: `${user.name} created ${issue.code} “${issue.title}”`,
     },
     user.id,
   );
@@ -220,7 +225,7 @@ export async function createIssue(user: SessionUser, input: IssueCreateInput) {
     action: "issue.create",
     targetType: "issue",
     targetId: issue.id,
-    summary: `Created issue “${issue.title}”`,
+    summary: `Created issue ${issue.code} “${issue.title}”`,
   });
 
   revalidateIssueCaches();
@@ -229,9 +234,14 @@ export async function createIssue(user: SessionUser, input: IssueCreateInput) {
 
 export async function changeIssueStatus(
   user: SessionUser,
-  issueId: string,
+  issueIdOrCode: string,
   input: IssueStatusInput,
 ) {
+  const issueId = await resolveIssueId(issueIdOrCode);
+  if (!issueId) {
+    throw new ServiceError("Not found", 404);
+  }
+
   const issue = await prisma.issue.findUnique({ where: { id: issueId } });
   if (!issue) {
     throw new ServiceError("Not found", 404);
@@ -345,7 +355,7 @@ export async function changeIssueStatus(
           : isSentBackToQa
             ? "Sent back to QA"
             : "Issue status updated",
-    body: `“${issue.title}” is now ${formatIssueStatusLabel(nextStatus)}`,
+    body: `${issue.code} “${issue.title}” is now ${formatIssueStatusLabel(nextStatus)}`,
   });
 
   if (assigneeId && assigneeId !== issue.assigneeId && assigneeId !== user.id) {
@@ -354,7 +364,7 @@ export async function changeIssueStatus(
       issueId,
       type: "ISSUE_ASSIGNED",
       title: "Issue assigned to you",
-      body: `You were assigned “${issue.title}”`,
+      body: `You were assigned ${issue.code} “${issue.title}”`,
     });
   }
 
@@ -368,7 +378,7 @@ export async function changeIssueStatus(
     action: "issue.status",
     targetType: "issue",
     targetId: issueId,
-    summary: `Changed “${issue.title}” from ${formatIssueStatusLabel(issue.status)} to ${formatIssueStatusLabel(nextStatus)}${syncNote}`,
+    summary: `Changed ${issue.code} “${issue.title}” from ${formatIssueStatusLabel(issue.status)} to ${formatIssueStatusLabel(nextStatus)}${syncNote}`,
   });
 
   revalidateIssueCaches();
@@ -380,11 +390,16 @@ export async function changeIssueStatus(
 
 export async function postIssueMessage(
   user: SessionUser,
-  issueId: string,
+  issueIdOrCode: string,
   input: MessageInput,
 ) {
   if (!canChat(user.role)) {
     throw new ServiceError("Forbidden", 403);
+  }
+
+  const issueId = await resolveIssueId(issueIdOrCode);
+  if (!issueId) {
+    throw new ServiceError("Not found", 404);
   }
 
   const issue = await prisma.issue.findUnique({ where: { id: issueId } });
@@ -417,7 +432,7 @@ export async function postIssueMessage(
     action: "issue.message",
     targetType: "issue",
     targetId: issueId,
-    summary: `Posted a message on “${issue.title}”`,
+    summary: `Posted a message on ${issue.code} “${issue.title}”`,
   });
 
   return message;

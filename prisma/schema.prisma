@@ -143,6 +143,8 @@ model UserPreference {
 
 model Issue {
   id                String         @id @default(cuid())
+  seq               Int            @unique
+  code              String         @unique
   title             String
   description       String
   reproductionSteps String         @default("")
@@ -173,6 +175,12 @@ model Issue {
   @@index([createdAt])
   @@index([updatedAt])
   @@index([assigneeId, status])
+}
+
+/// Single-row counter for allocating Issue.seq / Issue.code.
+model IssueCodeCounter {
+  id      Int @id @default(1)
+  nextSeq Int @default(0)
 }
 
 model TestCase {

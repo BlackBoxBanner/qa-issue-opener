@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  FormEvent,
   useEffect,
   useRef,
   useState,
@@ -38,6 +39,7 @@ import {
 import {
   ISSUE_SCOPES,
   ISSUE_SEVERITY_VALUES,
+  ISSUE_STATUS_VALUES,
   type AppIssueScope,
   type AppIssueSeverity,
   type AppIssueStatus,
@@ -51,18 +53,29 @@ import {
   statusOptionsFor,
 } from "@/lib/permissions";
 import { buttonVariants } from "@/components/ui/button";
-import { FilterChipButton, FilterChipLink } from "@/components/ui/filter-chip";
+import { FilterChipLink } from "@/components/ui/filter-chip";
+import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 50;
+const FILTER_ANY = "__any__";
 const UNSET_SEVERITY = "__unset__";
+const ASSIGNEE_UNASSIGNED = "unassigned";
 const UNSET_ASSIGNEE = "__unassigned__";
 const GRID_COLS =
   "grid-cols-[minmax(0,1fr)_8.5rem_8.5rem_minmax(7.5rem,11rem)_7.5rem]";
 
 export type IssuesListIssue = {
   id: string;
+  code: string;
   title: string;
   scope: string;
   severity: string | null;
@@ -157,12 +170,18 @@ export function IssuesListClient({
     scope?: string;
     status?: string;
     area?: string;
+    q?: string;
+    severity?: string;
+    assignee?: string;
     all?: string;
   };
   sp: {
     scope?: string;
     status?: string;
     area?: string;
+    q?: string;
+    severity?: string;
+    assignee?: string;
   };
   userRole: AppRole;
   userId: string;
@@ -172,18 +191,39 @@ export function IssuesListClient({
   const router = useRouter();
   const { locale } = useLocale();
   const dateLocale = locale === "th" ? th : enUS;
-  const settledActive = sp.status === "RESOLVED" || sp.status === "CLOSED";
-  const [moreOpen, setMoreOpen] = useState(Boolean(sp.area) || settledActive);
+  const [q, setQ] = useState(sp.q ?? "");
+  const [prevSpQ, setPrevSpQ] = useState(sp.q);
   const [issues, setIssues] = useState(initialIssues);
   const [prevInitialIssues, setPrevInitialIssues] = useState(initialIssues);
   if (initialIssues !== prevInitialIssues) {
     setPrevInitialIssues(initialIssues);
     setIssues(initialIssues);
   }
+  if (sp.q !== prevSpQ) {
+    setPrevSpQ(sp.q);
+    setQ(sp.q ?? "");
+  }
+
+  const hasAnyListFilter = Boolean(
+    sp.scope || sp.status || sp.area || sp.q || sp.severity || sp.assignee,
+  );
+
+  function pushFilters(overrides: Record<string, string | undefined>) {
+    router.push(buildFilterHref(filterBase, { ...overrides, page: undefined }));
+  }
+
+  function onSearch(e: FormEvent) {
+    e.preventDefault();
+    pushFilters({ q: q.trim() || undefined });
+  }
 
   const ownershipFilters = [
     {
-      href: "/issues?scope=needs",
+      href: buildFilterHref(filterBase, {
+        scope: "needs",
+        all: undefined,
+        page: undefined,
+      }),
       label: t("issues.filterNeedsMe"),
       show: userRole !== "PM",
       active: sp.scope === "needs",
@@ -191,41 +231,29 @@ export function IssuesListClient({
     {
       href: "/issues?all=1",
       label: t("issues.filterAll"),
-      active: !sp.scope && !sp.status && !sp.area,
+      active: !hasAnyListFilter,
     },
     {
-      href: "/issues?scope=mine",
+      href: buildFilterHref(filterBase, {
+        scope: "mine",
+        all: undefined,
+        page: undefined,
+      }),
       label: t("issues.filterMyIssues"),
       show: userRole === "QA" || userRole === "ADMIN",
       active: sp.scope === "mine",
     },
     {
-      href: "/issues?scope=assigned",
+      href: buildFilterHref(filterBase, {
+        scope: "assigned",
+        all: undefined,
+        page: undefined,
+      }),
       label: t("issues.filterAssignedToMe"),
       show: userRole === "DEVELOPER" || userRole === "ADMIN",
       active: sp.scope === "assigned",
     },
   ];
-
-  const liveStatusFilters = [
-    "OPEN",
-    "IN_PROGRESS",
-    "DEPLOY_PENDING",
-    "READY_TO_SHIP",
-    "SENT_BACK_TO_QA",
-    "REOPENED",
-  ] as const;
-
-  const settledStatusFilters = ["RESOLVED", "CLOSED"] as const;
-
-  const areaFilters = ISSUE_SCOPES.map((scope) => ({
-    href: buildFilterHref(
-      { scope: sp.scope, status: sp.status },
-      { area: scope.value },
-    ),
-    label: scopeLabel(scope.value, t),
-    active: sp.area === scope.value,
-  }));
 
   function patchIssue(id: string, patch: Partial<IssuesListIssue>) {
     setIssues((prev) =>
@@ -486,94 +514,181 @@ export function IssuesListClient({
         }
       />
 
-      {/* Full-bleed filter toolbar */}
-      <div className="flex flex-col gap-2 border-b border-[var(--border)] pb-3">
-        <div className="-mx-1 flex flex-wrap items-center gap-1 px-1">
-          {ownershipFilters
-            .filter((f) => f.show !== false)
-            .map((f) => (
-              <FilterChipLink
-                key={f.href}
-                href={f.href}
-                prefetch
-                active={f.active}
-              >
-                {f.label}
-              </FilterChipLink>
-            ))}
-          <span
-            className="mx-1 hidden h-4 w-px bg-[var(--border)] sm:inline-block"
-            aria-hidden
+      <div className="flex flex-col gap-3 border-b border-[var(--border)] pb-3">
+        <form
+          onSubmit={onSearch}
+          className="flex min-w-0 flex-wrap items-center gap-2"
+        >
+          <Input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={t("issues.searchPlaceholder")}
+            aria-label={t("issues.searchPlaceholder")}
+            className="h-8 min-h-8 min-w-0 flex-1 sm:max-w-md"
           />
-          {liveStatusFilters.map((status) => {
-            const href = buildFilterHref(
-              { scope: sp.scope, area: sp.area },
-              { status },
-            );
-            const active = sp.status === status;
-            return (
-              <FilterChipLink key={href} href={href} prefetch active={active}>
-                {statusLabel(status, t)}
-              </FilterChipLink>
-            );
-          })}
-          <FilterChipButton
-            active={moreOpen || Boolean(sp.area) || settledActive}
-            dashed
-            onClick={() => setMoreOpen((open) => !open)}
-            aria-expanded={moreOpen}
+          <button
+            type="submit"
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
           >
-            {moreOpen ? t("issues.hideMoreFilters") : t("issues.moreFilters")}
-          </FilterChipButton>
-        </div>
-        {moreOpen ? (
-          <div className="-mx-1 flex flex-wrap items-center gap-1 px-1">
-            {settledStatusFilters.map((status) => {
-              const href = buildFilterHref(
-                { scope: sp.scope, area: sp.area },
-                { status },
-              );
-              const active = sp.status === status;
-              return (
+            {t("issues.search")}
+          </button>
+          {sp.q ? (
+            <button
+              type="button"
+              className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
+              onClick={() => pushFilters({ q: undefined })}
+            >
+              {t("issues.clearSearch")}
+            </button>
+          ) : null}
+        </form>
+
+        <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-end lg:gap-3">
+          <div className="-mx-1 flex flex-wrap items-center gap-1 px-1 lg:pb-0.5">
+            {ownershipFilters
+              .filter((f) => f.show !== false)
+              .map((f) => (
                 <FilterChipLink
-                  key={href}
-                  href={href}
+                  key={f.href}
+                  href={f.href}
                   prefetch
-                  active={active}
-                  dashed
+                  active={f.active}
                 >
-                  {statusLabel(status, t)}
+                  {f.label}
                 </FilterChipLink>
-              );
-            })}
-            <span
-              className="mx-1 hidden h-4 w-px bg-[var(--border)] sm:inline-block"
-              aria-hidden
-            />
-            {areaFilters.map((f) => (
-              <FilterChipLink
-                key={f.href}
-                href={f.href}
-                prefetch
-                active={f.active}
-              >
-                {f.label}
-              </FilterChipLink>
-            ))}
+              ))}
           </div>
-        ) : null}
+
+          <div className="grid w-full gap-2 sm:grid-cols-2 lg:ml-auto lg:w-auto lg:grid-cols-4">
+            <label className="flex min-w-0 flex-col gap-1">
+              <span className="text-xs font-medium text-[var(--muted)]">
+                {t("issues.filterStatus")}
+              </span>
+              <Select
+                value={sp.status ?? FILTER_ANY}
+                onValueChange={(value) => {
+                  pushFilters({
+                    status: value === FILTER_ANY ? undefined : value,
+                  });
+                }}
+              >
+                <SelectTrigger className="h-8 min-h-8 w-full sm:min-w-[9.5rem]">
+                  <SelectValue placeholder={t("issues.filterAny")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={FILTER_ANY}>
+                    {t("issues.filterAny")}
+                  </SelectItem>
+                  {ISSUE_STATUS_VALUES.map((status) => (
+                    <SelectItem key={status} value={status}>
+                      {statusLabel(status, t)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+
+            <label className="flex min-w-0 flex-col gap-1">
+              <span className="text-xs font-medium text-[var(--muted)]">
+                {t("issues.filterScopeArea")}
+              </span>
+              <Select
+                value={sp.area ?? FILTER_ANY}
+                onValueChange={(value) => {
+                  pushFilters({
+                    area: value === FILTER_ANY ? undefined : value,
+                  });
+                }}
+              >
+                <SelectTrigger className="h-8 min-h-8 w-full sm:min-w-[9.5rem]">
+                  <SelectValue placeholder={t("issues.filterAny")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={FILTER_ANY}>
+                    {t("issues.filterAny")}
+                  </SelectItem>
+                  {ISSUE_SCOPES.map((scope) => (
+                    <SelectItem key={scope.value} value={scope.value}>
+                      {scopeLabel(scope.value, t)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+
+            <label className="flex min-w-0 flex-col gap-1">
+              <span className="text-xs font-medium text-[var(--muted)]">
+                {t("issues.filterSeverity")}
+              </span>
+              <Select
+                value={sp.severity ?? FILTER_ANY}
+                onValueChange={(value) => {
+                  pushFilters({
+                    severity: value === FILTER_ANY ? undefined : value,
+                  });
+                }}
+              >
+                <SelectTrigger className="h-8 min-h-8 w-full sm:min-w-[9.5rem]">
+                  <SelectValue placeholder={t("issues.filterAny")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={FILTER_ANY}>
+                    {t("issues.filterAny")}
+                  </SelectItem>
+                  <SelectItem value="unset">
+                    {t("issues.severityUnset")}
+                  </SelectItem>
+                  {ISSUE_SEVERITY_VALUES.map((severity) => (
+                    <SelectItem key={severity} value={severity}>
+                      {severityLabel(severity, t)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+
+            <label className="flex min-w-0 flex-col gap-1">
+              <span className="text-xs font-medium text-[var(--muted)]">
+                {t("issues.filterAssignee")}
+              </span>
+              <Select
+                value={sp.assignee ?? FILTER_ANY}
+                onValueChange={(value) => {
+                  pushFilters({
+                    assignee: value === FILTER_ANY ? undefined : value,
+                  });
+                }}
+              >
+                <SelectTrigger className="h-8 min-h-8 w-full sm:min-w-[9.5rem]">
+                  <SelectValue placeholder={t("issues.filterAny")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={FILTER_ANY}>
+                    {t("issues.filterAny")}
+                  </SelectItem>
+                  <SelectItem value={ASSIGNEE_UNASSIGNED}>
+                    {t("common.unassigned")}
+                  </SelectItem>
+                  {developers.map((dev) => (
+                    <SelectItem key={dev.id} value={dev.id}>
+                      {dev.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+          </div>
+        </div>
       </div>
 
       {issues.length === 0 ? (
         <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-raised)]">
           <div className="space-y-3 px-[var(--row-px)] py-10 text-center">
             <p className="text-sm text-[var(--muted)]">
-              {sp.scope || sp.status || sp.area
-                ? t("issues.empty")
-                : t("issues.emptyFirst")}
+              {hasAnyListFilter ? t("issues.empty") : t("issues.emptyFirst")}
             </p>
             <div className="flex flex-col items-center justify-center gap-2 sm:flex-row">
-              {sp.scope || sp.status || sp.area ? (
+              {hasAnyListFilter ? (
                 <Link
                   href="/issues?all=1"
                   className={cn(buttonVariants({ variant: "outline" }))}
@@ -636,6 +751,9 @@ export function IssuesListClient({
                           }
                           delayNav={canEditContent}
                         >
+                          <span className="mr-1.5 font-mono text-xs text-[var(--muted)]">
+                            {issue.code}
+                          </span>
                           {issue.title}
                         </IssueTitleLink>
                       }
@@ -698,6 +816,9 @@ export function IssuesListClient({
                           }
                           delayNav={canEditContent}
                         >
+                          <span className="mr-1.5 font-mono text-xs text-[var(--muted)]">
+                            {issue.code}
+                          </span>
                           {issue.title}
                         </IssueTitleLink>
                         <div className="mt-1 flex flex-wrap items-center gap-1.5">

@@ -34,11 +34,11 @@ async function NewTestCaseContent({
 
   const { issueId: rawIssueId } = await searchParams;
   const issueId = rawIssueId?.trim() || "";
-  let initialIssue: { id: string; title: string } | null = null;
+  let initialIssue: { id: string; code: string; title: string } | null = null;
   if (issueId) {
     const issue = await prisma.issue.findUnique({
       where: { id: issueId },
-      select: { id: true, title: true },
+      select: { id: true, code: true, title: true },
     });
     if (issue) {
       initialIssue = issue;

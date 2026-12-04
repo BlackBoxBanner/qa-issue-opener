@@ -107,7 +107,10 @@ const mcpHandler = createMcpHandler(
         description:
           "Get full issue details including status history and recent chat messages.",
         inputSchema: z.object({
-          issueId: z.string().cuid(),
+          issueId: z
+            .string()
+            .min(1)
+            .describe("Issue cuid or short code (e.g. iss-0001)"),
         }),
       },
       async ({ issueId }, ctx) =>
@@ -146,7 +149,10 @@ const mcpHandler = createMcpHandler(
         description:
           "Change an issue status (and optionally assignee). Respects role-based workflow transitions.",
         inputSchema: issueStatusSchema.extend({
-          issueId: z.string().cuid(),
+          issueId: z
+            .string()
+            .min(1)
+            .describe("Issue cuid or short code (e.g. iss-0001)"),
         }),
       },
       async (args, ctx) =>
@@ -170,7 +176,10 @@ const mcpHandler = createMcpHandler(
         title: "Post message",
         description: "Post a chat message on an issue.",
         inputSchema: messageSchema.extend({
-          issueId: z.string().cuid(),
+          issueId: z
+            .string()
+            .min(1)
+            .describe("Issue cuid or short code (e.g. iss-0001)"),
         }),
       },
       async (args, ctx) =>
@@ -221,12 +230,14 @@ const mcpHandler = createMcpHandler(
       {
         title: "List test cases",
         description:
-          "List test cases with optional filters by status, suite, search query, and page.",
+          "List test cases with optional filters by status, suite, priority, platform, search query, and page.",
         inputSchema: z.object({
           status: z
             .enum(["NOT_RUN", "PASS", "WARNING", "FAIL", "SKIP", "BLOCKED"])
             .optional(),
           suite: z.string().optional(),
+          priority: z.enum(["HIGH", "MEDIUM", "LOW"]).optional(),
+          platform: z.enum(["ALL", "DESKTOP", "MOBILE"]).optional(),
           q: z.string().optional(),
           page: z.number().int().min(1).optional(),
         }),
@@ -237,6 +248,8 @@ const mcpHandler = createMcpHandler(
           return listTestCases({
             status: args.status,
             suite: args.suite,
+            priority: args.priority,
+            platform: args.platform,
             q: args.q,
             page: args.page,
           });

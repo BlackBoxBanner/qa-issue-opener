@@ -2,10 +2,7 @@ import { NextResponse } from "next/server";
 import { requireSession } from "@/lib/session";
 import { canViewTestCases } from "@/lib/permissions";
 import { testCaseCreateSchema } from "@/lib/validators";
-import {
-  createTestCase,
-  listTestCases,
-} from "@/lib/services/test-cases";
+import { createTestCase, listTestCases } from "@/lib/services/test-cases";
 import { ServiceError } from "@/lib/services/errors";
 
 export async function GET(req: Request) {
@@ -17,13 +14,22 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const status = searchParams.get("status") ?? undefined;
     const suite = searchParams.get("suite") ?? undefined;
+    const priority = searchParams.get("priority") ?? undefined;
+    const platform = searchParams.get("platform") ?? undefined;
     const q = searchParams.get("q") ?? undefined;
     const page = Math.max(
       1,
       Number.parseInt(searchParams.get("page") ?? "1", 10) || 1,
     );
 
-    const result = await listTestCases({ status, suite, q, page });
+    const result = await listTestCases({
+      status,
+      suite,
+      priority,
+      platform,
+      q,
+      page,
+    });
     return NextResponse.json(result);
   } catch (error) {
     if (error instanceof Response) return error;

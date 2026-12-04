@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/session";
+import { resolveIssueId } from "@/lib/resolve-issue-id";
 import { messageSchema } from "@/lib/validators";
 import { postIssueMessage } from "@/lib/services/issues";
 import { ServiceError } from "@/lib/services/errors";
@@ -13,7 +14,11 @@ const MAX_LIMIT = 100;
 export async function GET(req: Request, ctx: Ctx) {
   try {
     await requireSession();
-    const { id } = await ctx.params;
+    const { id: idOrCode } = await ctx.params;
+    const id = await resolveIssueId(idOrCode);
+    if (!id) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
     const { searchParams } = new URL(req.url);
     const before = searchParams.get("before");
     const limit = Math.min(

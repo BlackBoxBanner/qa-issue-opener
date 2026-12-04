@@ -59,7 +59,7 @@ function FormBlock({
 export function NewTestCaseForm({
   initialIssue = null,
 }: {
-  initialIssue?: { id: string; title: string } | null;
+  initialIssue?: { id: string; code: string; title: string } | null;
 }) {
   const t = useT();
   const router = useRouter();
@@ -76,7 +76,9 @@ export function NewTestCaseForm({
   const [platform, setPlatform] = useState("ALL");
   const [testedAt, setTestedAt] = useState("");
   const [issueId, setIssueId] = useState(initialIssue?.id ?? "");
-  const [issueTitle, setIssueTitle] = useState(initialIssue?.title ?? "");
+  const [issueTitle, setIssueTitle] = useState(
+    initialIssue ? `${initialIssue.code} ${initialIssue.title}` : "",
+  );
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -331,7 +333,9 @@ export function NewTestCaseForm({
                     selectedTitle={issueTitle || null}
                     onChange={(next, issue) => {
                       setIssueId(next);
-                      setIssueTitle(issue?.title ?? "");
+                      setIssueTitle(
+                        issue ? `${issue.code} ${issue.title}` : "",
+                      );
                     }}
                   />
                 </div>

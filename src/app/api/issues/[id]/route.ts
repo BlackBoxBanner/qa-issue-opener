@@ -11,6 +11,7 @@ import {
 } from "@/lib/permissions";
 import { createNotification } from "@/lib/notifications";
 import { revalidateIssueCaches } from "@/lib/revalidate-issues";
+import { resolveIssueId } from "@/lib/resolve-issue-id";
 import { serializeIssueDetail } from "@/lib/serialize-issue";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -21,7 +22,11 @@ const STATUS_HISTORY_LIMIT = 20;
 export async function GET(_req: Request, ctx: Ctx) {
   try {
     await requireSession();
-    const { id } = await ctx.params;
+    const { id: idOrCode } = await ctx.params;
+    const id = await resolveIssueId(idOrCode);
+    if (!id) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
 
     const [issue, messageTotal, recentMessages, statusHistory] =
       await Promise.all([
@@ -79,7 +84,11 @@ export async function GET(_req: Request, ctx: Ctx) {
 export async function PATCH(req: Request, ctx: Ctx) {
   try {
     const user = await requireSession();
-    const { id } = await ctx.params;
+    const { id: idOrCode } = await ctx.params;
+    const id = await resolveIssueId(idOrCode);
+    if (!id) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
     const existing = await prisma.issue.findUnique({ where: { id } });
     if (!existing) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -186,7 +195,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
         issueId: id,
         type: "ISSUE_ASSIGNED",
         title: "Issue assigned to you",
-        body: `You were assigned “${existing.title}”`,
+        body: `You were assigned ${existing.code} “${existing.title}”`,
       });
     }
 
@@ -199,7 +208,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
       action: "issue.update",
       targetType: "issue",
       targetId: id,
-      summary: `Updated ${parts.join(", ")} on “${issue.title}”`,
+      summary: `Updated ${parts.join(", ")} on ${issue.code} “${issue.title}”`,
     });
 
     revalidateIssueCaches();
@@ -227,10 +236,14 @@ export async function DELETE(_req: Request, ctx: Ctx) {
       );
     }
 
-    const { id } = await ctx.params;
+    const { id: idOrCode } = await ctx.params;
+    const id = await resolveIssueId(idOrCode);
+    if (!id) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
     const existing = await prisma.issue.findUnique({
       where: { id },
-      select: { id: true, title: true },
+      select: { id: true, code: true, title: true },
     });
     if (!existing) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -242,7 +255,7 @@ export async function DELETE(_req: Request, ctx: Ctx) {
       action: "issue.delete",
       targetType: "issue",
       targetId: id,
-      summary: `Deleted issue “${existing.title}”`,
+      summary: `Deleted issue ${existing.code} “${existing.title}”`,
     });
     revalidateIssueCaches();
     return NextResponse.json({ ok: true, deleted: true });

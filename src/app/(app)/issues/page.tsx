@@ -10,10 +10,7 @@ import {
 } from "@/lib/user-preferences";
 import { getUserPreferences } from "@/lib/user-preferences-server";
 import type { AppRole } from "@/lib/types";
-import {
-  IssuesListClient,
-  IssuesLoadingFallback,
-} from "./issues-list-client";
+import { IssuesListClient, IssuesLoadingFallback } from "./issues-list-client";
 
 const PAGE_SIZE = 50;
 
@@ -21,6 +18,9 @@ type SearchParams = Promise<{
   scope?: string;
   status?: string;
   area?: string;
+  q?: string;
+  severity?: string;
+  assignee?: string;
   page?: string;
   all?: string;
 }>;
@@ -43,7 +43,14 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
 
   const hasFilterParams = Boolean(
-    sp.scope || sp.status || sp.area || sp.page || sp.all,
+    sp.scope ||
+    sp.status ||
+    sp.area ||
+    sp.q ||
+    sp.severity ||
+    sp.assignee ||
+    sp.page ||
+    sp.all,
   );
   if (!hasFilterParams) {
     const prefs = await getUserPreferences(user.id);
@@ -62,13 +69,23 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
     scope: sp.scope,
     status: sp.status,
     area: sp.area,
+    q: sp.q,
+    severity: sp.severity,
+    assignee: sp.assignee,
   });
+
+  const hasListFilters = Boolean(
+    sp.scope || sp.status || sp.area || sp.q || sp.severity || sp.assignee,
+  );
 
   const filterBase = {
     scope: sp.scope,
     status: sp.status,
     area: sp.area,
-    all: !sp.scope && !sp.status && !sp.area ? "1" : undefined,
+    q: sp.q,
+    severity: sp.severity,
+    assignee: sp.assignee,
+    all: !hasListFilters ? "1" : undefined,
   };
 
   const [issues, total, developers] = await Promise.all([
@@ -76,6 +93,7 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
       where,
       select: {
         id: true,
+        code: true,
         title: true,
         scope: true,
         severity: true,
@@ -111,7 +129,14 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
       hasPrev={hasPrev}
       hasNext={hasNext}
       filterBase={filterBase}
-      sp={{ scope: sp.scope, status: sp.status, area: sp.area }}
+      sp={{
+        scope: sp.scope,
+        status: sp.status,
+        area: sp.area,
+        q: sp.q,
+        severity: sp.severity,
+        assignee: sp.assignee,
+      }}
       userRole={user.role as AppRole}
       userId={user.id}
       developers={developers}

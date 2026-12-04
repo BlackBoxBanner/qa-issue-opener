@@ -2,8 +2,12 @@ import { Suspense } from "react";
 import { auth } from "@/auth";
 import { listTestCases } from "@/lib/services/test-cases";
 import {
+  TEST_CASE_PLATFORM_VALUES,
+  TEST_CASE_PRIORITY_VALUES,
   TEST_CASE_STATUS_VALUES,
   type AppRole,
+  type AppTestCasePlatform,
+  type AppTestCasePriority,
   type AppTestCaseStatus,
 } from "@/lib/types";
 import {
@@ -14,6 +18,8 @@ import {
 type SearchParams = Promise<{
   status?: string;
   suite?: string;
+  priority?: string;
+  platform?: string;
   q?: string;
   page?: string;
 }>;
@@ -44,13 +50,33 @@ async function TestCasesContent({
     (TEST_CASE_STATUS_VALUES as readonly string[]).includes(sp.status)
       ? (sp.status as AppTestCaseStatus)
       : undefined;
+  const priorityFilter =
+    sp.priority &&
+    (TEST_CASE_PRIORITY_VALUES as readonly string[]).includes(sp.priority)
+      ? (sp.priority as AppTestCasePriority)
+      : undefined;
+  const platformFilter =
+    sp.platform &&
+    (TEST_CASE_PLATFORM_VALUES as readonly string[]).includes(sp.platform)
+      ? (sp.platform as AppTestCasePlatform)
+      : undefined;
 
   const result = await listTestCases({
     status: statusFilter,
     suite: sp.suite,
+    priority: priorityFilter,
+    platform: platformFilter,
     q: sp.q,
     page,
   });
+
+  const filterSp = {
+    status: sp.status,
+    suite: sp.suite,
+    priority: sp.priority,
+    platform: sp.platform,
+    q: sp.q,
+  };
 
   return (
     <TestCasesListClient
@@ -61,8 +87,8 @@ async function TestCasesContent({
       hasPrev={result.hasPrev}
       hasNext={result.hasNext}
       suites={result.suites}
-      filterBase={{ status: sp.status, suite: sp.suite, q: sp.q }}
-      sp={{ status: sp.status, suite: sp.suite, q: sp.q }}
+      filterBase={filterSp}
+      sp={filterSp}
       userRole={user.role as AppRole}
     />
   );

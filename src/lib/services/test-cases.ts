@@ -13,6 +13,8 @@ import {
   parseStructuredTestCaseCode,
 } from "@/lib/test-case-code";
 import {
+  TEST_CASE_PLATFORM_VALUES,
+  TEST_CASE_PRIORITY_VALUES,
   TEST_CASE_STATUS_VALUES,
   type AppIssueStatus,
   type AppTestCasePlatform,
@@ -48,7 +50,7 @@ const listSelect = {
     select: { id: true, name: true, username: true },
   },
   issue: {
-    select: { id: true, title: true },
+    select: { id: true, code: true, title: true },
   },
 } as const;
 
@@ -81,7 +83,7 @@ const detailSelect = {
     select: { id: true, name: true, username: true, role: true },
   },
   issue: {
-    select: { id: true, title: true, status: true },
+    select: { id: true, code: true, title: true, status: true },
   },
 } as const;
 
@@ -197,6 +199,8 @@ async function assertIssueExists(
 export async function listTestCases(filters: {
   status?: string;
   suite?: string;
+  priority?: string;
+  platform?: string;
   q?: string;
   page?: number;
 }) {
@@ -210,6 +214,18 @@ export async function listTestCases(filters: {
   ) {
     where.status = filters.status as AppTestCaseStatus;
   }
+  if (
+    filters.priority &&
+    (TEST_CASE_PRIORITY_VALUES as readonly string[]).includes(filters.priority)
+  ) {
+    where.priority = filters.priority as AppTestCasePriority;
+  }
+  if (
+    filters.platform &&
+    (TEST_CASE_PLATFORM_VALUES as readonly string[]).includes(filters.platform)
+  ) {
+    where.platform = filters.platform as AppTestCasePlatform;
+  }
   if (filters.suite?.trim()) {
     where.suite = filters.suite.trim();
   }
@@ -218,6 +234,7 @@ export async function listTestCases(filters: {
     where.OR = [
       { code: { contains: q, mode: "insensitive" } },
       { title: { contains: q, mode: "insensitive" } },
+      { suite: { contains: q, mode: "insensitive" } },
     ];
   }
 

@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 
 type IssueOption = {
   id: string;
+  code: string;
   title: string;
   status: string;
 };
@@ -74,6 +75,7 @@ export function IssueSearchSelect({
         const issues = Array.isArray(data.issues)
           ? (data.issues as IssueOption[]).map((issue) => ({
               id: issue.id,
+              code: issue.code,
               title: issue.title,
               status: issue.status,
             }))
@@ -95,7 +97,7 @@ export function IssueSearchSelect({
 
   function selectIssue(issue: IssueOption) {
     onChange(issue.id, issue);
-    setLabel(issue.title);
+    setLabel(`${issue.code} ${issue.title}`);
     setQuery("");
     setOpen(false);
   }
@@ -148,9 +150,6 @@ export function IssueSearchSelect({
             disabled={disabled}
           >
             <span className="font-medium">{label || value}</span>
-            <span className="ml-2 font-mono text-xs text-[var(--muted)]">
-              {value.slice(0, 8)}…
-            </span>
           </button>
           <button
             type="button"
@@ -219,6 +218,9 @@ export function IssueSearchSelect({
                 }}
               >
                 <span className="truncate text-sm text-[var(--ink)]">
+                  <span className="mr-1.5 font-mono text-xs text-[var(--muted)]">
+                    {issue.code}
+                  </span>
                   {issue.title}
                 </span>
                 <span className="text-xs text-[var(--muted)]">

@@ -139,6 +139,7 @@ export type QaReportStats = {
   };
   attention: Array<{
     id: string;
+    code: string;
     title: string;
     status: AppIssueStatus;
     scope: AppIssueScope;
@@ -147,6 +148,7 @@ export type QaReportStats = {
   }>;
   oldestOpen: Array<{
     id: string;
+    code: string;
     title: string;
     status: AppIssueStatus;
     scope: AppIssueScope;
@@ -155,6 +157,7 @@ export type QaReportStats = {
   }>;
   recentResolved: Array<{
     id: string;
+    code: string;
     title: string;
     scope: AppIssueScope;
     resolvedAt: string;
@@ -183,6 +186,7 @@ async function fetchReportStats(createdById?: string): Promise<QaReportStats> {
       where: mine,
       select: {
         id: true,
+        code: true,
         title: true,
         status: true,
         scope: true,
@@ -229,7 +233,7 @@ async function fetchReportStats(createdById?: string): Promise<QaReportStats> {
       take: 8,
       select: {
         createdAt: true,
-        issue: { select: { id: true, title: true, scope: true } },
+        issue: { select: { id: true, code: true, title: true, scope: true } },
       },
     }),
   ]);
@@ -275,6 +279,7 @@ async function fetchReportStats(createdById?: string): Promise<QaReportStats> {
     ) {
       attention.push({
         id: issue.id,
+        code: issue.code,
         title: issue.title,
         status: issue.status,
         scope: issue.scope,
@@ -284,6 +289,7 @@ async function fetchReportStats(createdById?: string): Promise<QaReportStats> {
     } else if (issue.status === "REOPENED") {
       attention.push({
         id: issue.id,
+        code: issue.code,
         title: issue.title,
         status: issue.status,
         scope: issue.scope,
@@ -293,6 +299,7 @@ async function fetchReportStats(createdById?: string): Promise<QaReportStats> {
     } else if (issue.status === "OPEN" && !issue.assignee) {
       attention.push({
         id: issue.id,
+        code: issue.code,
         title: issue.title,
         status: issue.status,
         scope: issue.scope,
@@ -307,6 +314,7 @@ async function fetchReportStats(createdById?: string): Promise<QaReportStats> {
     .slice(0, 8)
     .map((issue) => ({
       id: issue.id,
+      code: issue.code,
       title: issue.title,
       status: issue.status as AppIssueStatus,
       scope: issue.scope as AppIssueScope,
@@ -354,6 +362,7 @@ async function fetchReportStats(createdById?: string): Promise<QaReportStats> {
     oldestOpen,
     recentResolved: recentResolvedHistory.map((row) => ({
       id: row.issue.id,
+      code: row.issue.code,
       title: row.issue.title,
       scope: row.issue.scope as AppIssueScope,
       resolvedAt: row.createdAt.toISOString(),

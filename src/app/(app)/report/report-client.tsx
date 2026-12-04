@@ -69,6 +69,134 @@ function localizeAttentionReason(
   }
 }
 
+function ReportStatusScopeBreakdown({
+  report,
+  isWorkspace,
+  statuses,
+  scopes,
+  issuesHref,
+  t,
+}: {
+  report: QaReportStats;
+  isWorkspace: boolean;
+  statuses: ReturnType<typeof localizedIssueStatuses>;
+  scopes: ReturnType<typeof localizedIssueScopes>;
+  issuesHref: (params?: string) => string;
+  t: (key: string) => string;
+}) {
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("report.statusBreakdown")}</CardTitle>
+          <CardDescription>
+            {t(
+              isWorkspace
+                ? "progress.statusBreakdownHint"
+                : "report.statusBreakdownHint",
+            )}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {statuses.map((status) => {
+            const count = report.statusCounts[status.value];
+            const share = report.totals.reported
+              ? count / report.totals.reported
+              : 0;
+            return (
+              <HoverPrefetchLink
+                key={status.value}
+                href={
+                  isWorkspace
+                    ? issuesHref(`status=${status.value}`)
+                    : `/issues?scope=mine&status=${status.value}`
+                }
+                className="block min-w-0 rounded-lg border border-[var(--border)] px-3 py-2 transition-colors hover:bg-[var(--hover)]"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-[var(--ink)]">
+                      {status.label}
+                    </p>
+                    <p className="truncate text-xs text-[var(--muted)]">
+                      {status.description}
+                    </p>
+                  </div>
+                  <p className="text-lg font-semibold tabular-nums text-[var(--ink)]">
+                    {count}
+                  </p>
+                </div>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--surface)]">
+                  <div
+                    className="h-full rounded-full bg-[var(--primary)]"
+                    style={{
+                      width: `${Math.max(share * 100, count ? 4 : 0)}%`,
+                    }}
+                  />
+                </div>
+              </HoverPrefetchLink>
+            );
+          })}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("report.scopeBreakdown")}</CardTitle>
+          <CardDescription>
+            {t(
+              isWorkspace
+                ? "progress.scopeBreakdownHint"
+                : "report.scopeBreakdownHint",
+            )}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {scopes.map((scope) => {
+            const count = report.scopeCounts[scope.value];
+            const share = report.totals.reported
+              ? count / report.totals.reported
+              : 0;
+            return (
+              <HoverPrefetchLink
+                key={scope.value}
+                href={
+                  isWorkspace
+                    ? issuesHref(`area=${scope.value}`)
+                    : `/issues?scope=mine&area=${scope.value}`
+                }
+                className="block min-w-0 rounded-lg border border-[var(--border)] px-3 py-2 transition-colors hover:bg-[var(--hover)]"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-[var(--ink)]">
+                      {scope.label}
+                    </p>
+                    <p className="truncate text-xs text-[var(--muted)]">
+                      {scope.description}
+                    </p>
+                  </div>
+                  <p className="text-lg font-semibold tabular-nums text-[var(--ink)]">
+                    {count}
+                  </p>
+                </div>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--surface)]">
+                  <div
+                    className="h-full rounded-full bg-[var(--accent)]"
+                    style={{
+                      width: `${Math.max(share * 100, count ? 4 : 0)}%`,
+                    }}
+                  />
+                </div>
+              </HoverPrefetchLink>
+            );
+          })}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 export function ReportLoadingFallback({
   variant = "qa",
 }: {
@@ -231,6 +359,9 @@ export function ReportClient({
                   >
                     <div className="min-w-0 flex-1">
                       <p className="break-words font-medium text-[var(--ink)]">
+                        <span className="mr-1.5 font-mono text-xs text-[var(--muted)]">
+                          {item.code}
+                        </span>
                         {item.title}
                       </p>
                       <p className="mt-0.5 break-words text-xs text-[var(--muted)]">
@@ -247,6 +378,17 @@ export function ReportClient({
           </Card>
         </>
       )}
+
+      {isWorkspace ? (
+        <ReportStatusScopeBreakdown
+          report={report}
+          isWorkspace={isWorkspace}
+          statuses={statuses}
+          scopes={scopes}
+          issuesHref={issuesHref}
+          t={t}
+        />
+      ) : null}
 
       <details className="group rounded-lg border border-[var(--border)] bg-[var(--surface-raised)]">
         <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-[var(--ink)] outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 sm:px-5 [&::-webkit-details-marker]:hidden">
@@ -429,115 +571,16 @@ export function ReportClient({
             )}
           </section>
 
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("report.statusBreakdown")}</CardTitle>
-                <CardDescription>
-                  {t(
-                    isWorkspace
-                      ? "progress.statusBreakdownHint"
-                      : "report.statusBreakdownHint",
-                  )}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                {statuses.map((status) => {
-                  const count = report.statusCounts[status.value];
-                  const share = report.totals.reported
-                    ? count / report.totals.reported
-                    : 0;
-                  return (
-                    <HoverPrefetchLink
-                      key={status.value}
-                      href={
-                        isWorkspace
-                          ? issuesHref(`status=${status.value}`)
-                          : `/issues?scope=mine&status=${status.value}`
-                      }
-                      className="block min-w-0 rounded-lg border border-[var(--border)] px-3 py-2 transition-colors hover:bg-[var(--hover)]"
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-[var(--ink)]">
-                            {status.label}
-                          </p>
-                          <p className="truncate text-xs text-[var(--muted)]">
-                            {status.description}
-                          </p>
-                        </div>
-                        <p className="text-lg font-semibold tabular-nums text-[var(--ink)]">
-                          {count}
-                        </p>
-                      </div>
-                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--surface)]">
-                        <div
-                          className="h-full rounded-full bg-[var(--primary)]"
-                          style={{
-                            width: `${Math.max(share * 100, count ? 4 : 0)}%`,
-                          }}
-                        />
-                      </div>
-                    </HoverPrefetchLink>
-                  );
-                })}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("report.scopeBreakdown")}</CardTitle>
-                <CardDescription>
-                  {t(
-                    isWorkspace
-                      ? "progress.scopeBreakdownHint"
-                      : "report.scopeBreakdownHint",
-                  )}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                {scopes.map((scope) => {
-                  const count = report.scopeCounts[scope.value];
-                  const share = report.totals.reported
-                    ? count / report.totals.reported
-                    : 0;
-                  return (
-                    <HoverPrefetchLink
-                      key={scope.value}
-                      href={
-                        isWorkspace
-                          ? issuesHref(`area=${scope.value}`)
-                          : `/issues?scope=mine&area=${scope.value}`
-                      }
-                      className="block min-w-0 rounded-lg border border-[var(--border)] px-3 py-2 transition-colors hover:bg-[var(--hover)]"
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-[var(--ink)]">
-                            {scope.label}
-                          </p>
-                          <p className="truncate text-xs text-[var(--muted)]">
-                            {scope.description}
-                          </p>
-                        </div>
-                        <p className="text-lg font-semibold tabular-nums text-[var(--ink)]">
-                          {count}
-                        </p>
-                      </div>
-                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--surface)]">
-                        <div
-                          className="h-full rounded-full bg-[var(--accent)]"
-                          style={{
-                            width: `${Math.max(share * 100, count ? 4 : 0)}%`,
-                          }}
-                        />
-                      </div>
-                    </HoverPrefetchLink>
-                  );
-                })}
-              </CardContent>
-            </Card>
-          </div>
+          {!isWorkspace ? (
+            <ReportStatusScopeBreakdown
+              report={report}
+              isWorkspace={isWorkspace}
+              statuses={statuses}
+              scopes={scopes}
+              issuesHref={issuesHref}
+              t={t}
+            />
+          ) : null}
 
           <section className="space-y-3">
             <h2 className="text-sm font-semibold text-[var(--ink)]">
@@ -593,6 +636,9 @@ export function ReportClient({
                     >
                       <div className="flex items-start justify-between gap-3">
                         <p className="min-w-0 flex-1 break-words font-medium text-[var(--ink)]">
+                          <span className="mr-1.5 font-mono text-xs text-[var(--muted)]">
+                            {item.code}
+                          </span>
                           {item.title}
                         </p>
                         <span className="shrink-0 text-xs tabular-nums text-[var(--muted)]">
@@ -637,6 +683,9 @@ export function ReportClient({
                     >
                       <div className="min-w-0 flex-1">
                         <p className="break-words font-medium text-[var(--ink)]">
+                          <span className="mr-1.5 font-mono text-xs text-[var(--muted)]">
+                            {item.code}
+                          </span>
                           {item.title}
                         </p>
                         <p className="text-xs text-[var(--muted)]">

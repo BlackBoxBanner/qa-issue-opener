@@ -61,7 +61,7 @@ type Detail = {
   canManage: boolean;
   createdBy: { id: string; name: string; username: string; role: string };
   updatedBy: { id: string; name: string; username: string; role: string };
-  issue: { id: string; title: string; status: string } | null;
+  issue: { id: string; code: string; title: string; status: string } | null;
 };
 
 function toDateInput(value: string | null) {
@@ -409,7 +409,11 @@ export function TestCaseDetailClient({
               <IssueSearchSelect
                 id="edit-issue"
                 value={issueId}
-                selectedTitle={initial.issue?.title}
+                selectedTitle={
+                  initial.issue
+                    ? `${initial.issue.code} ${initial.issue.title}`
+                    : undefined
+                }
                 onChange={(next) => setIssueId(next)}
               />
             </div>
@@ -479,6 +483,9 @@ export function TestCaseDetailClient({
                   href={`/issues/${initial.issue.id}`}
                   className="text-sm font-medium text-[var(--primary)] hover:underline"
                 >
+                  <span className="mr-1.5 font-mono text-xs text-[var(--muted)]">
+                    {initial.issue.code}
+                  </span>
                   {initial.issue.title}
                 </HoverPrefetchLink>
               ) : (

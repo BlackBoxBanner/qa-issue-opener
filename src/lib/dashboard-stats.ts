@@ -10,6 +10,7 @@ export type DashboardStats = {
   createdByMe: number;
   recent: Array<{
     id: string;
+    code: string;
     title: string;
     status: string;
     updatedAt: string;
@@ -40,6 +41,7 @@ async function fetchDashboardStats(
         orderBy: { updatedAt: "desc" },
         select: {
           id: true,
+          code: true,
           title: true,
           status: true,
           updatedAt: true,

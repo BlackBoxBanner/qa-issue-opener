@@ -6,6 +6,7 @@ import {
 
 export type IssueAgentPromptInput = {
   id: string;
+  code: string;
   title: string;
   description: string;
   expectedResult: string;
@@ -45,7 +46,7 @@ export function buildIssueAgentPrompt(issue: IssueAgentPromptInput) {
 Investigate and fix this production bug. Make the smallest change that causes the expected result to happen when following the reproduction steps. Do not refactor unrelated code. Do not invent product requirements beyond this report.
 
 ## Issue
-- ID: \`${issue.id}\`
+- ID: \`${issue.code}\`
 - Title: ${block(issue.title)}
 - Area: ${formatScopeLabel(issue.scope)} (\`${issue.scope}\`)
 - Severity: ${severity}
