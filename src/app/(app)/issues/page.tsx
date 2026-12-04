@@ -73,8 +73,7 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
     if (preferencesHaveIssueDefaults(prefs)) {
       redirect(buildIssuesHrefFromPreferences(prefs));
     }
-    const viewQuery =
-      view !== "list" ? `&view=${view}` : "";
+    const viewQuery = view !== "list" ? `&view=${view}` : "";
     const monthQuery = sp.month ? `&month=${sp.month}` : "";
     redirect(`/issues?scope=needs${viewQuery}${monthQuery}`);
   }

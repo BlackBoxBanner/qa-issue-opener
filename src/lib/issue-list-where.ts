@@ -1,10 +1,5 @@
-import {
-  bangkokTodayDate,
-} from "@/lib/bangkok-calendar";
-import {
-  dueListFilterRange,
-  type DueListFilter,
-} from "@/lib/due-buckets";
+import { bangkokTodayDate } from "@/lib/bangkok-calendar";
+import { dueListFilterRange, type DueListFilter } from "@/lib/due-buckets";
 import {
   isIssueScope,
   isIssueSeverity,
