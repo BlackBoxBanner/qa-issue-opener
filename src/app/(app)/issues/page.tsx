@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { formatCalendarDateString } from "@/lib/bangkok-calendar";
 import { prisma } from "@/lib/db";
 import { getActiveDevelopers } from "@/lib/developers";
+import { canonicalizeIssueListFilters } from "@/lib/issue-list-filters";
 import { buildIssueListWhere } from "@/lib/issue-list-where";
 import {
   buildIssuesHrefFromPreferences,
@@ -83,36 +84,44 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
   const take = timelineView ? TIMELINE_VIEW_CAP : PAGE_SIZE;
   const skip = timelineView ? 0 : (page - 1) * PAGE_SIZE;
 
-  const where = buildIssueListWhere({
-    role: user.role,
-    userId: user.id,
-    scope: sp.scope,
+  const listFilters = canonicalizeIssueListFilters({
     status: sp.status,
     area: sp.area,
-    q: sp.q,
     severity: sp.severity,
     assignee: sp.assignee,
     due: sp.due,
   });
 
+  const where = buildIssueListWhere({
+    role: user.role,
+    userId: user.id,
+    scope: sp.scope,
+    status: listFilters.status,
+    area: listFilters.area,
+    q: sp.q,
+    severity: listFilters.severity,
+    assignee: listFilters.assignee,
+    due: listFilters.due,
+  });
+
   const hasListFilters = Boolean(
     sp.scope ||
-    sp.status ||
-    sp.area ||
+    listFilters.status ||
+    listFilters.area ||
     sp.q ||
-    sp.severity ||
-    sp.assignee ||
-    sp.due,
+    listFilters.severity ||
+    listFilters.assignee ||
+    listFilters.due,
   );
 
   const filterBase = {
     scope: sp.scope,
-    status: sp.status,
-    area: sp.area,
+    status: listFilters.status,
+    area: listFilters.area,
     q: sp.q,
-    severity: sp.severity,
-    assignee: sp.assignee,
-    due: sp.due,
+    severity: listFilters.severity,
+    assignee: listFilters.assignee,
+    due: listFilters.due,
     sort: sp.sort,
     all: !hasListFilters ? "1" : undefined,
     view: view !== "list" ? view : undefined,
@@ -174,12 +183,12 @@ async function IssuesContent({ searchParams }: { searchParams: SearchParams }) {
       filterBase={filterBase}
       sp={{
         scope: sp.scope,
-        status: sp.status,
-        area: sp.area,
+        status: listFilters.status,
+        area: listFilters.area,
         q: sp.q,
-        severity: sp.severity,
-        assignee: sp.assignee,
-        due: sp.due,
+        severity: listFilters.severity,
+        assignee: listFilters.assignee,
+        due: listFilters.due,
         sort: sp.sort,
       }}
       userRole={user.role as AppRole}

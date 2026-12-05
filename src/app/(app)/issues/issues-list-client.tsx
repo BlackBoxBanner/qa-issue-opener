@@ -562,7 +562,6 @@ export function IssuesListClient({
         setQ={setQ}
         onSearch={onSearch}
         pushFilters={pushFilters}
-        hasAnyListFilter={hasAnyListFilter}
         userRole={userRole}
         developers={developers}
       />
