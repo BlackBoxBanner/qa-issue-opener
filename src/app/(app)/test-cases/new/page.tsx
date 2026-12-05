@@ -5,7 +5,7 @@ import { PageLoading } from "@/components/page-loading";
 import { prisma } from "@/lib/db";
 import { canManageTestCases } from "@/lib/permissions";
 import type { AppRole } from "@/lib/types";
-import { NewTestCaseForm } from "./new-test-case-form";
+import { NewTestCaseForm } from "@/features/test-cases/new-test-case-form";
 
 export default function NewTestCasePage({
   searchParams,

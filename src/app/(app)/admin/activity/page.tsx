@@ -5,7 +5,7 @@ import {
 } from "@/lib/activity-log";
 import { prisma } from "@/lib/db";
 import { PageLoading } from "@/components/page-loading";
-import { AdminActivityClient } from "./activity-client";
+import { AdminActivityClient } from "@/features/admin/activity-client";
 
 export default function AdminActivityPage() {
   return (

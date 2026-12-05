@@ -59,6 +59,8 @@ const th: Messages = {
     people: "บุคคล",
     activity: "กิจกรรม",
     workspace: "พื้นที่ทำงาน",
+    sectionWork: "งาน",
+    sectionAccount: "บัญชี",
     signOut: "ออกจากระบบ",
     openMenu: "เปิดเมนู",
     closeMenu: "ปิดเมนู",
@@ -791,6 +793,12 @@ const th: Messages = {
     onlyAdminsCanDeleteIssues: "เฉพาะผู้ดูแลที่ลบปัญหาได้",
     failedToDeleteIssue: "ลบปัญหาไม่สำเร็จ",
     cannotMoveStatus: "ไม่สามารถย้ายจาก {from} ไป {to}",
+    pageTitle: "โหลดหน้านี้ไม่สำเร็จ",
+    pageBody: "ลองอีกครั้ง ถ้ายังไม่หายให้รีเฟรชหน้า",
+    tryAgain: "ลองอีกครั้ง",
+    notFoundTitle: "ไม่พบหน้านี้",
+    notFoundBody: "ลิงก์อาจหมดอายุ หรือหน้านี้ถูกย้าย",
+    goHome: "กลับหน้าหลัก",
   },
 
   toasts: {

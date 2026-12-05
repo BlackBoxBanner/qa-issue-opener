@@ -256,7 +256,7 @@ export function IssueChat({
           onSubmit={onSubmit}
           className="border-t border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4"
         >
-          <div className="flex items-start gap-2 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-raised)] p-2 shadow-[inset_0_1px_0_color-mix(in_oklch,var(--ink)_6%,transparent)] focus-within:border-[var(--ink)]/35">
+          <div className="flex items-start gap-2 rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--panel)] p-2 focus-within:border-[var(--focus)]">
             <Textarea
               value={body}
               onChange={(e) => setBody(e.target.value)}
@@ -276,7 +276,7 @@ export function IssueChat({
               type="submit"
               size="icon"
               disabled={sending || refreshing || !body.trim()}
-              className="mt-0.5 h-10 w-10 shrink-0 rounded-xl"
+              className="mt-0.5 h-8 w-8 shrink-0 rounded-[var(--radius-control)]"
               aria-label={t("issues.chatSend")}
             >
               <Send className="h-4 w-4" />

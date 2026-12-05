@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { AppShell } from "@/components/app-shell";
+import { AppShell } from "@/components/layout/app-shell";
 import { DEFAULT_ORG_NAME, OrgName } from "@/components/org-name";
 import { ThemeSync } from "@/components/theme-sync";
 import { LocaleSync } from "@/i18n/locale-sync";

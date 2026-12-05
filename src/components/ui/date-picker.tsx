@@ -99,13 +99,15 @@ export function DatePicker({
             type="button"
             disabled={disabled}
             className={cn(
-              "flex h-[var(--control-h)] min-h-[var(--control-h)] w-full min-w-0 items-center gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--surface-raised)] px-3 text-left text-base outline-none transition-[border-color] duration-150 sm:text-sm",
+              "flex h-[var(--control-h)] min-h-[var(--control-h)] w-full min-w-0 items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface-raised)] px-2 text-left text-[13px] outline-none transition-[border-color] duration-150",
               "disabled:cursor-not-allowed disabled:opacity-50",
               selected ? "text-[var(--ink)]" : "text-[var(--muted)]",
             )}
           >
             <CalendarDays className="h-4 w-4 shrink-0 text-[var(--muted)]" />
-            <span className="min-w-0 flex-1 truncate">{display}</span>
+            <span className="min-w-0 flex-1 truncate whitespace-nowrap">
+              {display}
+            </span>
           </button>
         </Popover.Trigger>
         {clearable && selected ? (
@@ -125,7 +127,7 @@ export function DatePicker({
         <Popover.Content
           align="start"
           sideOffset={6}
-          className="z-50 w-[288px] rounded-md border border-[var(--border)] bg-[var(--surface-raised)] p-3 shadow-md outline-none"
+          className="z-50 w-[288px] rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] p-3 shadow-[var(--shadow-overlay)] outline-none"
         >
           <div className="mb-3 flex items-center justify-between gap-2">
             <Button

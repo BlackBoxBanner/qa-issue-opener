@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { getSettingValue } from "@/lib/settings";
 import { PageLoading } from "@/components/page-loading";
-import NewIssueForm from "./new-issue-form";
+import NewIssueForm from "@/features/issues/new-issue-form";
 
 export default function NewIssuePage() {
   return (

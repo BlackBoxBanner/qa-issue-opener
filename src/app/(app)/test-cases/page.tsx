@@ -13,7 +13,7 @@ import {
 import {
   TestCasesListClient,
   TestCasesLoadingFallback,
-} from "./test-cases-list-client";
+} from "@/features/test-cases/test-cases-list-client";
 
 type SearchParams = Promise<{
   status?: string;

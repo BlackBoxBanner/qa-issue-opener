@@ -111,7 +111,7 @@ function LinkEmbed({ url, mine }: { url: string; mine: boolean }) {
         target="_blank"
         rel="noopener noreferrer"
         className={cn(
-          "mt-2 block overflow-hidden rounded-lg border transition-opacity hover:opacity-95",
+          "mt-2 block overflow-hidden rounded-[var(--radius-control)] border transition-opacity hover:opacity-95",
           mine
             ? "border-white/20 bg-black/20"
             : "border-[var(--border)] bg-[var(--surface-raised)]",
@@ -126,7 +126,7 @@ function LinkEmbed({ url, mine }: { url: string; mine: boolean }) {
             loading="lazy"
           />
           <span className="absolute inset-0 flex items-center justify-center">
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--primary)] text-[var(--primary-fg)] shadow-lg">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-black">
               <svg viewBox="0 0 24 24" className="ml-0.5 h-5 w-5 fill-current">
                 <path d="M8 5v14l11-7z" />
               </svg>
@@ -149,7 +149,7 @@ function LinkEmbed({ url, mine }: { url: string; mine: boolean }) {
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        "mt-2 flex items-start gap-2 rounded-lg border px-3 py-2 transition-opacity hover:opacity-95",
+        "mt-2 flex items-start gap-2 rounded-[var(--radius-control)] border px-3 py-2 transition-opacity hover:opacity-95",
         mine
           ? "border-white/20 bg-black/15"
           : "border-[var(--border)] bg-[var(--surface-raised)]",
