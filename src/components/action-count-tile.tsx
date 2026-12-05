@@ -22,66 +22,55 @@ export function ActionCountTile({
   const body = (
     <div
       className={cn(
-        "flex h-full min-h-[5.5rem] flex-col justify-between rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--panel)] p-3 transition-colors duration-150 ease-out",
+        "flex items-center justify-between gap-3 px-1 py-2 transition-colors",
         href && "hover:bg-[var(--grid-hover)]",
-        featured &&
-          "border-[var(--primary)]/40 bg-[color-mix(in_srgb,var(--primary)_6%,var(--panel))]",
-        quiet && "min-h-[4.5rem]",
+        featured && "bg-[var(--hover)]",
+        quiet && "py-1.5",
       )}
     >
-      {accentDot ? (
-        <span
-          className="mb-2 h-2 w-2 shrink-0 rounded-full"
-          style={{ backgroundColor: accentDot }}
-          aria-hidden
-        />
-      ) : (
-        <span
-          className="mb-2 h-2 w-2 shrink-0 rounded-full bg-[var(--border-strong)]"
-          aria-hidden
-        />
-      )}
-      <div className="space-y-0.5">
-        <p
-          className={cn(
-            "font-semibold tabular-nums tracking-tight text-[var(--ink)]",
-            quiet ? "text-lg" : "text-2xl",
-          )}
-        >
-          {value}
+      <div className="min-w-0">
+        <p className="flex min-w-0 items-center gap-2 text-[13px] text-[var(--ink)]">
+          <span
+            aria-hidden
+            className="h-1.5 w-1.5 shrink-0 rounded-full"
+            style={{ backgroundColor: accentDot ?? "var(--border-strong)" }}
+          />
+          <span className="truncate">{label}</span>
         </p>
-        <p className="text-[13px] font-medium text-[var(--ink)]">{label}</p>
         {hint ? (
-          <p className="text-[11px] text-[var(--muted)]">{hint}</p>
+          <p className="truncate pl-3.5 text-[12px] text-[var(--muted)]">{hint}</p>
         ) : null}
       </div>
+      <p className="shrink-0 text-[13px] font-medium tabular-nums text-[var(--ink)]">
+        {value}
+      </p>
     </div>
   );
   if (!href) return body;
   return (
-    <HoverPrefetchLink href={href} className="block h-full min-w-0">
+    <HoverPrefetchLink href={href} className="block min-w-0">
       {body}
     </HoverPrefetchLink>
   );
 }
 
-/** Grid of stat cards with consistent gap (ClickUp-style). */
+/** Compact count list. `columns` is kept so existing callers still compile. */
 export function BorderedGrid({
   children,
   className,
-  columns = 3,
 }: {
   children: ReactNode;
   className?: string;
   columns?: 2 | 3 | 4;
 }) {
-  const colClass =
-    columns === 4
-      ? "grid-cols-2 lg:grid-cols-4"
-      : columns === 2
-        ? "grid-cols-2"
-        : "grid-cols-2 sm:grid-cols-3";
   return (
-    <div className={cn("grid gap-2", colClass, className)}>{children}</div>
+    <div
+      className={cn(
+        "divide-y divide-[var(--border)] border-y border-[var(--border)]",
+        className,
+      )}
+    >
+      {children}
+    </div>
   );
 }

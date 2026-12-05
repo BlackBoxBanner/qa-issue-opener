@@ -6,7 +6,7 @@ import {
   parseWeekParam,
 } from "@/lib/qa-report-stats";
 import { homePathForRole } from "@/lib/home-path";
-import { ReportClient, ReportLoadingFallback } from "../report/report-client";
+import { ReportClient, ReportLoadingFallback } from "@/features/report/report-client";
 
 type SearchParams = Promise<{
   week?: string;

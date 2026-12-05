@@ -57,6 +57,8 @@ const en = {
     people: "People",
     activity: "Activity",
     workspace: "Workspace",
+    sectionWork: "Work",
+    sectionAccount: "Account",
     signOut: "Sign out",
     openMenu: "Open menu",
     closeMenu: "Close menu",
@@ -801,6 +803,12 @@ const en = {
     onlyAdminsCanDeleteIssues: "Only admins can delete issues",
     failedToDeleteIssue: "Failed to delete issue",
     cannotMoveStatus: "Cannot move from {from} to {to}",
+    pageTitle: "This page didn't load",
+    pageBody: "Try again. If it keeps failing, refresh the page.",
+    tryAgain: "Try again",
+    notFoundTitle: "Page not found",
+    notFoundBody: "That link may be out of date, or the page was moved.",
+    goHome: "Back to home",
   },
 
   toasts: {

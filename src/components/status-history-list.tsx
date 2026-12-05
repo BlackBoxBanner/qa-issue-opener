@@ -19,7 +19,7 @@ export function StatusHistoryList({ items }: { items: StatusHistoryItem[] }) {
   const t = useT();
 
   return (
-    <section className="rounded-lg border border-[var(--border)] bg-[var(--surface-raised)]">
+    <section className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-raised)]">
       <div className="border-b border-[var(--border)] px-5 py-3">
         <h2 className="text-sm font-semibold text-[var(--ink)]">
           {t("issues.activityTitle")}

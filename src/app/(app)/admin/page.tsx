@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { prisma } from "@/lib/db";
 import { PageLoading } from "@/components/page-loading";
-import { AdminUsersClient } from "./admin-users-client";
+import { AdminUsersClient } from "@/features/admin/admin-users-client";
 
 export default function AdminPage() {
   return (

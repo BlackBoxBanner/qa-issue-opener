@@ -29,7 +29,7 @@ export const SegmentedControlItem = React.forwardRef<
       "min-h-7 rounded-[calc(var(--radius-control)-2px)] px-2.5 py-1 text-[13px] font-medium text-[var(--muted)] outline-none transition-colors duration-150",
       "hover:text-[var(--ink)]",
       "focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]/25",
-      "data-[state=checked]:bg-[var(--panel)] data-[state=checked]:text-[var(--ink)] data-[state=checked]:shadow-[var(--nav-shadow)]",
+      "data-[state=checked]:bg-[var(--panel)] data-[state=checked]:font-medium data-[state=checked]:text-[var(--ink)]",
       "disabled:cursor-not-allowed disabled:opacity-50",
       className,
     )}

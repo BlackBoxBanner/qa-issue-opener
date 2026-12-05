@@ -15,7 +15,7 @@ import type { AppRole } from "@/lib/types";
 import type { Prisma } from "@/generated/prisma/client";
 import { parseIssueView, TIMELINE_VIEW_CAP } from "@/lib/issue-timeline";
 import { hrefWithoutLegacyBoard } from "@/lib/issues-list-href";
-import { IssuesListClient, IssuesLoadingFallback } from "./issues-list-client";
+import { IssuesListClient, IssuesLoadingFallback } from "@/features/issues/issues-list-client";
 
 const PAGE_SIZE = 50;
 

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { prisma } from "@/lib/db";
 import { PageLoading } from "@/components/page-loading";
-import { AdminSettingsClient } from "./settings-client";
+import { AdminSettingsClient } from "@/features/admin/settings-client";
 
 export default function AdminSettingsPage() {
   return (

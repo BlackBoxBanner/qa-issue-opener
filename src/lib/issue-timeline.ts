@@ -236,7 +236,7 @@ export function buildAssigneeLanes<
 
 export const STATUS_BAR_COLORS: Record<string, string> = {
   OPEN: "#87909e",
-  IN_PROGRESS: "#7b68ee",
+  IN_PROGRESS: "#4f46c8",
   DEPLOY_PENDING: "#fdab3d",
   READY_TO_SHIP: "#579bfc",
   SENT_BACK_TO_QA: "#f5c542",

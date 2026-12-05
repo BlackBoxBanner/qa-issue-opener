@@ -25,12 +25,12 @@ export function Label({
     >
       <span>{children}</span>
       {required ? (
-        <span className="rounded bg-[var(--danger-soft)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--danger)]">
+        <span className="text-[11px] font-medium text-[var(--danger)]">
           {t("common.required")}
         </span>
       ) : null}
       {optional && !required ? (
-        <span className="rounded bg-[var(--hover)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+        <span className="text-[11px] font-medium text-[var(--muted)]">
           {t("common.optional")}
         </span>
       ) : null}

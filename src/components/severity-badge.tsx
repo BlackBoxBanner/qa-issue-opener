@@ -1,17 +1,10 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import { StatusPill } from "@/components/ui/status-pill";
 import { useT } from "@/i18n/locale-provider";
 import { severityLabel } from "@/i18n/labels";
-import { isIssueSeverity, type AppIssueSeverity } from "@/lib/types";
-import { cn } from "@/lib/utils";
-
-const styles: Record<AppIssueSeverity, string> = {
-  BLOCKER: "bg-[#e8384f] text-white",
-  MAJOR: "bg-[#fdab3d] text-white",
-  MINOR: "bg-[#579bfc] text-white",
-  COSMETIC: "bg-[#87909e] text-white",
-};
+import { SEVERITY_MARK } from "@/lib/status-marks";
+import { isIssueSeverity } from "@/lib/types";
 
 export function SeverityBadge({
   severity,
@@ -20,13 +13,12 @@ export function SeverityBadge({
 }) {
   const t = useT();
   if (!severity || !isIssueSeverity(severity)) {
-    return (
-      <Badge className="bg-[#87909e] text-white">
-        {t("issues.severityUnset")}
-      </Badge>
-    );
+    return <StatusPill label={t("issues.severityUnset")} neutral />;
   }
   return (
-    <Badge className={cn(styles[severity])}>{severityLabel(severity, t)}</Badge>
+    <StatusPill
+      label={severityLabel(severity, t)}
+      color={SEVERITY_MARK[severity]}
+    />
   );
 }

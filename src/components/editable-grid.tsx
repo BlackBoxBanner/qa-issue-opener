@@ -198,7 +198,7 @@ export function EditableGridHeader({
   return (
     <div
       className={cn(
-        "hidden items-center gap-3 border-b border-[var(--border)] bg-[var(--grid-hover)] px-[var(--row-px)] py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]",
+        "hidden items-center gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-[var(--row-px)] py-1.5 text-[12px] font-medium text-[var(--muted)]",
         gridAt,
         className,
       )}

@@ -119,7 +119,7 @@ export function NotificationBell() {
         >
           <Bell className="h-5 w-5" />
           {unread > 0 ? (
-            <span className="absolute top-1.5 right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--accent)] px-1 text-[10px] font-semibold text-[var(--accent-fg)]">
+            <span className="absolute top-1.5 right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--danger)] px-1 text-[10px] font-semibold text-white">
               {unread > 9 ? "9+" : unread}
             </span>
           ) : null}
@@ -131,7 +131,7 @@ export function NotificationBell() {
           align="end"
           sideOffset={8}
           collisionPadding={8}
-          className="z-50 w-[min(100vw-2rem,22rem)] overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] shadow-lg outline-none"
+          className="z-50 w-[min(100vw-2rem,22rem)] overflow-hidden rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] shadow-[var(--shadow-overlay)] outline-none"
         >
           <div className="flex items-center justify-between border-b border-[var(--border)] px-3 py-2">
             <p className="text-sm font-semibold text-[var(--ink)]">

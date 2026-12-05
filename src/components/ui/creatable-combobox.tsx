@@ -69,9 +69,12 @@ export function CreatableCombobox({
     return () => document.removeEventListener("mousedown", onPointerDown);
   }, []);
 
-  useEffect(() => {
+  const highlightKey = `${value}:${open ? "1" : "0"}`;
+  const [seenHighlightKey, setSeenHighlightKey] = useState(highlightKey);
+  if (seenHighlightKey !== highlightKey) {
+    setSeenHighlightKey(highlightKey);
     setHighlight(0);
-  }, [value, open]);
+  }
 
   function selectOption(option: string) {
     onChange(option);
@@ -152,7 +155,11 @@ export function CreatableCombobox({
                   existing.toLowerCase() === value.trim().toLowerCase(),
               );
             return (
-              <li key={`${option}-${index}`} role="option" aria-selected={index === highlight}>
+              <li
+                key={`${option}-${index}`}
+                role="option"
+                aria-selected={index === highlight}
+              >
                 <button
                   type="button"
                   className={cn(

@@ -30,7 +30,7 @@ export const ChoiceTile = React.forwardRef<
       "hover:border-[var(--border)] hover:bg-[var(--surface-raised)]",
       "focus:outline-none focus-visible:outline-none focus-visible:ring-0",
       "active:bg-[var(--surface-raised)]",
-      "data-[state=checked]:border-[var(--ink)] data-[state=checked]:bg-[var(--surface-raised)]",
+      "data-[state=checked]:border-[var(--primary)] data-[state=checked]:bg-[color-mix(in_srgb,var(--primary)_8%,var(--panel))]",
       "disabled:cursor-not-allowed disabled:opacity-50",
       className,
     )}

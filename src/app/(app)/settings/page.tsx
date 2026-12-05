@@ -7,7 +7,7 @@ import {
   DEFAULT_USER_PREFERENCES,
   normalizePreferences,
 } from "@/lib/user-preferences";
-import { SettingsClient } from "./settings-client";
+import { SettingsClient } from "@/features/settings/settings-client";
 
 export default function SettingsPage() {
   return (

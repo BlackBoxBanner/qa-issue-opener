@@ -24,7 +24,7 @@ import {
 } from "@/components/page-loading";
 import { StatusHistoryList } from "@/components/status-history-list";
 import { IssueChat } from "@/components/issue-chat";
-import { IssueDetailClient } from "./issue-detail-client";
+import { IssueDetailClient } from "@/features/issues/issue-detail-client";
 import type { AppIssueStatus, AppRole } from "@/lib/types";
 
 const INITIAL_MESSAGE_LIMIT = 50;

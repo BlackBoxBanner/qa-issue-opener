@@ -4,7 +4,7 @@ import { getDashboardStats } from "@/lib/dashboard-stats";
 import {
   DashboardClient,
   DashboardLoadingFallback,
-} from "./dashboard-client";
+} from "@/features/report/dashboard-client";
 
 export default function DashboardPage() {
   return (

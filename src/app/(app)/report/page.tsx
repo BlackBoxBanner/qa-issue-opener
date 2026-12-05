@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { getQaReportStats } from "@/lib/qa-report-stats";
-import { ReportClient, ReportLoadingFallback } from "./report-client";
+import { ReportClient, ReportLoadingFallback } from "@/features/report/report-client";
 
 export default function ReportPage() {
   return (
