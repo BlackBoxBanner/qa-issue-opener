@@ -1,0 +1,14 @@
+---
+description: Prisma, lib services, and API route conventions
+globs: prisma/**/*, src/lib/**/*.ts, src/app/api/**/*.ts
+alwaysApply: false
+---
+
+# Data layer
+
+- Follow `database-safety` for migrations, seeding, and local-only `DATABASE_URL` defaults.
+- Import types/client from `@/generated/prisma/client` (or `@/generated/prisma/enums` for enums).
+- Use the shared `prisma` proxy from `src/lib/db.ts` in app code — not ad-hoc `new PrismaClient()`.
+- DB URL and migrations: `prisma.config.ts`, `prisma/schema.prisma`, `prisma/migrations/`.
+- Enforce roles and transitions in `src/lib/permissions.ts` and existing validators/services; API routes call `requireSession()` / `requireRole()` patterns used elsewhere.
+- No string-concatenated SQL; use Prisma APIs or parameterized raw queries.

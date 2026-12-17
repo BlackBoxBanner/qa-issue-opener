@@ -1,0 +1,36 @@
+---
+description: Local-only Prisma by default; destructive CLI requires explicit consent
+globs: prisma/**/*, prisma.config.ts, docker-compose.yml, src/app/api/admin/**/*, src/lib/db.ts
+alwaysApply: false
+---
+
+# Database safety
+
+Local Docker Postgres: `localhost:5433` (`docker compose up -d`). See README.
+
+## Target database
+
+Before any Prisma CLI or `npm run db:seed`, infer the target from `DATABASE_URL`.
+
+- **Safe without extra ask:** host `localhost` or `127.0.0.1` and port **5433** (local compose).
+- **Remote** (Neon, Vercel, cloud hostname): stop and ask the developer to confirm **production** or **UAT**, or to switch env to local. Do not run migrations or seed against remote by default.
+
+## Blocked without the developer's explicit message
+
+- `prisma migrate reset`
+- `db push --force-reset` or `--accept-data-loss`
+- Deleting migration folders or editing applied migration SQL in place
+
+For schema fixes on local: add a **new** migration via `npm run db:migrate`.
+
+## Allowed on local (after reviewing intent)
+
+- `npm run db:migrate`, `npm run db:generate`, `npm run db:seed` (seed creates users)
+
+## Production
+
+- `prisma migrate deploy` belongs in Vercel build (`vercel-build`). Do not run it against a remote DB unless the developer explicitly asks to deploy/migrate production.
+
+## Prisma AI checkpoint
+
+Never fabricate `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION`. Use only when the developer sent the exact consent text (see `.cursor/skills/prisma-cli/references/agent-safety.md`).

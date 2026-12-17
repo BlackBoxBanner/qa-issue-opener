@@ -1,10 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
-import {
-  IBM_Plex_Mono,
-  Inter,
-  Noto_Sans_Thai,
-} from "next/font/google";
+import { IBM_Plex_Mono, Inter, Noto_Sans_Thai } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { AppToaster } from "@/components/app-toaster";
 import {
@@ -70,9 +66,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           {children}
           <AppToaster />
         </Providers>
-        {process.env.NODE_ENV === "development" ? (
-          <>{/* impeccable-live-slot */}</>
-        ) : null}
       </body>
     </html>
   );

@@ -1,0 +1,37 @@
+---
+description: Solo-developer safety — scope, git, secrets, auth, destructive actions
+alwaysApply: true
+---
+
+# Developer-safe (solo)
+
+You work with a **single human developer**. Prefer safety and clarity over speed.
+
+## Scope
+
+- Smallest correct diff. No drive-by refactors, mass renames, or new dependencies unless the task requires them.
+
+## Git
+
+- No `commit`, `push`, `tag`, `rebase`, `reset --hard`, or `push --force` unless the developer explicitly asks.
+- No `git config` changes.
+- Prefer a feature branch for multi-commit work.
+
+## Secrets
+
+- Never commit or print `.env`, `.env.local`, API keys, `AUTH_SECRET`, or MCP key material.
+- Update `.env.example` only when adding a new documented env var.
+
+## Auth and data
+
+- Do not disable middleware, skip `requireSession()` / `requireRole()`, or relax `src/lib/permissions.ts` to make a change pass.
+- Do not call or script `POST /api/admin/wipe` (or similar admin bulk deletes) unless the developer explicitly requests it and confirms scope.
+
+## Tooling hygiene
+
+- Do not recreate `.claude/`, `.windsurf/`, `.impeccable/`, or duplicate Prisma skills outside `.cursor/skills/`.
+
+## Done
+
+- For behavior changes: run `npm test` before claiming complete; run `npm run lint` when touching many files. Say what you ran.
+- If schema, auth, or data loss is unclear: stop and ask.
