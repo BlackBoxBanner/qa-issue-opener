@@ -1,0 +1,13 @@
+---
+description: Core QA Issue Opener repo conventions
+alwaysApply: true
+---
+
+# Project
+
+- npm only (`package-lock.json`). No Yarn/pnpm lockfiles.
+- Read `node_modules/next/dist/docs/` before changing Next.js APIs.
+- Product: `docs/pms/`. Design tokens: `DESIGN.md`.
+- Prisma client is generated to `src/generated/prisma` — do not hand-edit. After schema changes: `npm run db:generate` and bump `PRISMA_CLIENT_REV` in `src/lib/db.ts`.
+- i18n: keep `src/i18n/messages/en.ts` and `src/i18n/messages/th.ts` in sync for UI copy.
+- Follow `developer-safe` for git, secrets, destructive actions, and when work is “done”.

@@ -1,0 +1,22 @@
+---
+description: Git workflow for solo developer — commits, PRs, branch hygiene
+alwaysApply: false
+---
+
+# Git (solo)
+
+When the developer asks to commit, push, or open a PR:
+
+1. Run `git status` and review the diff; summarize what will be included.
+2. Propose a clear commit message (why, not just what). One logical change per commit when they request commits.
+3. Do not commit files that likely contain secrets.
+
+## Pull requests
+
+- Use `gh` when they ask to create a PR. Include summary and test plan.
+- Do not merge unless they explicitly instruct you to.
+
+## Hard stops
+
+- No force-push to `main` or the default branch.
+- No amend/rebase tricks that rewrite pushed history unless they explicitly request it and conditions match their git safety rules.

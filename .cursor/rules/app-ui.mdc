@@ -1,0 +1,13 @@
+---
+description: App Router UI and feature component patterns
+globs: src/app/**/*.{ts,tsx}, src/features/**/*.{ts,tsx}, src/components/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# UI
+
+- Default to Server Components. Add `"use client"` only for state, effects, or browser-only APIs.
+- Feature screens live in `src/features/`; reusable primitives in `src/components/ui/`.
+- Match existing Tailwind + shadcn-style patterns (`src/components/ui/*`, `DESIGN.md` tokens).
+- Prefer Thai + English UI via `useLocale()` / message keys — not hardcoded strings in one language only.
+- Keep changes scoped; match surrounding naming and imports (`@/` alias).

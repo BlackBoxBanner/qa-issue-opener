@@ -2,21 +2,31 @@
 
 Production-ready issue tracking for QA testers and developers: create issues with media URLs, role-based workflows, per-issue chat, in-app notification bells, status dashboards, and an admin user-management panel.
 
+The product is evolving into **project management software (Scrum)**: projects, epics, sprints, backlog, board, and story points, while keeping bugs and test cases. Product definition and engineering phases live under **[`docs/pms/`](docs/pms/)**:
+
+| Document                                                           | Purpose                               |
+| ------------------------------------------------------------------ | ------------------------------------- |
+| [docs/pms/PRODUCT.md](docs/pms/PRODUCT.md)                         | Vision, personas, scope               |
+| [docs/pms/REQUIREMENTS.md](docs/pms/REQUIREMENTS.md)               | Functional requirements (`PMS-*` IDs) |
+| [docs/pms/IMPLEMENTATION_PLAN.md](docs/pms/IMPLEMENTATION_PLAN.md) | Phased build plan                     |
+
+The original QA-focused implementation notes remain in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+
 ## Stack
 
 - **Next.js 16** (App Router) + TypeScript + Tailwind CSS 4
 - **shadcn-style UI** (Radix primitives + `lucide-react` icons)
-- **Auth.js (NextAuth v5)** credentials auth with roles: `QA`, `DEVELOPER`, `ADMIN`
+- **Auth.js (NextAuth v5)** credentials auth with roles: `QA`, `DEVELOPER`, `PM`, `ADMIN`
 - **Prisma 7** + PostgreSQL (`@prisma/adapter-pg`)
 - Deploy target: **Vercel**
 
 ## Features
 
-| Role | Capabilities |
-|------|----------------|
-| QA | Create issues, view own + full list, edit until ack, reopen resolved/closed, chat, notifications, status dashboard |
-| Developer | Accept/assign, update status, chat, notifications, status dashboard |
-| Admin | All of the above + add/remove QA & developers + backend settings |
+| Role      | Capabilities                                                                                                       |
+| --------- | ------------------------------------------------------------------------------------------------------------------ |
+| QA        | Create issues, view own + full list, edit until ack, reopen resolved/closed, chat, notifications, status dashboard |
+| Developer | Accept/assign, update status, chat, notifications, status dashboard                                                |
+| Admin     | All of the above + add/remove QA & developers + backend settings                                                   |
 
 - Media is **URL-only** (no file uploads)
 - Notifications are **in-app only** (bell + polling)
@@ -60,11 +70,11 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ### Demo accounts
 
-| Username | Password | Role |
-|----------|----------|------|
-| `qa` | `P@ssw0rd` | QA |
-| `dev` | `P@ssw0rd` | Developer |
-| `admin` | `P@ssw0rd` | Admin |
+| Username | Password   | Role      |
+| -------- | ---------- | --------- |
+| `qa`     | `P@ssw0rd` | QA        |
+| `dev`    | `P@ssw0rd` | Developer |
+| `admin`  | `P@ssw0rd` | Admin     |
 
 Production seed creates only `admin` with password `P@ssw0rd` (override via `SEED_ADMIN_PASSWORD`).
 
