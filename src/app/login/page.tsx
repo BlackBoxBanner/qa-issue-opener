@@ -1,5 +1,30 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import LoginPage from "@/features/settings/login-page-client";
+import {
+  SITE_LOGIN_DESCRIPTION,
+  SITE_NAME,
+  SITE_TITLE,
+} from "@/lib/site-metadata";
+
+export const metadata: Metadata = {
+  title: "Sign in",
+  description: SITE_LOGIN_DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
+    description: SITE_LOGIN_DESCRIPTION,
+    url: "/login",
+    locale: "en_US",
+    alternateLocale: ["th_TH"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_LOGIN_DESCRIPTION,
+  },
+};
 
 function LoginFallback() {
   return (
