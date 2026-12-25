@@ -293,6 +293,11 @@ export async function getBacklogItem(id: string) {
       where: { backlogItemId: item.id },
       include: {
         owner: { select: userSelect },
+        sourceTask: { select: { id: true, code: true, kind: true } },
+        followUpTasks: {
+          select: { id: true, code: true, kind: true, status: true },
+          orderBy: { createdAt: "desc" },
+        },
         sprint: { select: { id: true, name: true, number: true, state: true } },
       },
       orderBy: [{ createdAt: "desc" }],
@@ -326,6 +331,8 @@ export async function getBacklogItem(id: string) {
       effortMinutes: task.effort ?? task.developerEffort ?? task.qaEffort,
       createdAt: task.createdAt.toISOString(),
       owner: task.owner,
+      sourceTask: task.sourceTask,
+      followUpTasks: task.followUpTasks,
       sprint: task.sprint,
     })),
     activity: activity.map((row) => ({

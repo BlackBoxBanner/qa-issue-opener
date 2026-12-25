@@ -449,12 +449,14 @@ export function DashboardClient({
                       })}
                     </p>
                   </div>
-                  <div className="shrink-0 self-start sm:self-auto">
+                  <div className="flex shrink-0 flex-wrap items-center gap-1.5 self-start sm:self-auto">
+                    <StatusBadge status={issue.status} kind="issue" />
                     <PlanningBadge
                       state={backlogPlanningState({
                         sprintId: issue.sprintId,
                         sprintCompletedId: issue.sprintCompletedId,
                         taskStatuses: issue.taskStatuses ?? [],
+                        status: issue.status,
                       })}
                       sprintName={issue.sprintName}
                     />

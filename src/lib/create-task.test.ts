@@ -5,6 +5,8 @@ import { PullTaskError } from "./pull-task";
 import type { AppRole } from "./types";
 import {
   assertCanCreateTask,
+  canCreateUnassignedQaTask,
+  canSendBackToBugOwner,
   defaultTaskDetails,
   defaultTaskStatus,
   defaultTaskTitle,
@@ -133,7 +135,29 @@ describe("task template defaults", () => {
   it("names the work type from the actor kind, not the parent title", () => {
     assert.equal(defaultTaskTitle("DEV"), "พัฒนา");
     assert.equal(defaultTaskTitle("QA"), "ทดสอบ");
+    assert.equal(defaultTaskTitle("PM"), "วางแผน");
     assert.equal(defaultTaskTitle("DEV", "PM"), "วางแผน");
+    assert.equal(taskKindForRole("PM"), "PM");
+    assert.equal(taskKindForRole("QA"), "QA");
+    assert.equal(taskKindForRole("DEVELOPER"), "DEV");
+    assert.equal(canCreateUnassignedQaTask("PBI"), true);
+    assert.equal(canCreateUnassignedQaTask("BUG"), false);
+    assert.equal(
+      canSendBackToBugOwner({
+        backlogItemKind: "BUG",
+        createdByRole: "QA",
+        createdById: "qa_1",
+      }),
+      true,
+    );
+    assert.equal(
+      canSendBackToBugOwner({
+        backlogItemKind: "BUG",
+        createdByRole: "PM",
+        createdById: "pm_1",
+      }),
+      false,
+    );
   });
 
   it("strips a copied parent title from the visible task heading", () => {

@@ -9,7 +9,7 @@ import {
 } from "@/lib/pull-task";
 import type { AppRole } from "@/lib/types";
 
-export const TASK_KIND_VALUES = ["DEV", "QA"] as const;
+export const TASK_KIND_VALUES = ["DEV", "QA", "PM"] as const;
 export type TaskKind = (typeof TASK_KIND_VALUES)[number];
 
 export function isTaskKind(value: string): value is TaskKind {
@@ -17,7 +17,27 @@ export function isTaskKind(value: string): value is TaskKind {
 }
 
 export function taskKindForRole(role: AppRole): TaskKind {
-  return role === "QA" ? "QA" : "DEV";
+  if (role === "QA") return "QA";
+  if (role === "PM") return "PM";
+  return "DEV";
+}
+
+/** PBI DEV/PM tasks spawn an unassigned QA task; no test case required to hand off. */
+export function canCreateUnassignedQaTask(backlogItemKind: string): boolean {
+  return backlogItemKind === "PBI";
+}
+
+/** BUG created by QA routes back directly to the bug owner; no test case required to hand off. */
+export function canSendBackToBugOwner(input: {
+  backlogItemKind: string;
+  createdByRole?: string | null;
+  createdById?: string | null;
+}): boolean {
+  return (
+    input.backlogItemKind === "BUG" &&
+    Boolean(input.createdById) &&
+    input.createdByRole === "QA"
+  );
 }
 
 export type CreateTaskAction =
@@ -97,7 +117,7 @@ export function defaultTaskDetails(item: BacklogTaskSource): string {
 
 export function defaultTaskTitle(kind: TaskKind, role?: AppRole): string {
   if (kind === "QA") return "ทดสอบ";
-  if (role === "PM") return "วางแผน";
+  if (kind === "PM" || role === "PM") return "วางแผน";
   return "พัฒนา";
 }
 

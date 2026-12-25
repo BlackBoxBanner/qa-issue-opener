@@ -278,7 +278,7 @@ function QaNeedsTestingSection({
                   <p className="mt-0.5 text-xs text-[var(--muted)]">
                     {t("tasks.parentBanner")}: {task.backlogItem.code}{" "}
                     {task.backlogItem.title} · {task.sprint.name} ·{" "}
-                    {task.owner.name} ·{" "}
+                    {task.owner?.name ?? t("common.unassigned")} ·{" "}
                     {formatDistanceToNow(new Date(task.updatedAt), {
                       addSuffix: true,
                       locale: dateLocale,
@@ -493,6 +493,7 @@ export function ReportClient({
                           sprintId: item.sprintId,
                           sprintCompletedId: item.sprintCompletedId,
                           taskStatuses: item.taskStatuses ?? [],
+                          status: item.status,
                         })}
                       />
                     </div>
@@ -834,6 +835,7 @@ export function ReportClient({
                             sprintId: item.sprintId,
                             sprintCompletedId: item.sprintCompletedId,
                             taskStatuses: item.taskStatuses ?? [],
+                            status: item.status,
                           })}
                         />
                         <ScopeBadge scope={item.scope} />

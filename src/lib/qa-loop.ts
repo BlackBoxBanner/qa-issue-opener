@@ -45,7 +45,7 @@ export function qaResultStatus(result: QaResult): TaskStatus {
 
 export function assertCanHandoffToQa(input: {
   role: AppRole;
-  ownerId: string;
+  ownerId: string | null;
   userId: string;
   from: TaskStatus;
   projectStatus: string;
@@ -91,6 +91,32 @@ export function assertCanRecordQaResult(input: {
     throw new QaLoopError(`Cannot move task from ${input.from} to ${to}`);
   }
   return to;
+}
+
+/**
+ * QA tasks require at least one linked TestCase before recording a pass/fail result.
+ * DEV/PM handoff to QA does NOT require a test case.
+ */
+export function assertQaHasTestCases(
+  taskKind: string,
+  testCaseCount: number,
+): void {
+  if (taskKind === "QA" && testCaseCount < 1) {
+    throw new QaLoopError(
+      "Link at least one test case before recording a QA result",
+    );
+  }
+}
+
+/**
+ * Pick the exact DEV task to reopen when QA resends a failure/bug back to development:
+ * prefer the direct `sourceTaskId` link so other developers on the same PBI/BUG are untouched.
+ */
+export function resolveDevTaskTargetId(
+  sourceTaskId: string | null | undefined,
+  fallbackDevTaskId: string | null | undefined,
+): string | null {
+  return sourceTaskId ?? fallbackDevTaskId ?? null;
 }
 
 /**

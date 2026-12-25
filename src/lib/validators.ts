@@ -104,6 +104,11 @@ const legacyTestCaseCodeSchema = z
       "Code may only contain letters, numbers, dots, underscores, and hyphens",
   });
 
+const backlogItemIdSchema = z.union([
+  z.string().cuid(),
+  z.string().regex(/^bli_[a-z0-9]+$/i, "Invalid backlog item id"),
+]);
+
 export const testCaseCreateSchema = z.object({
   feature: testCaseCodeSegmentSchema,
   page: testCaseCodeSegmentSchema,
@@ -123,7 +128,7 @@ export const testCaseCreateSchema = z.object({
     .optional(),
   issueId: z.string().cuid().nullable().optional(),
   taskId: z.string().cuid().nullable().optional(),
-  backlogItemId: z.string().cuid().nullable().optional(),
+  backlogItemId: backlogItemIdSchema.nullable().optional(),
 });
 
 export const testCaseUpdateSchema = z
@@ -147,7 +152,7 @@ export const testCaseUpdateSchema = z
       .optional(),
     issueId: z.string().cuid().nullable().optional(),
     taskId: z.string().cuid().nullable().optional(),
-    backlogItemId: z.string().cuid().nullable().optional(),
+    backlogItemId: backlogItemIdSchema.nullable().optional(),
   })
   .superRefine((value, ctx) => {
     const hasFeature = value.feature !== undefined;
@@ -445,8 +450,8 @@ export const backlogItemUpdateSchema = z.object({
     ])
     .optional(),
   rank: z.number().int().min(1).max(1_000_000).optional(),
-  beforeId: z.string().cuid().optional(),
-  afterId: z.string().cuid().optional(),
+  beforeId: backlogItemIdSchema.optional(),
+  afterId: backlogItemIdSchema.optional(),
   sprintId: z.string().min(1).nullable().optional(),
   assigneeId: z.string().cuid().nullable().optional(),
 });
@@ -502,7 +507,7 @@ export const functionalRequirementCreateSchema = z.object({
     .max(20)
     .default([])
     .transform((urls) => [...new Set(urls)]),
-  backlogItemId: z.string().cuid().nullable().optional(),
+  backlogItemId: backlogItemIdSchema.nullable().optional(),
 });
 
 export const functionalRequirementUpdateSchema = z.object({
@@ -527,7 +532,7 @@ export const functionalRequirementUpdateSchema = z.object({
     .max(20)
     .transform((urls) => [...new Set(urls)])
     .optional(),
-  backlogItemId: z.string().cuid().nullable().optional(),
+  backlogItemId: backlogItemIdSchema.nullable().optional(),
 });
 
 const sprintCalendarDate = z
@@ -569,7 +574,7 @@ export const taskCreateSchema = z.object({
   description: z.string().trim().max(10_000).optional(),
   relatedLinks: z.array(httpUrl).max(20).optional(),
   startDate: calendarDateField,
-  kind: z.enum(["DEV", "QA"]).optional(),
+  kind: z.enum(["DEV", "QA", "PM"]).optional(),
   status: z
     .enum(["TODO", "IN_PROGRESS", "IN_QA", "FAILED_QA", "DONE", "CANCELLED"])
     .optional(),
@@ -587,6 +592,17 @@ export const taskUpdateSchema = z.object({
 
 export const taskCompleteSchema = z.object({
   effortMinutes: z.number().int().positive().max(10_080),
+});
+
+export const taskSendToQaSchema = z.object({
+  effortMinutes: z.number().int().positive().max(10_080),
+  note: z.string().trim().max(4000).optional(),
+  title: z.string().trim().max(160).optional(),
+});
+
+export const taskResendToDevSchema = z.object({
+  qaEffortMinutes: z.number().int().positive().max(10_080),
+  note: z.string().trim().min(1).max(4000),
 });
 
 export const taskStatusSchema = z.object({

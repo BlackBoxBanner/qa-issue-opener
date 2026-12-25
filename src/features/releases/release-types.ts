@@ -43,7 +43,7 @@ export type ReleaseAssignedTask = {
   status: TaskStatus;
   completedAt: string | null;
   releaseId: string | null;
-  owner: { id: string; name: string };
+  owner: { id: string; name: string } | null;
   backlogItem: {
     id: string;
     kind: "PBI" | "BUG";

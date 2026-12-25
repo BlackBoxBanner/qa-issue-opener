@@ -4,6 +4,7 @@ import { signOut } from "next-auth/react";
 import {
   CalendarRange,
   ClipboardList,
+  Clock,
   Columns3,
   FolderKanban,
   Rocket,
@@ -21,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import {
+  Suspense,
   useEffect,
   useId,
   useMemo,
@@ -28,7 +30,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { AppearanceToggles } from "@/components/appearance-toggles";
 import { NotificationBell } from "@/components/notification-bell";
 import {
@@ -41,9 +43,11 @@ import { useT } from "@/i18n/locale-provider";
 import { roleLabel } from "@/i18n/labels";
 import { cn } from "@/lib/utils";
 import { homePathForRole } from "@/lib/home-path";
+import { canViewProjectSection } from "@/lib/project-access";
+import type { ProjectNavEntry } from "@/lib/services/projects";
 import type { AppRole } from "@/lib/types";
 
-type NavSection = "work" | "account" | "manage";
+type NavSection = "work" | "project" | "account" | "manage";
 
 type NavItem = {
   href: string;
@@ -56,9 +60,137 @@ type NavItem = {
 
 const SECTION_LABEL: Record<NavSection, string> = {
   work: "nav.sectionWork",
+  project: "tickets.project",
   account: "nav.sectionAccount",
   manage: "nav.admin",
 };
+
+function projectIdFromPathname(pathname: string): string | null {
+  const match = pathname.match(/^\/projects\/([^/]+)/);
+  return match?.[1] ?? null;
+}
+
+function buildProjectNavItems(
+  project: ProjectNavEntry,
+  isAdmin: boolean,
+): NavItem[] {
+  const canSee = (
+    section: ProjectNavEntry["visibleSections"][number],
+  ) =>
+    isAdmin ||
+    canViewProjectSection(
+      { isAdmin: false, visibleSections: project.visibleSections },
+      section,
+    );
+
+  const items: NavItem[] = [
+    {
+      href: `/projects/${project.id}`,
+      labelKey: "projects.navOverview",
+      icon: FolderKanban,
+      section: "project",
+      match: (pathname) => pathname === `/projects/${project.id}`,
+    },
+  ];
+
+  if (canSee("tickets")) {
+    items.push({
+      href: `/tickets?project=${project.id}`,
+      labelKey: "nav.tickets",
+      icon: Inbox,
+      section: "project",
+      match: (pathname) =>
+        pathname === "/tickets" || pathname.startsWith("/tickets/"),
+    });
+  }
+  if (canSee("backlog")) {
+    items.push({
+      href: `/projects/${project.id}/backlog`,
+      labelKey: "nav.backlog",
+      icon: Layers,
+      section: "project",
+      match: (pathname) =>
+        pathname === `/projects/${project.id}/backlog` ||
+        pathname.startsWith(`/projects/${project.id}/backlog/`) ||
+        pathname === "/backlog" ||
+        pathname.startsWith("/backlog/"),
+    });
+    items.push({
+      href: `/projects/${project.id}/requirements`,
+      labelKey: "nav.requirements",
+      icon: FileText,
+      section: "project",
+      match: (pathname) =>
+        pathname === `/projects/${project.id}/requirements` ||
+        pathname === "/requirements",
+    });
+  }
+  if (canSee("sprints")) {
+    items.push({
+      href: `/projects/${project.id}/sprints`,
+      labelKey: "nav.sprints",
+      icon: CalendarRange,
+      section: "project",
+      match: (pathname) =>
+        pathname === `/projects/${project.id}/sprints` ||
+        pathname.startsWith("/sprints/"),
+    });
+  }
+  if (canSee("board")) {
+    items.push({
+      href: `/projects/${project.id}/board`,
+      labelKey: "nav.board",
+      icon: Columns3,
+      section: "project",
+      match: (pathname) =>
+        pathname === `/projects/${project.id}/board` || pathname === "/board",
+    });
+  }
+  if (canSee("releases")) {
+    items.push({
+      href: `/projects/${project.id}/releases`,
+      labelKey: "nav.releases",
+      icon: Rocket,
+      section: "project",
+      match: (pathname) =>
+        pathname === `/projects/${project.id}/releases` ||
+        pathname.startsWith("/releases/"),
+    });
+  }
+  if (canSee("test_cases")) {
+    items.push({
+      href: "/test-cases",
+      labelKey: "nav.testCases",
+      icon: ClipboardList,
+      section: "project",
+      match: (pathname) =>
+        pathname === "/test-cases" || pathname.startsWith("/test-cases/"),
+    });
+  }
+  if (canSee("progress")) {
+    items.push({
+      href: `/progress?project=${project.id}`,
+      labelKey: "nav.progress",
+      icon: FileBarChart2,
+      section: "project",
+      match: (pathname) => pathname === "/progress",
+    });
+  }
+  return items;
+}
+
+function QueryProjectReader({
+  onChange,
+}: {
+  onChange: (projectId: string | null) => void;
+}) {
+  const searchParams = useSearchParams();
+  const projectParam = searchParams.get("project");
+  useEffect(() => {
+    onChange(projectParam);
+  }, [projectParam, onChange]);
+  return null;
+}
 
 const links: NavItem[] = [
   {
@@ -81,6 +213,13 @@ const links: NavItem[] = [
     icon: FileBarChart2,
     roles: ["PM", "ADMIN"],
     section: "work",
+  },
+  {
+    href: "/work-log",
+    labelKey: "nav.workLog",
+    icon: Clock,
+    section: "work",
+    match: (pathname) => pathname.startsWith("/work-log"),
   },
   {
     href: "/projects",
@@ -229,10 +368,12 @@ function NavRowIcon({
 function SideNav({
   nav,
   pathname,
+  activeProject,
   onNavigate,
 }: {
   nav: NavItem[];
   pathname: string;
+  activeProject: ProjectNavEntry | null;
   onNavigate?: () => void;
 }) {
   const t = useT();
@@ -255,6 +396,7 @@ function SideNav({
     <nav className="flex flex-col" aria-label={t("nav.primary")}>
       {sections.map((group, groupIndex) => {
         const headingId = `${idPrefix}-${group.section}-${groupIndex}`;
+        const isProjectGroup = group.section === "project" && activeProject;
         return (
           <div
             key={headingId}
@@ -262,15 +404,35 @@ function SideNav({
             aria-labelledby={headingId}
             className="flex flex-col"
           >
-            <p
-              id={headingId}
-              className={cn(
-                "px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--muted)]",
-                groupIndex > 0 ? "pt-4" : "pt-1.5",
-              )}
-            >
-              {t(SECTION_LABEL[group.section])}
-            </p>
+            {isProjectGroup ? (
+              <div
+                className={cn(
+                  "px-2.5 pb-1.5",
+                  groupIndex > 0 ? "pt-4" : "pt-1.5",
+                )}
+              >
+                <p
+                  id={headingId}
+                  className="truncate text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--primary)]"
+                >
+                  {activeProject.key} · {activeProject.name}
+                </p>
+                <p className="truncate text-[11px] text-[var(--muted)]">
+                  {activeProject.customRoleName ||
+                    roleLabel(activeProject.effectiveRole, t)}
+                </p>
+              </div>
+            ) : (
+              <p
+                id={headingId}
+                className={cn(
+                  "px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--muted)]",
+                  groupIndex > 0 ? "pt-4" : "pt-1.5",
+                )}
+              >
+                {t(SECTION_LABEL[group.section])}
+              </p>
+            )}
             {group.items.map((link) => {
               const active = isActive(link, pathname);
               return (
@@ -344,6 +506,7 @@ function SidebarFooter({
 function SidebarChrome({
   nav,
   pathname,
+  activeProject,
   user,
   orgName,
   orgNameSlot,
@@ -352,6 +515,7 @@ function SidebarChrome({
 }: {
   nav: NavItem[];
   pathname: string;
+  activeProject: ProjectNavEntry | null;
   user: { name: string; username: string; role: AppRole };
   orgName: string;
   orgNameSlot?: ReactNode;
@@ -372,7 +536,12 @@ function SidebarChrome({
         </PendingNavLink>
       </div>
       <div className="flex-1 overflow-y-auto px-1">
-        <SideNav nav={nav} pathname={pathname} onNavigate={onNavigate} />
+        <SideNav
+          nav={nav}
+          pathname={pathname}
+          activeProject={activeProject}
+          onNavigate={onNavigate}
+        />
       </div>
       <SidebarFooter user={user} t={t} />
     </>
@@ -382,17 +551,20 @@ function SidebarChrome({
 export function AppShell({
   children,
   user,
+  projects = [],
   orgName = "QA Issue Opener",
   orgNameSlot,
 }: {
   children: React.ReactNode;
   user: { name: string; username: string; role: AppRole };
+  projects?: ProjectNavEntry[];
   orgName?: string;
   /** Streamed org name (e.g. Suspense); falls back to orgName string. */
   orgNameSlot?: ReactNode;
 }) {
   const t = useT();
   const pathname = usePathname();
+  const [queryProjectId, setQueryProjectId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [backdropReady, setBackdropReady] = useState(false);
   const [menuPath, setMenuPath] = useState(pathname);
@@ -409,14 +581,46 @@ export function AppShell({
     setBackdropReady(false);
   }
 
+  const activeProjectId = projectIdFromPathname(pathname) ?? queryProjectId;
+  const activeProject = useMemo(
+    () =>
+      activeProjectId
+        ? (projects.find((p) => p.id === activeProjectId) ?? null)
+        : null,
+    [projects, activeProjectId],
+  );
+
   const nav = useMemo(() => {
     if (user.role === "ADMIN") {
-      return links.filter((link) => !link.roles || link.roles.includes("ADMIN"));
+      const base = links.filter(
+        (link) => !link.roles || link.roles.includes("ADMIN"),
+      );
+      if (!activeProject) return base;
+      const projectItems = buildProjectNavItems(activeProject, true);
+      const workItems = base.filter(
+        (link) =>
+          link.section === "work" &&
+          (link.href === "/dashboard" ||
+            link.href === "/projects" ||
+            link.href === "/work-log"),
+      );
+      const rest = base.filter((link) => link.section !== "work");
+      return [...workItems, ...projectItems, ...rest];
     }
-    return links.filter(
-      (link) => link.href === "/projects" || link.href === "/settings",
+
+    const workLinks = links.filter(
+      (link) => link.href === "/projects" || link.href === "/work-log",
     );
-  }, [user.role]);
+    const settingsLink = links.filter((link) => link.href === "/settings");
+    if (!activeProject) {
+      return [...workLinks, ...settingsLink];
+    }
+    return [
+      ...workLinks,
+      ...buildProjectNavItems(activeProject, false),
+      ...settingsLink,
+    ];
+  }, [user.role, activeProject]);
 
   const warmHrefs = useMemo(
     () => [...new Set(nav.map((link) => link.href))],
@@ -464,6 +668,7 @@ export function AppShell({
   const sidebarProps = {
     nav,
     pathname,
+    activeProject,
     user,
     orgName,
     orgNameSlot,
@@ -472,6 +677,9 @@ export function AppShell({
 
   return (
     <NavigationPendingProvider>
+      <Suspense fallback={null}>
+        <QueryProjectReader onChange={setQueryProjectId} />
+      </Suspense>
       <div className="flex h-dvh w-full overflow-hidden bg-[var(--panel)]">
         <a
           href="#main-content"

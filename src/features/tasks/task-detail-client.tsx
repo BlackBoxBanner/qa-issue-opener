@@ -2,6 +2,7 @@
 
 import { FormEvent, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { X } from "lucide-react";
 import { toast } from "sonner";
 import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { SeverityBadge } from "@/components/severity-badge";
@@ -21,8 +22,14 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/i18n/locale-provider";
 import { mapApiError } from "@/i18n/labels";
-import { defaultTaskDetails, visibleTaskTitle } from "@/lib/create-task";
 import {
+  canCreateUnassignedQaTask,
+  canSendBackToBugOwner,
+  defaultTaskDetails,
+  visibleTaskTitle,
+} from "@/lib/create-task";
+import {
+  canClaimTask,
   canDeleteTask,
   canManageTestCases,
   canPullBacklogItem,
@@ -70,7 +77,16 @@ export function TaskDetailClient({
   const canPull = canPullBacklogItem(userRole);
   const canEdit = canUpdateTask(userRole, task.ownerId, userId);
   const canDelete = canDeleteTask(userRole, task.ownerId, userId);
+  const canClaim = canClaimTask(userRole, task.kind, task.ownerId);
   const canLinkCases = canManageTestCases(userRole);
+  const isPbiHandoff = canCreateUnassignedQaTask(task.backlogItem.kind);
+  const isBugBackToOwner = canSendBackToBugOwner({
+    backlogItemKind: task.backlogItem.kind,
+    createdByRole: task.backlogItem.createdBy?.role,
+    createdById: task.backlogItem.createdById ?? task.backlogItem.createdBy?.id,
+  });
+  const missingQaTestCases =
+    task.kind === "QA" && task.testCases.length === 0;
   const showComplete =
     canEdit &&
     task.kind !== "QA" &&
@@ -195,11 +211,32 @@ export function TaskDetailClient({
       setError(t("errors.qaEffortRequired"));
       return;
     }
+    if (isPbiHandoff || isBugBackToOwner) {
+      const ok = await postJson(
+        `/api/tasks/${task.id}/send-to-qa`,
+        { effortMinutes: minutes },
+        isBugBackToOwner
+          ? "toasts.taskSentToBugOwner"
+          : "toasts.qaTaskCreatedUnassigned",
+        t("errors.failedToCompleteTask"),
+      );
+      if (ok) router.refresh();
+      return;
+    }
     await postJson(
       `/api/tasks/${task.id}/complete`,
       { effortMinutes: minutes },
       "toasts.taskHandedToQa",
       t("errors.failedToCompleteTask"),
+    );
+  }
+
+  async function onClaim() {
+    await postJson(
+      `/api/tasks/${task.id}/claim`,
+      {},
+      "toasts.taskClaimed",
+      t("errors.updateFailed"),
     );
   }
 
@@ -209,11 +246,27 @@ export function TaskDetailClient({
       setError(t("errors.qaEffortRequired"));
       return;
     }
+    if (missingQaTestCases) {
+      setError(t("tasks.qaTestCaseRequired"));
+      return;
+    }
     if (result === "fail" && !qaNote.trim()) {
       setError(t("tasks.qaFailNoteRequired"));
       return;
     }
     setQaFailConfirmOpen(false);
+    if (result === "fail" && task.kind === "QA") {
+      await postJson(
+        `/api/tasks/${task.id}/resend-to-dev`,
+        {
+          qaEffortMinutes: minutes,
+          note: qaNote.trim(),
+        },
+        "toasts.taskResentToDev",
+        t("errors.failedToRecordQa"),
+      );
+      return;
+    }
     await postJson(
       `/api/tasks/${task.id}/qa-result`,
       {
@@ -262,6 +315,34 @@ export function TaskDetailClient({
       return;
     }
     toast.success(t("toasts.testCaseLinked"));
+    router.refresh();
+  }
+
+  async function unlinkTestCase(testCase: TaskLinkedTestCase) {
+    if (linking) return;
+    setLinking(true);
+    const res = await fetch(`/api/test-cases/${testCase.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        taskId: null,
+        backlogItemId: null,
+      }),
+    });
+    setLinking(false);
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      toast.error(
+        mapApiError(
+          typeof data.error === "string"
+            ? data.error
+            : "Could not unlink test case",
+          t,
+        ),
+      );
+      return;
+    }
+    toast.success(t("toasts.testCaseUnlinked"));
     router.refresh();
   }
 
@@ -387,13 +468,61 @@ export function TaskDetailClient({
               )}
             </DetailRow>
             <DetailRow label={t("tasks.colOwner")}>
-              <span className="inline-flex items-center gap-2">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[10px] font-semibold text-[var(--primary)]">
-                  {task.owner.name.slice(0, 1).toUpperCase()}
+              {task.owner ? (
+                <span className="inline-flex items-center gap-2">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[10px] font-semibold text-[var(--primary)]">
+                    {task.owner.name.slice(0, 1).toUpperCase()}
+                  </span>
+                  <span className="truncate">{task.owner.name}</span>
                 </span>
-                <span className="truncate">{task.owner.name}</span>
-              </span>
+              ) : (
+                <span className="inline-flex flex-wrap items-center gap-2">
+                  <span className="text-[var(--muted)]">
+                    {t("common.unassigned")}
+                  </span>
+                  {canClaim ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-6 px-2 text-[11px]"
+                      disabled={pending}
+                      onClick={() => void onClaim()}
+                    >
+                      {t("tasks.claimTask")}
+                    </Button>
+                  ) : null}
+                </span>
+              )}
             </DetailRow>
+            <DetailRow label={t("tasks.colKind")}>
+              <span className="font-mono text-[12px]">{task.kind}</span>
+            </DetailRow>
+            {task.sourceTask ? (
+              <DetailRow label={t("tasks.sourceTaskLabel")}>
+                <HoverPrefetchLink
+                  href={`/tasks/${task.sourceTask.id}`}
+                  className="font-mono text-[12px] text-[var(--primary)] hover:underline"
+                >
+                  {task.sourceTask.code}
+                </HoverPrefetchLink>
+              </DetailRow>
+            ) : null}
+            {(task.followUpTasks ?? []).length > 0 ? (
+              <DetailRow label={t("tasks.followUpTasksLabel")}>
+                <span className="flex flex-wrap gap-1.5">
+                  {(task.followUpTasks ?? []).map((ft) => (
+                    <HoverPrefetchLink
+                      key={ft.id}
+                      href={`/tasks/${ft.id}`}
+                      className="font-mono text-[12px] text-[var(--primary)] hover:underline"
+                    >
+                      {ft.code}
+                    </HoverPrefetchLink>
+                  ))}
+                </span>
+              </DetailRow>
+            ) : null}
             <DetailRow label={t("tasks.colCreated")}>
               {task.createdAt?.slice(0, 10) ?? "—"}
             </DetailRow>
@@ -510,9 +639,23 @@ export function TaskDetailClient({
 
       {showComplete ? (
         <section className="space-y-3 rounded-[var(--radius-panel)] border border-[var(--border)] p-4">
-          <h2 className="text-sm font-semibold">{t("tasks.completeTitle")}</h2>
+          <h2 className="text-sm font-semibold">
+            {isBugBackToOwner
+              ? t("tasks.sendToBugOwnerTitle")
+              : isPbiHandoff
+                ? t("tasks.createQaTaskTitle")
+                : t("tasks.completeTitle")}
+          </h2>
           <p className="text-xs text-[var(--muted)]">
-            {t("tasks.completeHint")}
+            {isBugBackToOwner
+              ? t("tasks.sendToBugOwnerHint", {
+                  name:
+                    task.backlogItem.createdBy?.name ??
+                    t("common.unassigned"),
+                })
+              : isPbiHandoff
+                ? t("tasks.createQaTaskHint")
+                : t("tasks.completeHint")}
           </p>
           <form onSubmit={onComplete} className="space-y-3">
             <div className="max-w-xs space-y-1.5">
@@ -530,7 +673,15 @@ export function TaskDetailClient({
               />
             </div>
             <Button type="submit" disabled={pending}>
-              {t("tasks.markDone")}
+              {isBugBackToOwner
+                ? t("tasks.sendToBugOwnerButton", {
+                    name:
+                      task.backlogItem.createdBy?.name ??
+                      t("common.unassigned"),
+                  })
+                : isPbiHandoff
+                  ? t("tasks.createQaTaskButton")
+                  : t("tasks.markDone")}
             </Button>
           </form>
         </section>
@@ -542,6 +693,14 @@ export function TaskDetailClient({
           <p className="text-xs text-[var(--muted)]">
             {t("tasks.qaResultHint")}
           </p>
+          {missingQaTestCases ? (
+            <p
+              role="status"
+              className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--ink)]"
+            >
+              {t("tasks.qaTestCaseRequired")}
+            </p>
+          ) : null}
           <div className="max-w-xs space-y-1.5">
             <Label htmlFor="qa-effort" required>
               {t("tasks.colEffort")}
@@ -568,7 +727,7 @@ export function TaskDetailClient({
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"
-              disabled={pending}
+              disabled={pending || missingQaTestCases}
               onClick={() => void onQaResult("pass")}
             >
               {t("tasks.qaPass")}
@@ -576,7 +735,7 @@ export function TaskDetailClient({
             <Button
               type="button"
               variant="secondary"
-              disabled={pending}
+              disabled={pending || missingQaTestCases}
               onClick={() => {
                 if (!qaNote.trim()) {
                   setError(t("tasks.qaFailNoteRequired"));
@@ -586,8 +745,20 @@ export function TaskDetailClient({
                 setQaFailConfirmOpen(true);
               }}
             >
-              {t("tasks.qaFail")}
+              {task.kind === "QA"
+                ? t("tasks.resendToDev")
+                : t("tasks.qaFail")}
             </Button>
+            {task.kind === "QA" && task.backlogItem.kind === "PBI" ? (
+              <HoverPrefetchLink
+                href={`/issues/new?project=${task.projectId}`}
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "default" }),
+                )}
+              >
+                {t("tasks.createBugFromTest")}
+              </HoverPrefetchLink>
+            ) : null}
           </div>
           <ConfirmDialog
             open={qaFailConfirmOpen}
@@ -622,9 +793,41 @@ export function TaskDetailClient({
       <section className="rounded-[var(--radius-panel)] border border-[var(--border)]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] px-4 py-3">
           <div>
-            <h2 className="text-sm font-semibold">
-              {t("tasks.linkedTestCases")}
-            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-semibold">
+                {t("tasks.linkedTestCases")} ({task.testCases.length})
+              </h2>
+              {task.testCases.length > 0 ? (() => {
+                const passCount = task.testCases.filter((tc) => tc.status === "PASS").length;
+                const failCount = task.testCases.filter((tc) => tc.status === "FAIL").length;
+                const warnCount = task.testCases.filter((tc) => tc.status === "WARNING").length;
+                const notRunCount = task.testCases.filter((tc) => tc.status === "NOT_RUN").length;
+                return (
+                  <span className="flex flex-wrap items-center gap-1.5 text-[11px] tabular-nums text-[var(--muted)]">
+                    {passCount > 0 ? (
+                      <span className="rounded-[var(--radius-chip)] bg-[var(--surface)] px-1.5 py-0.5 text-[var(--mark-resolved)]">
+                        {passCount} PASS
+                      </span>
+                    ) : null}
+                    {failCount > 0 ? (
+                      <span className="rounded-[var(--radius-chip)] bg-[var(--surface)] px-1.5 py-0.5 text-[var(--danger)]">
+                        {failCount} FAIL
+                      </span>
+                    ) : null}
+                    {warnCount > 0 ? (
+                      <span className="rounded-[var(--radius-chip)] bg-[var(--surface)] px-1.5 py-0.5 text-[var(--ink)]">
+                        {warnCount} WARN
+                      </span>
+                    ) : null}
+                    {notRunCount > 0 ? (
+                      <span className="rounded-[var(--radius-chip)] bg-[var(--surface)] px-1.5 py-0.5">
+                        {notRunCount} NOT RUN
+                      </span>
+                    ) : null}
+                  </span>
+                );
+              })() : null}
+            </div>
             <p className="mt-0.5 text-xs text-[var(--muted)]">
               {t("tasks.linkedTestCasesHint")}
             </p>
@@ -659,27 +862,144 @@ export function TaskDetailClient({
           ) : (
             <ul className="divide-y divide-[var(--border)] rounded-md border border-[var(--border)]">
               {task.testCases.map((testCase) => (
-                <li key={testCase.id}>
+                <li
+                  key={testCase.id}
+                  className="flex items-center justify-between gap-2 px-3 py-2.5 hover:bg-[var(--hover)]"
+                >
                   <HoverPrefetchLink
                     href={`/test-cases/${testCase.id}`}
-                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 hover:bg-[var(--hover)]"
+                    className="flex min-w-0 flex-1 flex-col gap-1"
                   >
-                    <div className="min-w-0">
-                      <span className="font-mono text-[12px] text-[var(--muted)]">
-                        {testCase.code}
-                      </span>{" "}
-                      <span className="text-sm font-medium">
-                        {testCase.title}
-                      </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="font-mono text-[12px] text-[var(--muted)]">
+                          {testCase.code}
+                        </span>{" "}
+                        <span className="text-sm font-medium text-[var(--ink)]">
+                          {testCase.title}
+                        </span>
+                        {testCase.feature || testCase.page || testCase.suite ? (
+                          <span className="ml-2 rounded-[var(--radius-chip)] bg-[var(--surface)] px-1.5 py-0.5 text-[11px] text-[var(--muted)]">
+                            {testCase.feature && testCase.page
+                              ? `${testCase.feature} · ${testCase.page}`
+                              : testCase.suite}
+                          </span>
+                        ) : null}
+                      </div>
+                      <StatusBadge status={testCase.status} kind="testCase" />
                     </div>
-                    <StatusBadge status={testCase.status} kind="testCase" />
+                    {testCase.steps?.trim() || testCase.expectedResult?.trim() ? (
+                      <div className="space-y-0.5 text-xs text-[var(--muted)]">
+                        {testCase.steps?.trim() ? (
+                          <p className="line-clamp-1">
+                            <span className="font-medium text-[var(--ink)]/80">
+                              {t("testCases.stepsLabel")}:
+                            </span>{" "}
+                            {testCase.steps.trim()}
+                          </p>
+                        ) : null}
+                        {testCase.expectedResult?.trim() ? (
+                          <p className="line-clamp-1">
+                            <span className="font-medium text-[var(--ink)]/80">
+                              {t("testCases.expectedResultLabel")}:
+                            </span>{" "}
+                            {testCase.expectedResult.trim()}
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </HoverPrefetchLink>
+                  {canLinkCases ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 shrink-0 text-[var(--muted)] hover:text-[var(--danger)]"
+                      disabled={linking}
+                      aria-label={t("tasks.unlinkTestCase")}
+                      title={t("tasks.unlinkTestCase")}
+                      onClick={() => void unlinkTestCase(testCase)}
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Button>
+                  ) : null}
                 </li>
               ))}
             </ul>
           )}
         </div>
       </section>
+
+      {(task.workLogs ?? []).length > 0 ? (
+        <section className="rounded-[var(--radius-panel)] border border-[var(--border)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-4 py-3">
+            <div>
+              <h2 className="text-sm font-semibold">
+                {t("tasks.workLogTitle")}
+              </h2>
+              <p className="mt-0.5 text-xs text-[var(--muted)]">
+                {t("tasks.workLogHint")}
+              </p>
+            </div>
+            {task.workLogSummary ? (
+              <div className="flex flex-wrap items-center gap-3 text-xs tabular-nums text-[var(--muted)]">
+                <span>
+                  DEV:{" "}
+                  <strong className="text-[var(--ink)]">
+                    {task.workLogSummary.devMinutes}m
+                  </strong>
+                </span>
+                <span>
+                  QA:{" "}
+                  <strong className="text-[var(--ink)]">
+                    {task.workLogSummary.qaMinutes}m
+                  </strong>
+                </span>
+                <span>
+                  {t("tasks.workLogTotal")}:{" "}
+                  <strong className="text-[var(--ink)]">
+                    {task.workLogSummary.totalMinutes}m
+                  </strong>
+                </span>
+              </div>
+            ) : null}
+          </div>
+          <ul className="divide-y divide-[var(--border)]">
+            {(task.workLogs ?? []).map((log) => (
+              <li
+                key={log.id}
+                className="flex flex-col gap-1 px-4 py-3 text-[13px]"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-[var(--radius-chip)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[var(--muted)]">
+                      #{log.round}
+                    </span>
+                    <span className="font-medium text-[var(--ink)]">
+                      {t(`tasks.workLogAction.${log.action}`)}
+                    </span>
+                    <span className="text-xs text-[var(--muted)]">
+                      {log.actor.name}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs tabular-nums text-[var(--muted)]">
+                    <span className="font-medium text-[var(--ink)]">
+                      {log.effortMinutes}m
+                    </span>
+                    <span>{log.createdAt.slice(0, 16).replace("T", " ")}</span>
+                  </div>
+                </div>
+                {log.note ? (
+                  <p className="whitespace-pre-wrap text-xs text-[var(--muted)]">
+                    {log.note}
+                  </p>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       {chatSlot}
           </>
         }

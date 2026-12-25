@@ -188,7 +188,7 @@ export async function postThreadMessage(
     notifyBacklogItemId = item.id;
   } else if (thread.kind === "task") {
     const task = await assertWorkspaceTask(thread.taskId);
-    recipients = [task.ownerId].filter((id) => id !== user.id);
+    recipients = task.ownerId && task.ownerId !== user.id ? [task.ownerId] : [];
     targetType = "task";
     targetId = task.id;
     action = "task.message";

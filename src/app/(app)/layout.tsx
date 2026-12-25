@@ -5,7 +5,9 @@ import { AppShell } from "@/components/layout/app-shell";
 import { DEFAULT_ORG_NAME, OrgName } from "@/components/org-name";
 import { ThemeSync } from "@/components/theme-sync";
 import { LocaleSync } from "@/i18n/locale-sync";
+import { listUserProjectNavs } from "@/lib/services/projects";
 import { getUserPreferenceState } from "@/lib/user-preferences-server";
+import type { AppRole } from "@/lib/types";
 
 export default async function AppLayout({
   children,
@@ -17,9 +19,13 @@ export default async function AppLayout({
     redirect("/login");
   }
 
-  const { preferences, persisted } = await getUserPreferenceState(
-    session.user.id,
-  );
+  const [{ preferences, persisted }, projects] = await Promise.all([
+    getUserPreferenceState(session.user.id),
+    listUserProjectNavs({
+      id: session.user.id,
+      role: session.user.role as AppRole,
+    }),
+  ]);
 
   return (
     <AppShell
@@ -28,6 +34,7 @@ export default async function AppLayout({
         username: session.user.username,
         role: session.user.role,
       }}
+      projects={projects}
       orgName={DEFAULT_ORG_NAME}
       orgNameSlot={
         <Suspense fallback={DEFAULT_ORG_NAME}>

@@ -42,22 +42,35 @@ export type BoardUnpulledItem = {
   sprintId: string | null;
 };
 
+export type TaskRelatedRef = {
+  id: string;
+  code: string;
+  kind: "DEV" | "QA" | "PM";
+  status: TaskStatus;
+  title: string;
+  ownerId: string | null;
+  owner: { id: string; name: string; username: string; role: string } | null;
+};
+
 export type BoardTask = {
   id: string;
   code: string;
-  kind: "DEV" | "QA";
+  kind: "DEV" | "QA" | "PM";
   title: string;
   backlogItemId: string;
   sprintId: string;
   projectId: string;
-  ownerId: string;
+  ownerId: string | null;
+  sourceTaskId?: string | null;
+  sourceTask?: TaskRelatedRef | null;
+  followUpTasks?: TaskRelatedRef[];
   description: string;
   relatedLinks: string[];
   status: TaskStatus;
   startDate: string | null;
   endDate: string | null;
   completedAt: string | null;
-  owner: { id: string; name: string; username: string; role: string };
+  owner: { id: string; name: string; username: string; role: string } | null;
   backlogItem: {
     id: string;
     kind: "PBI" | "BUG";
@@ -82,6 +95,11 @@ export type TaskLinkedTestCase = {
   code: string;
   title: string;
   suite: string;
+  feature?: string | null;
+  page?: string | null;
+  steps?: string;
+  expectedResult?: string;
+  actualResult?: string;
   status: string;
   taskId: string | null;
   backlogItemId: string | null;
@@ -99,6 +117,8 @@ export type TaskBacklogContext = BoardTask["backlogItem"] & {
   mediaUrls?: string[];
   scope?: AppIssueScope | null;
   severity?: import("@/lib/severity").WorkSeverity | null;
+  createdById?: string;
+  createdBy?: { id: string; name: string; username: string; role: string };
 };
 
 export type TaskSourceTicket = {
@@ -120,6 +140,24 @@ export type TaskSourceTicket = {
   recordBy: { id: string; name: string; username: string; role: string };
 };
 
+export type TaskWorkLogRow = {
+  id: string;
+  taskId: string;
+  role: string;
+  action:
+    | "DEV_HANDOFF"
+    | "DEV_COMPLETE"
+    | "QA_PASS"
+    | "QA_FAIL"
+    | "QA_RESEND_TO_DEV"
+    | "LOG_EFFORT";
+  effortMinutes: number;
+  note: string;
+  round: number;
+  createdAt: string;
+  actor: { id: string; name: string; username: string; role: string };
+};
+
 export type TaskDetail = BoardTask & {
   startDate: string | null;
   endDate: string | null;
@@ -138,4 +176,12 @@ export type TaskDetail = BoardTask & {
   backlogItem: TaskBacklogContext;
   sourceTicket: TaskSourceTicket | null;
   latestQaFailNote: string | null;
+  workLogs?: TaskWorkLogRow[];
+  workLogSummary?: {
+    rounds: number;
+    devMinutes: number;
+    qaMinutes: number;
+    pmMinutes: number;
+    totalMinutes: number;
+  };
 };

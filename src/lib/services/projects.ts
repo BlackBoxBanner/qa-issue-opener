@@ -17,6 +17,16 @@ export { canManageProjects };
 
 export type ProjectStatus = "ACTIVE" | "ARCHIVED";
 
+export type ProjectNavEntry = {
+  id: string;
+  key: string;
+  name: string;
+  status: ProjectStatus;
+  effectiveRole: ProjectAccess["effectiveRole"];
+  customRoleName: string;
+  visibleSections: ProjectSection[];
+};
+
 const PROJECT_KEY_RE = /^[A-Z][A-Z0-9]{0,9}$/;
 
 export function projectAllowsWrites(status: string): boolean {
@@ -36,6 +46,56 @@ function requireProjectManager(user: SessionUser) {
   if (!canManageProjects(user.role)) {
     throw new ServiceError("Only admin can manage projects", 403);
   }
+}
+
+/** Lightweight project + access entries for the sidebar navigation. */
+export async function listUserProjectNavs(
+  user: Pick<SessionUser, "id" | "role">,
+): Promise<ProjectNavEntry[]> {
+  const workspace = await getCurrentWorkspace();
+  const isAdmin = isWorkspaceAdmin(user.role);
+  const rows = await prisma.project.findMany({
+    where: {
+      workspaceId: workspace.id,
+      ...(isAdmin ? {} : { members: { some: { userId: user.id } } }),
+    },
+    orderBy: [{ status: "asc" }, { name: "asc" }],
+    select: {
+      id: true,
+      key: true,
+      name: true,
+      status: true,
+      members: {
+        where: { userId: user.id },
+        take: 1,
+        select: {
+          role: true,
+          customRoleName: true,
+          visibleSections: true,
+        },
+      },
+    },
+  });
+
+  const result: ProjectNavEntry[] = [];
+  for (const row of rows) {
+    const access = resolveProjectAccessFromMembership({
+      userRole: user.role,
+      projectId: row.id,
+      membership: row.members[0] ?? null,
+    });
+    if (!access) continue;
+    result.push({
+      id: row.id,
+      key: row.key,
+      name: row.name,
+      status: row.status as ProjectStatus,
+      effectiveRole: access.effectiveRole,
+      customRoleName: access.customRoleName,
+      visibleSections: access.visibleSections,
+    });
+  }
+  return result;
 }
 
 /** Projects visible to the given user (ADMIN sees all; others see assigned only). */

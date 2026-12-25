@@ -128,12 +128,12 @@ export function assertCanPull(input: {
 export function taskStatusOptionsFor(
   role: AppRole,
   current: TaskStatus,
-  ownerId: string,
+  ownerId: string | null,
   userId: string,
 ): TaskStatus[] {
   const next = nextTaskStatuses(current);
   if (role === "ADMIN") return next;
-  if (ownerId === userId) {
+  if (ownerId != null && ownerId === userId) {
     return next.filter((status) => !OWNER_BLOCKED_STATUSES.has(status));
   }
   return [];
@@ -143,7 +143,7 @@ export function canChangeTaskStatus(
   role: AppRole,
   current: TaskStatus,
   next: TaskStatus,
-  ownerId: string,
+  ownerId: string | null,
   userId: string,
 ): boolean {
   return taskStatusOptionsFor(role, current, ownerId, userId).includes(next);
@@ -151,7 +151,7 @@ export function canChangeTaskStatus(
 
 export function assertCanChangeTaskStatus(input: {
   role: AppRole;
-  ownerId: string;
+  ownerId: string | null;
   userId: string;
   from: TaskStatus;
   to: TaskStatus;
@@ -173,7 +173,7 @@ export function assertCanChangeTaskStatus(input: {
 
 export function assertCanUpdateTaskFields(
   user: Pick<SessionUser, "id" | "role">,
-  ownerId: string,
+  ownerId: string | null,
   projectStatus: string,
 ): void {
   if (projectStatus !== "ACTIVE") {

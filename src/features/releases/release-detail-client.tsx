@@ -398,6 +398,7 @@ function AssignedTable({
                     sprintId: item.sprintId,
                     sprintCompletedId: item.sprintCompletedId,
                     taskStatuses: item.taskStatuses ?? [],
+                    status: item.status,
                   })}
                   sprintName={item.sprint?.name ?? item.sprintCompleted?.name}
                 />

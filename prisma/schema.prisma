@@ -93,6 +93,16 @@ enum TaskStatus {
 enum TaskKind {
   DEV
   QA
+  PM
+}
+
+enum TaskWorkLogAction {
+  DEV_HANDOFF
+  DEV_COMPLETE
+  QA_PASS
+  QA_FAIL
+  QA_RESEND_TO_DEV
+  LOG_EFFORT
 }
 
 enum ReleaseStatus {
@@ -194,6 +204,7 @@ model User {
   funcReqsRequested    FunctionalRequirement[] @relation("FuncReqRequestBy")
   funcReqsRecorded     FunctionalRequirement[] @relation("FuncReqRecordBy")
   tasksOwned           Task[]        @relation("TaskOwner")
+  taskWorkLogs         TaskWorkLog[]
   projectMemberships   ProjectMember[]
 
   @@index([role, active])
@@ -435,6 +446,7 @@ model Project {
   epics                  Epic[]
   sprints      Sprint[]
   tasks        Task[]
+  taskWorkLogs TaskWorkLog[]
   releases     Release[]
   members      ProjectMember[]
 
@@ -552,6 +564,7 @@ model BacklogItem {
   sprintCompleted Sprint? @relation("SprintCompleted", fields: [sprintCompletedId], references: [id], onDelete: SetNull)
   release         Release? @relation(fields: [releaseId], references: [id], onDelete: SetNull)
   tasks              Task[]
+  taskWorkLogs       TaskWorkLog[]
   linkedRequirements FunctionalRequirement[]
   testCases          TestCase[]
   messages        Message[]
@@ -634,6 +647,7 @@ model Sprint {
   backlogItems          BacklogItem[] @relation("SprintItems")
   completedBacklogItems BacklogItem[] @relation("SprintCompleted")
   tasks                 Task[]
+  taskWorkLogs          TaskWorkLog[]
 
   @@unique([projectId, number])
   @@index([projectId])
@@ -647,7 +661,8 @@ model Task {
   backlogItemId   String
   sprintId        String
   projectId       String
-  ownerId         String
+  ownerId         String?
+  sourceTaskId    String?
   kind            TaskKind   @default(DEV)
   title           String     @default("")
   description     String     @default("")
@@ -666,19 +681,49 @@ model Task {
   backlogItem  BacklogItem   @relation(fields: [backlogItemId], references: [id], onDelete: Restrict)
   sprint       Sprint        @relation(fields: [sprintId], references: [id], onDelete: Restrict)
   project      Project       @relation(fields: [projectId], references: [id], onDelete: Restrict)
-  owner        User          @relation("TaskOwner", fields: [ownerId], references: [id], onDelete: Restrict)
-  release      Release?      @relation(fields: [releaseId], references: [id], onDelete: SetNull)
+  owner         User?          @relation("TaskOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  sourceTask    Task?          @relation("TaskFollowUp", fields: [sourceTaskId], references: [id], onDelete: SetNull)
+  followUpTasks Task[]         @relation("TaskFollowUp")
+  release       Release?       @relation(fields: [releaseId], references: [id], onDelete: SetNull)
   testCases     TestCase[]
   notifications Notification[]
   messages      Message[]
+  workLogs      TaskWorkLog[]
 
   @@unique([projectId, code])
   @@index([backlogItemId])
   @@index([sprintId, status])
   @@index([projectId, status])
   @@index([ownerId])
+  @@index([sourceTaskId])
   @@index([status])
   @@index([releaseId])
+}
+
+model TaskWorkLog {
+  id            String            @id @default(cuid())
+  taskId        String
+  backlogItemId String
+  sprintId      String
+  projectId     String
+  actorId       String
+  role          Role
+  action        TaskWorkLogAction
+  effortMinutes Int
+  note          String            @default("")
+  round         Int               @default(1)
+  createdAt     DateTime          @default(now())
+
+  task        Task        @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  backlogItem BacklogItem @relation(fields: [backlogItemId], references: [id], onDelete: Cascade)
+  sprint      Sprint      @relation(fields: [sprintId], references: [id], onDelete: Cascade)
+  project     Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  actor       User        @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([taskId, createdAt])
+  @@index([backlogItemId, createdAt])
+  @@index([projectId, createdAt])
+  @@index([actorId, createdAt])
 }
 
 model Release {

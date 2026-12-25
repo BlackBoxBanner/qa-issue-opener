@@ -67,6 +67,45 @@ describe("backlog planning state", () => {
       "done",
     );
   });
+
+  it("treats legacy RESOLVED and CLOSED issues as done when no tasks are active", () => {
+    assert.equal(
+      backlogPlanningState({
+        sprintId: null,
+        sprintCompletedId: null,
+        taskStatuses: [],
+        status: "RESOLVED",
+      }),
+      "done",
+    );
+    assert.equal(
+      backlogPlanningState({
+        sprintId: null,
+        sprintCompletedId: null,
+        taskStatuses: [],
+        status: "CLOSED",
+      }),
+      "done",
+    );
+    assert.equal(
+      backlogPlanningState({
+        sprintId: "spr_1",
+        sprintCompletedId: null,
+        taskStatuses: ["IN_PROGRESS"],
+        status: "RESOLVED",
+      }),
+      "in_sprint",
+    );
+    assert.equal(
+      backlogPlanningState({
+        sprintId: null,
+        sprintCompletedId: null,
+        taskStatuses: [],
+        status: "DEPLOY_PENDING",
+      }),
+      "unplanned",
+    );
+  });
 });
 
 describe("sprintScopedTaskStatuses", () => {

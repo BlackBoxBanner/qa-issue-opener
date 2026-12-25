@@ -99,6 +99,7 @@ export function BacklogDetailClient({
     sprintId: item.sprintId,
     sprintCompletedId: item.sprintCompletedId,
     taskStatuses: (item.tasks ?? []).map((task) => task.status),
+    status: item.status,
   });
 
   const [title, setTitle] = useState(item.title);
@@ -145,7 +146,7 @@ export function BacklogDetailClient({
     canCreateBacklogTask(userRole) && item.sprint?.state === "ACTIVE";
   const myActiveTask = (item.tasks ?? []).find(
     (task) =>
-      task.owner.id === userId &&
+      task.owner?.id === userId &&
       task.status !== "DONE" &&
       task.status !== "CANCELLED",
   );
@@ -288,6 +289,7 @@ export function BacklogDetailClient({
                 : t("backlog.filterBug")}
             </span>
             <PlanningBadge state={planning} />
+            <StatusBadge status={item.status} kind="issue" />
             {item.sprint ? (
               <HoverPrefetchLink
                 href={`/sprints/${item.sprint.id}`}
@@ -338,6 +340,9 @@ export function BacklogDetailClient({
             </DetailRow>
             <DetailRow label={t("backlog.colPlanning")}>
               <PlanningBadge state={planning} />
+            </DetailRow>
+            <DetailRow label={t("backlog.colStatus")}>
+              <StatusBadge status={item.status} kind="issue" />
             </DetailRow>
             <DetailRow label={t("tickets.project")}>
               <HoverPrefetchLink
@@ -498,8 +503,29 @@ export function BacklogDetailClient({
                           t("tasks.entityLabel"),
                         )}
                       </HoverPrefetchLink>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--muted)]">
+                        <span className="rounded bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[10px] font-medium">
+                          {task.kind}
+                        </span>
+                        {task.sourceTask ? (
+                          <HoverPrefetchLink
+                            href={`/tasks/${task.sourceTask.id}`}
+                            className="font-mono hover:text-[var(--primary)] hover:underline"
+                          >
+                            {t("tasks.forTask", { code: task.sourceTask.code })}
+                          </HoverPrefetchLink>
+                        ) : null}
+                      </div>
                     </td>
-                    <td className="px-3 py-2">{task.owner.name}</td>
+                    <td className="px-3 py-2">
+                      {task.owner ? (
+                        task.owner.name
+                      ) : (
+                        <span className="text-[var(--muted)]">
+                          {t("common.unassigned")}
+                        </span>
+                      )}
+                    </td>
                     <td className="px-3 py-2">{task.createdAt.slice(0, 10)}</td>
                     <td className="px-3 py-2">{task.startDate ?? "—"}</td>
                     <td className="px-3 py-2">{task.endDate ?? "—"}</td>

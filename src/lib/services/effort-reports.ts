@@ -63,7 +63,7 @@ export type ActiveSprintTaskRow = {
 };
 
 export type QaInboxTaskRow = ActiveSprintTaskRow & {
-  owner: { name: string };
+  owner: { name: string } | null;
   projectId: string;
 };
 
@@ -180,7 +180,7 @@ async function loadEffortRows(projectId?: string): Promise<{
     projectId: row.projectId,
     sprintId: row.sprintId,
     releaseId: row.releaseId,
-    ownerRole: asRole(row.owner.role),
+    ownerRole: asRole(row.owner?.role),
     developerEffort: row.developerEffort,
     qaEffort: row.qaEffort,
     completedAt: row.completedAt,

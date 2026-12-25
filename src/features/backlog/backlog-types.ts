@@ -64,7 +64,7 @@ export type BacklogActivity = {
 export type BacklogTaskRow = {
   id: string;
   code: string;
-  kind: "DEV" | "QA";
+  kind: "DEV" | "QA" | "PM";
   title: string;
   description: string;
   relatedLinks: string[];
@@ -74,7 +74,9 @@ export type BacklogTaskRow = {
   completedAt: string | null;
   effortMinutes: number | null;
   createdAt: string;
-  owner: BacklogPerson;
+  owner: BacklogPerson | null;
+  sourceTask?: { id: string; code: string; kind: string } | null;
+  followUpTasks?: Array<{ id: string; code: string; kind: string; status: string }>;
   sprint: { id: string; name: string; number: number; state: string };
 };
 

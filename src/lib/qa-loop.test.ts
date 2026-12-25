@@ -8,6 +8,7 @@ import {
   QaLoopError,
   assertCanHandoffToQa,
   assertCanRecordQaResult,
+  assertQaHasTestCases,
   completedAtForQaResult,
   isQaResult,
   normalizeTestCaseWorkLinks,
@@ -15,6 +16,7 @@ import {
   qaHandoffStatus,
   qaResultStatus,
   reopenAfterQaFail,
+  resolveDevTaskTargetId,
 } from "./qa-loop";
 import {
   PullTaskError,
@@ -140,6 +142,16 @@ describe("QA result transitions (PMS-QA-004, PMS-QA-005, PMS-TSK-004–005)", ()
       completedAtForQaResult("pass", now)?.toISOString(),
       now.toISOString(),
     );
+  });
+
+  it("requires at least one test case for QA tasks and targets sourceTaskId on resend", () => {
+    assert.throws(() => assertQaHasTestCases("QA", 0), QaLoopError);
+    assert.doesNotThrow(() => assertQaHasTestCases("QA", 1));
+    assert.doesNotThrow(() => assertQaHasTestCases("DEV", 0));
+    assert.doesNotThrow(() => assertQaHasTestCases("PM", 0));
+    assert.equal(resolveDevTaskTargetId("dev_exact", "dev_latest"), "dev_exact");
+    assert.equal(resolveDevTaskTargetId(null, "dev_latest"), "dev_latest");
+    assert.equal(resolveDevTaskTargetId(null, null), null);
   });
 
   it("lets QA fail from IN_QA to FAILED_QA without a completion date", () => {

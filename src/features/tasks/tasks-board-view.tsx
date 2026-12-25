@@ -722,7 +722,7 @@ function TasksListSubView({
                   </HoverPrefetchLink>
                 </td>
                 <td className="hidden px-3 py-2.5 text-[var(--muted)] sm:table-cell">
-                  {task.owner.name}
+                  {task.owner?.name ?? t("common.unassigned")}
                 </td>
                 <td className="hidden px-3 py-2.5 md:table-cell">
                   <HoverPrefetchLink
@@ -776,9 +776,11 @@ function TasksPeopleSubView({ tasks }: { tasks: BoardTask[] }) {
   const t = useT();
   const byOwner = new Map<string, { name: string; tasks: BoardTask[] }>();
   for (const task of tasks) {
-    const existing = byOwner.get(task.owner.id);
+    const key = task.owner?.id ?? "__unassigned__";
+    const name = task.owner?.name ?? t("common.unassigned");
+    const existing = byOwner.get(key);
     if (existing) existing.tasks.push(task);
-    else byOwner.set(task.owner.id, { name: task.owner.name, tasks: [task] });
+    else byOwner.set(key, { name, tasks: [task] });
   }
   const lanes = [...byOwner.values()].sort((a, b) =>
     a.name.localeCompare(b.name),
@@ -1047,10 +1049,10 @@ function TaskCard({
           ) : null}
         </span>
         <span
-          title={task.owner.name}
+          title={task.owner?.name ?? t("common.unassigned")}
           className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[10px] font-semibold text-[var(--primary)]"
         >
-          {task.owner.name.slice(0, 1).toUpperCase()}
+          {(task.owner?.name ?? "?").slice(0, 1).toUpperCase()}
         </span>
       </div>
       <HoverPrefetchLink

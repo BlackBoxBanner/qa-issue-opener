@@ -361,32 +361,43 @@ export function canCreateBacklogTask(role: AppRole): boolean {
 /** ADMIN always; the task owner may update their own task (PMS-TSK-002). */
 export function canUpdateTask(
   role: AppRole,
-  ownerId: string,
+  ownerId: string | null,
   userId: string,
 ): boolean {
   if (role === "ADMIN") return true;
-  return ownerId === userId;
+  return ownerId != null && ownerId === userId;
 }
 
 /** ADMIN always; the task owner may remove their own task. */
 export function canDeleteTask(
   role: AppRole,
-  ownerId: string,
+  ownerId: string | null,
   userId: string,
 ): boolean {
   if (role === "ADMIN") return true;
-  return ownerId === userId;
+  return ownerId != null && ownerId === userId;
 }
 
 /** Task owner or DEVELOPER/ADMIN may hand work to QA (PMS-QA-002). */
 export function canHandoffToQa(
   role: AppRole,
-  ownerId: string,
+  ownerId: string | null,
   userId: string,
 ): boolean {
   if (role === "ADMIN") return true;
-  if (role === "DEVELOPER" && ownerId === userId) return true;
+  if ((role === "DEVELOPER" || role === "PM") && ownerId === userId) return true;
   return false;
+}
+
+/** QA and ADMIN can claim an unassigned QA task. */
+export function canClaimTask(
+  role: AppRole,
+  kind: string,
+  ownerId: string | null,
+): boolean {
+  if (ownerId !== null) return false;
+  if (kind === "QA") return role === "QA" || role === "ADMIN";
+  return role === "ADMIN";
 }
 
 /** QA and ADMIN execute tests after development handoff (PMS-QA-002, PMS-QA-004). */

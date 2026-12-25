@@ -32,6 +32,7 @@ import {
   getProject,
 } from "@/lib/services/projects";
 import { formatTaskCode } from "@/lib/task-code";
+import { nextWorkLogRound, summarizeWorkLogs } from "@/lib/task-work-log";
 import {
   ACTIVE_TASK_STATUSES,
   assertCanChangeTaskStatus,
@@ -42,10 +43,12 @@ import {
   type TaskStatus,
 } from "@/lib/pull-task";
 import {
+  assertQaHasTestCases,
   QaLoopError,
   assertCanHandoffToQa,
   assertCanRecordQaResult,
   completedAtForQaResult,
+  resolveDevTaskTargetId,
   type QaResult,
 } from "@/lib/qa-loop";
 import {
@@ -91,6 +94,8 @@ const backlogDetailSelect = {
   findings: true,
   mediaUrls: true,
   scope: true,
+  createdById: true,
+  createdBy: { select: userSelect },
 } as const;
 
 const taskSourceTicketSelect = {
@@ -112,8 +117,23 @@ const taskSourceTicketSelect = {
   recordBy: { select: userSelect },
 } as const;
 
+const relatedTaskSelect = {
+  id: true,
+  code: true,
+  kind: true,
+  status: true,
+  title: true,
+  ownerId: true,
+  owner: { select: userSelect },
+} as const;
+
 const taskInclude = {
   owner: { select: userSelect },
+  sourceTask: { select: relatedTaskSelect },
+  followUpTasks: {
+    select: relatedTaskSelect,
+    orderBy: { createdAt: "desc" as const },
+  },
   backlogItem: { select: backlogSelect },
   sprint: {
     select: {
@@ -328,6 +348,11 @@ const testCaseSelect = {
   code: true,
   title: true,
   suite: true,
+  feature: true,
+  page: true,
+  steps: true,
+  expectedResult: true,
+  actualResult: true,
   status: true,
   taskId: true,
   backlogItemId: true,
@@ -343,9 +368,48 @@ function parseQaFailNoteFromActivity(summary: string): string | null {
   return note.length > 0 ? note : null;
 }
 
+async function appendTaskWorkLog(
+  tx: Pick<typeof prisma, "taskWorkLog">,
+  input: {
+    taskId: string;
+    backlogItemId: string;
+    sprintId: string;
+    projectId: string;
+    actorId: string;
+    role: SessionUser["role"];
+    action:
+      | "DEV_HANDOFF"
+      | "DEV_COMPLETE"
+      | "QA_PASS"
+      | "QA_FAIL"
+      | "QA_RESEND_TO_DEV"
+      | "LOG_EFFORT";
+    effortMinutes: number;
+    note?: string;
+  },
+) {
+  const existingCount = await tx.taskWorkLog.count({
+    where: { taskId: input.taskId },
+  });
+  return tx.taskWorkLog.create({
+    data: {
+      taskId: input.taskId,
+      backlogItemId: input.backlogItemId,
+      sprintId: input.sprintId,
+      projectId: input.projectId,
+      actorId: input.actorId,
+      role: input.role,
+      action: input.action,
+      effortMinutes: input.effortMinutes,
+      note: input.note?.trim() ?? "",
+      round: nextWorkLogRound(existingCount),
+    },
+  });
+}
+
 export async function getTask(id: string) {
   const task = await getTaskRow(id);
-  const [backlogItem, testCases, sourceTicket, latestQaFailActivity] =
+  const [backlogItem, testCases, sourceTicket, latestQaFailActivity, workLogs] =
     await Promise.all([
       prisma.backlogItem.findFirst({
         where: { id: task.backlogItemId },
@@ -373,17 +437,42 @@ export async function getTask(id: string) {
             select: { summary: true },
           })
         : Promise.resolve(null),
+      prisma.taskWorkLog.findMany({
+        where: {
+          taskId: {
+            in: [
+              task.id,
+              ...(task.sourceTaskId ? [task.sourceTaskId] : []),
+            ],
+          },
+        },
+        include: { actor: { select: userSelect } },
+        orderBy: { createdAt: "asc" },
+      }),
     ]);
   const latestQaFailNote =
     latestQaFailActivity?.summary != null
       ? parseQaFailNoteFromActivity(latestQaFailActivity.summary)
       : null;
+  const serializedLogs = workLogs.map((row) => ({
+    id: row.id,
+    taskId: row.taskId,
+    role: row.role,
+    action: row.action,
+    effortMinutes: row.effortMinutes,
+    note: row.note,
+    round: row.round,
+    createdAt: row.createdAt.toISOString(),
+    actor: row.actor,
+  }));
   return {
     ...serializeTask(task),
     backlogItem: backlogItem ?? task.backlogItem,
     sourceTicket,
     latestQaFailNote,
     testCases,
+    workLogs: serializedLogs,
+    workLogSummary: summarizeWorkLogs(serializedLogs),
   };
 }
 
@@ -485,7 +574,7 @@ export async function getProjectBoard(
 
   const ownerMap = new Map<string, string>();
   for (const task of sprintTasks) {
-    if (!ownerMap.has(task.owner.id)) {
+    if (task.owner && !ownerMap.has(task.owner.id)) {
       ownerMap.set(task.owner.id, task.owner.name);
     }
   }
@@ -607,7 +696,9 @@ export async function createBacklogTask(
     if (decision.action === "reopen") {
       const today = bangkokTodayDate();
       const reopenKind: TaskKind =
-        actorTask?.kind === "QA" || actorTask?.kind === "DEV"
+        actorTask?.kind === "QA" ||
+        actorTask?.kind === "DEV" ||
+        actorTask?.kind === "PM"
           ? actorTask.kind
           : kind;
       const task = await prisma.task.update({
@@ -863,6 +954,18 @@ export async function changeTaskStatus(
     if (!canTestTask(user.role)) {
       throw new ServiceError("Only QA and admins can record a QA result", 403);
     }
+    if (existing.kind === "QA") {
+      const tcCount = await prisma.testCase.count({
+        where: {
+          OR: [{ taskId: existing.id }, { backlogItemId: existing.backlogItemId }],
+        },
+      });
+      try {
+        assertQaHasTestCases(existing.kind, tcCount);
+      } catch (error) {
+        wrapPull(error);
+      }
+    }
     const resolvedQaEffort =
       input?.qaEffortMinutes != null
         ? parseTaskEffortMinutes(input.qaEffortMinutes)
@@ -907,17 +1010,25 @@ export async function changeTaskStatus(
   if (status === "DONE" || status === "FAILED_QA") {
     const noteSuffix = input?.note?.trim() ? `: ${input.note.trim()}` : "";
     const notifyIds = new Set<string>();
-    if (existing.ownerId !== user.id) notifyIds.add(existing.ownerId);
+    if (existing.ownerId && existing.ownerId !== user.id) {
+      notifyIds.add(existing.ownerId);
+    }
     if (status === "FAILED_QA") {
-      const developerTasks = await prisma.task.findMany({
-        where: {
-          backlogItemId: existing.backlogItemId,
-          kind: "DEV",
-          ownerId: { not: user.id },
-        },
-        select: { ownerId: true },
-      });
-      for (const row of developerTasks) notifyIds.add(row.ownerId);
+      if (existing.sourceTask?.ownerId && existing.sourceTask.ownerId !== user.id) {
+        notifyIds.add(existing.sourceTask.ownerId);
+      } else {
+        const developerTasks = await prisma.task.findMany({
+          where: {
+            backlogItemId: existing.backlogItemId,
+            kind: "DEV",
+            ownerId: { not: null },
+          },
+          select: { ownerId: true },
+        });
+        for (const row of developerTasks) {
+          if (row.ownerId && row.ownerId !== user.id) notifyIds.add(row.ownerId);
+        }
+      }
     }
     for (const userId of notifyIds) {
       await createNotification({
@@ -931,6 +1042,32 @@ export async function changeTaskStatus(
             : `QA failed “${task.backlogItem.code}” — return to development${noteSuffix}`,
       });
     }
+  }
+
+  if (devEffortUpdate !== undefined) {
+    await appendTaskWorkLog(prisma, {
+      taskId: task.id,
+      backlogItemId: existing.backlogItemId,
+      sprintId: existing.sprintId,
+      projectId: existing.projectId,
+      actorId: user.id,
+      role: user.role,
+      action: "DEV_HANDOFF",
+      effortMinutes: devEffortUpdate,
+      note: input?.note,
+    });
+  } else if (qaEffortUpdate !== undefined) {
+    await appendTaskWorkLog(prisma, {
+      taskId: task.id,
+      backlogItemId: existing.backlogItemId,
+      sprintId: existing.sprintId,
+      projectId: existing.projectId,
+      actorId: user.id,
+      role: user.role,
+      action: status === "DONE" ? "QA_PASS" : "QA_FAIL",
+      effortMinutes: qaEffortUpdate,
+      note: input?.note,
+    });
   }
 
   await recordActivity({
@@ -1016,6 +1153,18 @@ export async function recordTaskQaResult(
     input.qaEffortMinutes != null
       ? parseTaskEffortMinutes(input.qaEffortMinutes)
       : parseEffortHours(input.qaEffortHours!);
+  if (existing.kind === "QA") {
+    const tcCount = await prisma.testCase.count({
+      where: {
+        OR: [{ taskId: existing.id }, { backlogItemId: existing.backlogItemId }],
+      },
+    });
+    try {
+      assertQaHasTestCases(existing.kind, tcCount);
+    } catch (error) {
+      wrapPull(error);
+    }
+  }
   const now = new Date();
   const today = bangkokTodayDate(now);
   const task = await prisma.task.update({
@@ -1024,6 +1173,7 @@ export async function recordTaskQaResult(
       status: nextStatus,
       qaEffort,
       effort: qaEffort,
+      ...(existing.ownerId == null ? { ownerId: user.id } : {}),
       endDate: input.result === "pass" ? today : existing.endDate,
       completedAt: completedAtForQaResult(input.result, now),
     },
@@ -1032,17 +1182,25 @@ export async function recordTaskQaResult(
 
   const noteSuffix = input.note?.trim() ? `: ${input.note.trim()}` : "";
   const notifyIds = new Set<string>();
-  if (existing.ownerId !== user.id) notifyIds.add(existing.ownerId);
+  if (existing.ownerId && existing.ownerId !== user.id) {
+    notifyIds.add(existing.ownerId);
+  }
   if (input.result === "fail") {
-    const developerTasks = await prisma.task.findMany({
-      where: {
-        backlogItemId: existing.backlogItemId,
-        kind: "DEV",
-        ownerId: { not: user.id },
-      },
-      select: { ownerId: true },
-    });
-    for (const row of developerTasks) notifyIds.add(row.ownerId);
+    if (existing.sourceTask?.ownerId && existing.sourceTask.ownerId !== user.id) {
+      notifyIds.add(existing.sourceTask.ownerId);
+    } else {
+      const developerTasks = await prisma.task.findMany({
+        where: {
+          backlogItemId: existing.backlogItemId,
+          kind: "DEV",
+          ownerId: { not: null },
+        },
+        select: { ownerId: true },
+      });
+      for (const row of developerTasks) {
+        if (row.ownerId && row.ownerId !== user.id) notifyIds.add(row.ownerId);
+      }
+    }
   }
   for (const userId of notifyIds) {
     await createNotification({
@@ -1056,6 +1214,18 @@ export async function recordTaskQaResult(
           : `QA failed “${task.backlogItem.code}” — return to development${noteSuffix}`,
     });
   }
+
+  await appendTaskWorkLog(prisma, {
+    taskId: task.id,
+    backlogItemId: existing.backlogItemId,
+    sprintId: existing.sprintId,
+    projectId: existing.projectId,
+    actorId: user.id,
+    role: user.role,
+    action: input.result === "pass" ? "QA_PASS" : "QA_FAIL",
+    effortMinutes: qaEffort,
+    note: input.note,
+  });
 
   await recordActivity({
     actorId: user.id,
@@ -1071,7 +1241,6 @@ export async function recordTaskQaResult(
   revalidatePath(`/backlog/${existing.backlogItemId}`);
   return serializeTask(task);
 }
-
 export async function completeDevTask(
   user: SessionUser,
   id: string,
@@ -1107,6 +1276,17 @@ export async function completeDevTask(
     },
     include: taskInclude,
   });
+  await appendTaskWorkLog(prisma, {
+    taskId: task.id,
+    backlogItemId: existing.backlogItemId,
+    sprintId: existing.sprintId,
+    projectId: existing.projectId,
+    actorId: user.id,
+    role: user.role,
+    action: "DEV_COMPLETE",
+    effortMinutes: effort,
+  });
+
   await recordActivity({
     actorId: user.id,
     action: "task.qa_handoff",
@@ -1117,4 +1297,283 @@ export async function completeDevTask(
   revalidateTaskCaches(existing.projectId, existing.sprintId, task.id);
   revalidatePath(`/backlog/${existing.backlogItemId}`);
   return serializeTask(task);
+}
+
+/**
+ * Hand a DEV/PM task to QA without requiring any TestCase:
+ * - PBI → creates an unassigned QA task linked via `sourceTaskId`.
+ * - BUG created by QA → creates a QA task assigned to the bug creator linked via `sourceTaskId`.
+ */
+export async function sendTaskToQa(
+  user: SessionUser,
+  id: string,
+  input: { effortMinutes: number; note?: string; title?: string },
+) {
+  const existing = await getTaskRow(id);
+  try {
+    assertCanUpdateTaskFields(user, existing.ownerId, existing.project.status);
+  } catch (error) {
+    wrapPull(error);
+  }
+  if (existing.kind === "QA") {
+    throw new ServiceError("QA tasks cannot be sent to QA again", 400);
+  }
+  if (existing.sprint.state !== "ACTIVE") {
+    throw new ServiceError(
+      "Task can only change while the sprint is active",
+      400,
+    );
+  }
+  let nextDevStatus: TaskStatus;
+  try {
+    nextDevStatus = nextStatusAfterDevComplete(existing.status);
+  } catch (error) {
+    wrapPull(error);
+  }
+  const effort = parseTaskEffortMinutes(input.effortMinutes);
+  const backlogMeta = await prisma.backlogItem.findFirst({
+    where: { id: existing.backlogItemId },
+    select: {
+      id: true,
+      code: true,
+      title: true,
+      kind: true,
+      description: true,
+      createdById: true,
+      createdBy: { select: { id: true, name: true, role: true } },
+    },
+  });
+  if (!backlogMeta) {
+    throw new ServiceError("Backlog item not found", 404);
+  }
+
+  const isBugFromQa =
+    backlogMeta.kind === "BUG" && backlogMeta.createdBy?.role === "QA";
+  const qaOwnerId = isBugFromQa ? backlogMeta.createdById : null;
+  const today = bangkokTodayDate();
+
+  const result = await prisma.$transaction(async (tx) => {
+    const updatedDev = await tx.task.update({
+      where: { id: existing.id },
+      data: {
+        status: nextDevStatus,
+        ...effortFieldsForKind("DEV", effort),
+      },
+      include: taskInclude,
+    });
+    const qaCode = await allocateTaskCode(tx, existing.sprintId);
+    const defaultTitle = isBugFromQa
+      ? `Retest ${backlogMeta.code} (${existing.code})`
+      : `QA ${backlogMeta.code} (${existing.code})`;
+    const qaTask = await tx.task.create({
+      data: {
+        code: qaCode,
+        backlogItemId: existing.backlogItemId,
+        sprintId: existing.sprintId,
+        projectId: existing.projectId,
+        ownerId: qaOwnerId,
+        sourceTaskId: existing.id,
+        kind: "QA",
+        title: input.title?.trim() || defaultTitle,
+        description: input.note?.trim() || existing.description || backlogMeta.description || backlogMeta.title,
+        relatedLinks: existing.relatedLinks,
+        status: "IN_QA",
+        startDate: today,
+        endDate: null,
+        completedAt: null,
+      },
+      include: taskInclude,
+    });
+    return { updatedDev, qaTask };
+  });
+
+  if (qaOwnerId && qaOwnerId !== user.id) {
+    await createNotification({
+      userId: qaOwnerId,
+      taskId: result.qaTask.id,
+      type: "ISSUE_ASSIGNED",
+      title: "Bug ready for retest",
+      body: `${existing.code} on “${backlogMeta.code}” was sent back to you for QA`,
+    });
+  }
+
+  await appendTaskWorkLog(prisma, {
+    taskId: existing.id,
+    backlogItemId: existing.backlogItemId,
+    sprintId: existing.sprintId,
+    projectId: existing.projectId,
+    actorId: user.id,
+    role: user.role,
+    action: "DEV_HANDOFF",
+    effortMinutes: effort,
+    note: input.note,
+  });
+
+  await recordActivity({
+    actorId: user.id,
+    action: "task.qa_handoff",
+    targetType: "task",
+    targetId: existing.id,
+    summary: isBugFromQa
+      ? `Sent ${existing.code} back to bug owner ${backlogMeta.createdBy?.name ?? ""} as ${result.qaTask.code}`
+      : `Created unassigned QA task ${result.qaTask.code} from ${existing.code}`,
+  });
+
+  revalidateTaskCaches(existing.projectId, existing.sprintId, existing.id);
+  revalidatePath(`/tasks/${result.qaTask.id}`);
+  revalidatePath(`/backlog/${existing.backlogItemId}`);
+
+  return {
+    task: serializeTask(result.updatedDev),
+    qaTask: serializeTask(result.qaTask),
+  };
+}
+
+/** Claim an unassigned QA task so it is owned by the current QA user. */
+export async function claimTask(user: SessionUser, id: string) {
+  const existing = await getTaskRow(id);
+  assertProjectAcceptsWrites(existing.project);
+  if (existing.ownerId !== null) {
+    throw new ServiceError("This task is already assigned", 409);
+  }
+  if (existing.kind === "QA" && user.role !== "QA" && user.role !== "ADMIN") {
+    throw new ServiceError("Only QA and admins can claim a QA task", 403);
+  }
+  if (existing.kind !== "QA" && user.role !== "ADMIN") {
+    throw new ServiceError("Only admins can claim this task", 403);
+  }
+  const task = await prisma.task.update({
+    where: { id: existing.id },
+    data: { ownerId: user.id },
+    include: taskInclude,
+  });
+  await recordActivity({
+    actorId: user.id,
+    action: "task.update",
+    targetType: "task",
+    targetId: task.id,
+    summary: `Claimed ${task.code}`,
+  });
+  revalidateTaskCaches(existing.projectId, existing.sprintId, task.id);
+  revalidatePath(`/backlog/${existing.backlogItemId}`);
+  return serializeTask(task);
+}
+
+/**
+ * QA fails a QA task (requiring at least one linked TestCase) and resends it
+ * back to the exact paired developer task (`sourceTaskId`), leaving other devs untouched.
+ */
+export async function resendTaskToDeveloper(
+  user: SessionUser,
+  id: string,
+  input: { qaEffortMinutes: number; note: string },
+) {
+  const existing = await getTaskRow(id);
+  let nextQaStatus: TaskStatus;
+  try {
+    nextQaStatus = assertCanRecordQaResult({
+      role: user.role,
+      from: existing.status,
+      result: "fail",
+      projectStatus: existing.project.status,
+      sprintState: existing.sprint.state,
+    });
+  } catch (error) {
+    wrapPull(error);
+  }
+  const tcCount = await prisma.testCase.count({
+    where: {
+      OR: [{ taskId: existing.id }, { backlogItemId: existing.backlogItemId }],
+    },
+  });
+  try {
+    assertQaHasTestCases(existing.kind, tcCount);
+  } catch (error) {
+    wrapPull(error);
+  }
+  const qaEffort = parseTaskEffortMinutes(input.qaEffortMinutes);
+  const note = input.note.trim();
+  if (!note) {
+    throw new ServiceError("Add a note explaining what failed", 400);
+  }
+
+  const fallbackDev = existing.sourceTaskId
+    ? null
+    : await prisma.task.findFirst({
+        where: {
+          backlogItemId: existing.backlogItemId,
+          kind: "DEV",
+        },
+        orderBy: { updatedAt: "desc" },
+        select: { id: true, ownerId: true, code: true },
+      });
+  const targetDevTaskId = resolveDevTaskTargetId(
+    existing.sourceTaskId,
+    fallbackDev?.id,
+  );
+
+  const now = new Date();
+  const { qaTask, devTask } = await prisma.$transaction(async (tx) => {
+    const updatedQa = await tx.task.update({
+      where: { id: existing.id },
+      data: {
+        status: nextQaStatus,
+        qaEffort,
+        effort: qaEffort,
+        ...(existing.ownerId == null ? { ownerId: user.id } : {}),
+        completedAt: completedAtForQaResult("fail", now),
+      },
+      include: taskInclude,
+    });
+    const reopenedDev = targetDevTaskId
+      ? await tx.task.update({
+          where: { id: targetDevTaskId },
+          data: {
+            status: "IN_PROGRESS",
+            completedAt: null,
+          },
+          include: taskInclude,
+        })
+      : null;
+    return { qaTask: updatedQa, devTask: reopenedDev };
+  });
+
+  if (devTask?.ownerId && devTask.ownerId !== user.id) {
+    await createNotification({
+      userId: devTask.ownerId,
+      taskId: devTask.id,
+      type: "TASK_QA_FAILED",
+      title: "QA failed — sent back to you",
+      body: `${existing.backlogItem.code} (${devTask.code}): ${note}`,
+    });
+  }
+
+  await appendTaskWorkLog(prisma, {
+    taskId: existing.id,
+    backlogItemId: existing.backlogItemId,
+    sprintId: existing.sprintId,
+    projectId: existing.projectId,
+    actorId: user.id,
+    role: user.role,
+    action: "QA_RESEND_TO_DEV",
+    effortMinutes: qaEffort,
+    note,
+  });
+
+  await recordActivity({
+    actorId: user.id,
+    action: "task.qa_result",
+    targetType: "task",
+    targetId: existing.id,
+    summary: `Failed QA on ${existing.backlogItem.code} (${qaEffort} min): ${note}`,
+  });
+
+  revalidateTaskCaches(existing.projectId, existing.sprintId, existing.id);
+  if (devTask) revalidatePath(`/tasks/${devTask.id}`);
+  revalidatePath(`/backlog/${existing.backlogItemId}`);
+
+  return {
+    task: serializeTask(qaTask),
+    devTask: devTask ? serializeTask(devTask) : null,
+  };
 }

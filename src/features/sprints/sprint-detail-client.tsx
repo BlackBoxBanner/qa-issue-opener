@@ -74,6 +74,7 @@ export function SprintDetailClient({
         sprintId: item.sprintId,
         sprintCompletedId: item.sprintCompletedId,
         taskStatuses: item.taskStatuses ?? [],
+        status: item.status,
       }) === "done",
   ).length;
   const unfinishedCount = items.length - doneCount;
@@ -435,7 +436,9 @@ export function SprintDetailClient({
                   pulledLabel={
                     item.activeTask
                       ? t("sprints.pulledBy", {
-                          name: item.activeTask.owner.name,
+                          name:
+                            item.activeTask.owner?.name ??
+                            t("common.unassigned"),
                         })
                       : undefined
                   }
@@ -494,6 +497,7 @@ function BacklogRow({
               sprintId: item.sprintId,
               sprintCompletedId: item.sprintCompletedId,
               taskStatuses: item.taskStatuses ?? [],
+              status: item.status,
             })}
           />
           {item.storyPoints != null ? (
@@ -515,7 +519,7 @@ function BacklogRow({
                 </HoverPrefetchLink>
                 <StatusBadge status={task.status} kind="task" />
                 <span className="text-[11px] text-[var(--muted)]">
-                  {task.owner.name}
+                  {task.owner?.name ?? t("common.unassigned")}
                 </span>
               </li>
             ))}

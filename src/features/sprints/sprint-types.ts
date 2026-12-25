@@ -48,7 +48,7 @@ export type SprintActiveTask = {
   status: TaskStatus;
   ownerId: string;
   backlogItemId: string;
-  owner: { id: string; name: string };
+  owner: { id: string; name: string } | null;
 };
 
 export type SprintBacklogItem = {

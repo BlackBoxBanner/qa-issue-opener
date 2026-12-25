@@ -165,7 +165,8 @@ describe("RBAC role matrix", () => {
     assert.equal(canHandoffToQa("DEVELOPER", "u1", "u1"), true);
     assert.equal(canHandoffToQa("DEVELOPER", "u2", "u1"), false);
     assert.equal(canHandoffToQa("QA", "u1", "u1"), false);
-    assert.equal(canHandoffToQa("PM", "u1", "u1"), false);
+    assert.equal(canHandoffToQa("PM", "u1", "u1"), true);
+    assert.equal(canHandoffToQa("PM", "u2", "u1"), false);
     assert.equal(canHandoffToQa("ADMIN", "u2", "u1"), true);
 
     assert.equal(canDeleteTask("DEVELOPER", "u1", "u1"), true);

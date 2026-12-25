@@ -23,6 +23,7 @@ import {
   type ProjectSwitcherOption,
 } from "@/components/project-switcher";
 import { SeverityBadge } from "@/components/severity-badge";
+import { StatusBadge } from "@/components/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
@@ -43,9 +44,12 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/i18n/locale-provider";
-import { localizedIssueScopes, mapApiError } from "@/i18n/labels";
+import { localizedIssueScopes, mapApiError, statusLabel } from "@/i18n/labels";
 import { backlogListPath } from "@/lib/backlog-list-where";
-import { backlogPlanningState } from "@/lib/backlog-progress";
+import {
+  backlogPlanningState,
+  LEGACY_DONE_ISSUE_STATUSES,
+} from "@/lib/backlog-progress";
 import { STORY_POINT_VALUES } from "@/lib/backlog-rank";
 import { WORK_SEVERITY_VALUES } from "@/lib/severity";
 import {
@@ -54,7 +58,7 @@ import {
   canReorderBacklog,
 } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
-import type { AppIssueScope, AppRole } from "@/lib/types";
+import { ISSUE_STATUSES, type AppIssueScope, type AppRole } from "@/lib/types";
 import type {
   BacklogEpicRef,
   BacklogKind,
@@ -181,6 +185,8 @@ export function BacklogListClient({
     let pbiCount = 0;
     let bugCount = 0;
     let pointsSum = 0;
+    let doneCount = 0;
+    let needsActionCount = 0;
     for (const item of items) {
       if (item.kind === "PBI") {
         pbiCount += 1;
@@ -188,9 +194,27 @@ export function BacklogListClient({
       } else {
         bugCount += 1;
       }
+      const state = backlogPlanningState({
+        sprintId: item.sprintId,
+        sprintCompletedId: item.sprintCompletedId,
+        taskStatuses: item.taskStatuses ?? [],
+        status: item.status,
+      });
+      if (state === "done") {
+        doneCount += 1;
+      } else {
+        needsActionCount += 1;
+      }
     }
-    return { pbiCount, bugCount, pointsSum };
+    return { pbiCount, bugCount, pointsSum, doneCount, needsActionCount };
   }, [items]);
+
+  const activeStatusValue = ISSUE_STATUSES.map((s) => s.value)
+    .filter(
+      (s) => !(LEGACY_DONE_ISSUE_STATUSES as readonly string[]).includes(s),
+    )
+    .join(",");
+  const doneStatusValue = LEGACY_DONE_ISSUE_STATUSES.join(",");
 
   const filters: Array<{ key: KindFilter; label: string }> = [
     { key: "all", label: t("backlog.filterAll") },
@@ -479,18 +503,18 @@ export function BacklogListClient({
         </div>
         <div className="rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] px-3.5 py-2.5">
           <dt className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted)]">
-            {t("backlog.summaryPbi")}
+            {t("backlog.summaryNeedsAction")}
           </dt>
           <dd className="mt-0.5 text-[18px] font-semibold tabular-nums text-[var(--primary)]">
-            {summary.pbiCount}
+            {summary.needsActionCount}
           </dd>
         </div>
         <div className="rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] px-3.5 py-2.5">
           <dt className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted)]">
-            {t("backlog.summaryBug")}
+            {t("backlog.summaryDone")}
           </dt>
-          <dd className="mt-0.5 text-[18px] font-semibold tabular-nums text-[var(--danger)]">
-            {summary.bugCount}
+          <dd className="mt-0.5 text-[18px] font-semibold tabular-nums text-[var(--mark-resolved)]">
+            {summary.doneCount}
           </dd>
         </div>
         <div className="rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] px-3.5 py-2.5">
@@ -666,6 +690,41 @@ export function BacklogListClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Select
+            value={statusFilter || "__all__"}
+            onValueChange={(v) => {
+              router.push(
+                hrefFor(project.id, kindFilter, {
+                  epic: epicFilter,
+                  status: v === "__all__" ? "" : v,
+                  q: query,
+                }),
+              );
+            }}
+          >
+            <SelectTrigger
+              aria-label={t("backlog.statusFilter")}
+              className="h-8 w-[180px] bg-[var(--panel)] text-[13px]"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__all__">
+                {t("backlog.statusFilterAll")}
+              </SelectItem>
+              <SelectItem value={activeStatusValue}>
+                {t("backlog.statusFilterNeedsAction")}
+              </SelectItem>
+              <SelectItem value={doneStatusValue}>
+                {t("backlog.statusFilterDone")}
+              </SelectItem>
+              {ISSUE_STATUSES.map((s) => (
+                <SelectItem key={s.value} value={s.value}>
+                  {statusLabel(s.value, t)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           {statusFilter ? (
             <HoverPrefetchLink
               href={hrefFor(project.id, kindFilter, {
@@ -673,9 +732,11 @@ export function BacklogListClient({
                 q: query,
               })}
               className="inline-flex items-center gap-1 rounded-[var(--radius-chip)] border border-[var(--border)] bg-[var(--panel)] px-2 py-1 text-[12px] text-[var(--ink)] hover:bg-[var(--hover)]"
+              aria-label={t("backlog.clearStatusFilter")}
+              title={t("backlog.clearStatusFilter")}
             >
-              {t("backlog.clearStatusFilter")} ({statusFilter})
               <X className="h-3 w-3" aria-hidden="true" />
+              {t("backlog.clearStatusFilter")}
             </HoverPrefetchLink>
           ) : null}
           {mergedEpics.length > 0 ? (
@@ -780,16 +841,33 @@ export function BacklogListClient({
                 >
                   {t("backlog.colSeverity")}
                 </th>
+                <th
+                  scope="col"
+                  className="hidden px-3 py-2.5 sm:table-cell"
+                >
+                  {t("backlog.colStatus")}
+                </th>
                 <th scope="col" className="px-4 py-2.5 text-right">
                   {t("backlog.colPlanning")}
                 </th>
               </tr>
             </thead>
             <tbody>
-              {items.map((item, index) => (
+              {items.map((item, index) => {
+                const planningState = backlogPlanningState({
+                  sprintId: item.sprintId,
+                  sprintCompletedId: item.sprintCompletedId,
+                  taskStatuses: item.taskStatuses ?? [],
+                  status: item.status,
+                });
+                const isDone = planningState === "done";
+                return (
                 <tr
                   key={item.id}
-                  className="border-b border-[var(--border)] transition-colors last:border-b-0 hover:bg-[var(--hover)]"
+                  className={cn(
+                    "border-b border-[var(--border)] transition-colors last:border-b-0 hover:bg-[var(--hover)]",
+                    isDone && "bg-[var(--surface)]/45",
+                  )}
                 >
                   {canReorder ? (
                     <td className="px-4 py-2.5">
@@ -799,7 +877,12 @@ export function BacklogListClient({
                           variant="ghost"
                           size="icon"
                           className="h-7 w-7"
-                          disabled={pending || index === 0}
+                          disabled={
+                            pending ||
+                            index === 0 ||
+                            item.sprintId !== null ||
+                            items[index - 1]?.sprintId !== null
+                          }
                           aria-label={t("backlog.moveUp")}
                           onClick={() => move(item, "up")}
                         >
@@ -810,7 +893,12 @@ export function BacklogListClient({
                           variant="ghost"
                           size="icon"
                           className="h-7 w-7"
-                          disabled={pending || index === items.length - 1}
+                          disabled={
+                            pending ||
+                            index === items.length - 1 ||
+                            item.sprintId !== null ||
+                            items[index + 1]?.sprintId !== null
+                          }
                           aria-label={t("backlog.moveDown")}
                           onClick={() => move(item, "down")}
                         >
@@ -835,7 +923,12 @@ export function BacklogListClient({
                   <td className="px-3 py-2.5">
                     <HoverPrefetchLink
                       href={`/backlog/${item.id}`}
-                      className="font-medium text-[var(--ink)] hover:text-[var(--primary)] hover:underline"
+                      className={cn(
+                        "font-medium hover:text-[var(--primary)] hover:underline",
+                        isDone
+                          ? "text-[var(--muted)]"
+                          : "text-[var(--ink)]",
+                      )}
                     >
                       {item.title}
                     </HoverPrefetchLink>
@@ -848,6 +941,7 @@ export function BacklogListClient({
                             : t("backlog.filterBug")
                         }
                       />
+                      <StatusBadge status={item.status} kind="issue" />
                       {item.epic ? (
                         <span className="rounded-[var(--radius-chip)] bg-[var(--surface)] px-1.5 py-0.5 text-[11px] text-[var(--muted)]">
                           {item.epic.title}
@@ -895,18 +989,18 @@ export function BacklogListClient({
                       </span>
                     )}
                   </td>
+                  <td className="hidden px-3 py-2.5 whitespace-nowrap sm:table-cell">
+                    <StatusBadge status={item.status} kind="issue" />
+                  </td>
                   <td className="px-4 py-2.5 text-right whitespace-nowrap">
                     <PlanningBadge
-                      state={backlogPlanningState({
-                        sprintId: item.sprintId,
-                        sprintCompletedId: item.sprintCompletedId,
-                        taskStatuses: item.taskStatuses ?? [],
-                      })}
+                      state={planningState}
                       sprintName={item.sprint?.name}
                     />
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
