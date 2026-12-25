@@ -1,6 +1,6 @@
 import { getSettingValue } from "@/lib/settings";
 
-const DEFAULT_ORG_NAME = "QA Issue Opener";
+const DEFAULT_ORG_NAME = "Relay";
 
 export async function OrgName() {
   return getSettingValue("org_name", DEFAULT_ORG_NAME);

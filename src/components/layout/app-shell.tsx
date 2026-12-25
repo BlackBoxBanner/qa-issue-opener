@@ -347,7 +347,7 @@ function WorkspaceMark({ className }: { className?: string }) {
         className,
       )}
     >
-      <span aria-hidden>Q</span>
+      <span aria-hidden>R</span>
     </span>
   );
 }
@@ -577,7 +577,7 @@ export function AppShell({
   children,
   user,
   projects = [],
-  orgName = "QA Issue Opener",
+  orgName = "Relay",
   orgNameSlot,
 }: {
   children: React.ReactNode;

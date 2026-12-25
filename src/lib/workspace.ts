@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 export const DEFAULT_WORKSPACE_ID = "ws_default";
 export const DEFAULT_PROJECT_ID = "prj_default";
 export const DEFAULT_PROJECT_KEY = "DEFAULT";
-export const DEFAULT_WORKSPACE_NAME = "QA Issue Opener";
+export const DEFAULT_WORKSPACE_NAME = "Relay";
 export const DEFAULT_PROJECT_NAME = "Default";
 
 export type WorkspaceRow = {

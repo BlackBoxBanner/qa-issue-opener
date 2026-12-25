@@ -1,10 +1,10 @@
-# QA Issue Opener
+# Relay
 
 Internal issue tracker evolving into Scrum-shaped PMS (Next.js 16, Auth.js, Prisma 7, PostgreSQL).
 
 ## Repo conventions
 
-- Package: `qa-issue-opener`. Use **npm** and `package-lock.json`. Do not add Yarn or pnpm lockfiles.
+- Package: `relay`. Use **npm** and `package-lock.json`. Do not add Yarn or pnpm lockfiles.
 - Product direction: [`docs/pms/`](docs/pms/). UI tokens: [`DESIGN.md`](DESIGN.md).
 - Do not edit `src/generated/prisma`. Change `prisma/schema.prisma`, run `npm run db:generate`, and bump `PRISMA_CLIENT_REV` in `src/lib/db.ts` when the client must reload in `next dev`.
 - User-facing UI strings: update both `src/i18n/messages/en.ts` and `src/i18n/messages/th.ts`. Communicate with the developer in English.

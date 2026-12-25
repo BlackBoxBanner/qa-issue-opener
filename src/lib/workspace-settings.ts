@@ -17,7 +17,7 @@ export const WORKSPACE_SETTINGS: WorkspaceSettingDef[] = [
     description: "Shown in the app chrome and status reports.",
     type: "text",
     placeholder: "Acme QA",
-    defaultValue: "QA Issue Opener",
+    defaultValue: "Relay",
   },
   {
     key: "default_media_hint",

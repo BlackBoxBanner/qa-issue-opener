@@ -13,7 +13,7 @@ import {
 describe("selectCurrentWorkspace (PMS-WS-001, PMS-WS-005)", () => {
   it("returns the single seeded workspace", () => {
     const ws = selectCurrentWorkspace([
-      { id: DEFAULT_WORKSPACE_ID, name: "QA Issue Opener" },
+      { id: DEFAULT_WORKSPACE_ID, name: "Relay" },
     ]);
     assert.equal(ws.id, DEFAULT_WORKSPACE_ID);
   });
@@ -37,19 +37,19 @@ describe("selectCurrentWorkspace (PMS-WS-001, PMS-WS-005)", () => {
 describe("workspaceDisplayName (PMS-WS-004)", () => {
   it("uses org_name when set", () => {
     assert.equal(
-      workspaceDisplayName({ name: "QA Issue Opener" }, "Acme"),
+      workspaceDisplayName({ name: "Relay" }, "Acme"),
       "Acme",
     );
   });
 
   it("falls back to Workspace.name", () => {
     assert.equal(
-      workspaceDisplayName({ name: "QA Issue Opener" }, "  "),
-      "QA Issue Opener",
+      workspaceDisplayName({ name: "Relay" }, "  "),
+      "Relay",
     );
     assert.equal(
-      workspaceDisplayName({ name: "QA Issue Opener" }, null),
-      "QA Issue Opener",
+      workspaceDisplayName({ name: "Relay" }, null),
+      "Relay",
     );
   });
 });

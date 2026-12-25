@@ -29,7 +29,7 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "QA Issue Opener",
+  title: "Relay",
   description:
     "Production issue tracking for QA testers and developers with in-app notifications and chat.",
 };

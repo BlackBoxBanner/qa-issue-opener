@@ -27,7 +27,7 @@ const th: Messages = {
     colDuration: "เวลา",
   },
   common: {
-    appName: "QA Issue Opener",
+    appName: "Relay",
     required: "จำเป็น",
     optional: "ไม่บังคับ",
     loading: "กำลังโหลด…",
@@ -112,7 +112,7 @@ const th: Messages = {
   },
 
   login: {
-    title: "QA Issue Opener",
+    title: "Relay",
     description:
       "เข้าสู่ระบบในฐานะ QA นักพัฒนา PM ผู้บริหาร หรือผู้ดูแล เพื่อจัดการงาน",
     username: "ชื่อผู้ใช้",

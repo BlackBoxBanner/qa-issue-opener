@@ -92,9 +92,9 @@ export default function LoginPage() {
             aria-hidden="true"
             className="flex h-6 w-6 items-center justify-center rounded-[var(--radius-chip)] bg-[var(--primary)] text-[11px] font-semibold text-[var(--primary-fg)]"
           >
-            Q
+            R
           </span>
-          <span className="text-[13px]">QA Issue Opener</span>
+          <span className="text-[13px]">Relay</span>
         </div>
         <AppearanceToggles />
       </header>

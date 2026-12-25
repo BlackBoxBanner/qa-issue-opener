@@ -1,5 +1,5 @@
 ---
-name: QA Issue Opener
+name: Relay
 description: Workspace UI. ClickUp-like structure, original palette.
 colors:
   bg: "#f3f4f6"

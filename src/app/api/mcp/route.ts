@@ -921,7 +921,7 @@ Returns { created, skipped, failed, errors }.`,
   },
   {
     serverInfo: {
-      name: "qa-issue-opener",
+      name: "relay",
       version: "1.0.0",
     },
   },

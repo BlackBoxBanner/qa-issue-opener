@@ -25,7 +25,7 @@ const en = {
     colDuration: "Time",
   },
   common: {
-    appName: "QA Issue Opener",
+    appName: "Relay",
     required: "Required",
     optional: "Optional",
     loading: "Loading…",
@@ -110,7 +110,7 @@ const en = {
   },
 
   login: {
-    title: "QA Issue Opener",
+    title: "Relay",
     description:
       "Sign in as QA, developer, PM, management, or admin to manage work.",
     username: "Username",

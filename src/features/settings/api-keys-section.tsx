@@ -36,7 +36,7 @@ export function ApiKeysSection() {
       JSON.stringify(
         {
           mcpServers: {
-            "qa-issue-opener": {
+            "relay": {
               type: "http",
               url: mcpUrl,
               headers: {

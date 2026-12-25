@@ -1,4 +1,4 @@
-# QA Issue Opener
+# Relay
 
 Production-ready issue tracking for QA testers and developers: create issues with media URLs, role-based workflows, per-issue chat, in-app notification bells, status dashboards, and an admin user-management panel.
 
