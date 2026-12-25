@@ -9,6 +9,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { IssueSearchSelect } from "@/components/issue-search-select";
 import { TestCaseCodeFields } from "@/components/test-case-code-fields";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -29,6 +30,7 @@ import {
   testCaseStatusLabel,
 } from "@/i18n/labels";
 import { canManageTestCases } from "@/lib/permissions";
+import { workLinksFromBacklogOption } from "@/lib/qa-loop";
 import {
   TEST_CASE_PLATFORM_VALUES,
   TEST_CASE_PRIORITY_VALUES,
@@ -54,12 +56,21 @@ type Detail = {
   sortOrder: number;
   testedAt: string | null;
   issueId: string | null;
+  taskId: string | null;
+  backlogItemId: string | null;
   createdAt: string;
   updatedAt: string;
   canManage: boolean;
   createdBy: { id: string; name: string; username: string; role: string };
   updatedBy: { id: string; name: string; username: string; role: string };
   issue: { id: string; code: string; title: string; status: string } | null;
+  task: { id: string; description: string; status: string } | null;
+  backlogItem: {
+    id: string;
+    code: string;
+    title: string;
+    kind: string;
+  } | null;
 };
 
 function toDateInput(value: string | null) {
@@ -110,9 +121,13 @@ export function TestCaseDetailClient({
   const [platform, setPlatform] = useState(initial.platform);
   const [testedAt, setTestedAt] = useState(toDateInput(initial.testedAt));
   const [issueId, setIssueId] = useState(initial.issueId ?? "");
+  const [backlogItemId, setBacklogItemId] = useState(
+    initial.backlogItemId ?? "",
+  );
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   async function onSave(e: FormEvent) {
     e.preventDefault();
@@ -134,6 +149,7 @@ export function TestCaseDetailClient({
         platform,
         testedAt: testedAt || null,
         issueId: issueId.trim() || null,
+        backlogItemId: backlogItemId.trim() || null,
       }),
     });
     setLoading(false);
@@ -152,8 +168,12 @@ export function TestCaseDetailClient({
     router.refresh();
   }
 
-  async function onDelete() {
-    if (!window.confirm(t("testCases.deleteConfirm"))) return;
+  function onDelete() {
+    setDeleteOpen(true);
+  }
+
+  async function confirmDelete() {
+    setDeleteOpen(false);
     setDeleting(true);
     setError(null);
     const res = await fetch(`/api/test-cases/${initial.id}`, {
@@ -400,13 +420,21 @@ export function TestCaseDetailClient({
               <Label htmlFor="edit-issue">{t("testCases.issueIdLabel")}</Label>
               <IssueSearchSelect
                 id="edit-issue"
-                value={issueId}
+                value={backlogItemId || issueId}
                 selectedTitle={
-                  initial.issue
-                    ? `${initial.issue.code} ${initial.issue.title}`
-                    : undefined
+                  initial.backlogItem
+                    ? `${initial.backlogItem.code} ${initial.backlogItem.title}`
+                    : initial.issue
+                      ? `${initial.issue.code} ${initial.issue.title}`
+                      : undefined
                 }
-                onChange={(next) => setIssueId(next)}
+                onChange={(_next, item) => {
+                  const links = workLinksFromBacklogOption(
+                    item ? { id: item.id, issueId: item.issueId } : null,
+                  );
+                  setBacklogItemId(links.backlogItemId ?? "");
+                  setIssueId(links.issueId ?? "");
+                }}
               />
             </div>
 
@@ -470,7 +498,17 @@ export function TestCaseDetailClient({
               <p className="text-[12px] font-medium text-[var(--muted)]">
                 {t("testCases.linkedIssue")}
               </p>
-              {initial.issue ? (
+              {initial.backlogItem ? (
+                <HoverPrefetchLink
+                  href={`/backlog/${initial.backlogItem.id}`}
+                  className="text-sm font-medium text-[var(--primary)] hover:underline"
+                >
+                  <span className="mr-1.5 font-mono text-xs text-[var(--muted)]">
+                    {initial.backlogItem.code}
+                  </span>
+                  {initial.backlogItem.title}
+                </HoverPrefetchLink>
+              ) : initial.issue ? (
                 <HoverPrefetchLink
                   href={`/issues/${initial.issue.id}`}
                   className="text-sm font-medium text-[var(--primary)] hover:underline"
@@ -486,6 +524,48 @@ export function TestCaseDetailClient({
                 </p>
               )}
             </div>
+            <div className="space-y-1">
+              <p className="text-[12px] font-medium text-[var(--muted)]">
+                {t("testCases.linkedTask")}
+              </p>
+              {initial.task ? (
+                <HoverPrefetchLink
+                  href={`/tasks/${initial.task.id}`}
+                  className="text-sm font-medium text-[var(--primary)] hover:underline"
+                >
+                  {("code" in initial.task && initial.task.code) ? (
+                    <span className="mr-1.5 font-mono text-xs text-[var(--muted)]">
+                      {String(initial.task.code)}
+                    </span>
+                  ) : null}
+                  {initial.task.description || initial.task.id}
+                </HoverPrefetchLink>
+              ) : (
+                <p className="text-sm text-[var(--muted)]">
+                  {t("testCases.noLinkedTask")}
+                </p>
+              )}
+            </div>
+            <div className="space-y-1">
+              <p className="text-[12px] font-medium text-[var(--muted)]">
+                {t("testCases.linkedBacklogItem")}
+              </p>
+              {initial.backlogItem ? (
+                <HoverPrefetchLink
+                  href={`/backlog/${initial.backlogItem.id}`}
+                  className="text-sm font-medium text-[var(--primary)] hover:underline"
+                >
+                  <span className="mr-1.5 font-mono text-xs text-[var(--muted)]">
+                    {initial.backlogItem.code}
+                  </span>
+                  {initial.backlogItem.title}
+                </HoverPrefetchLink>
+              ) : (
+                <p className="text-sm text-[var(--muted)]">
+                  {t("testCases.noLinkedBacklogItem")}
+                </p>
+              )}
+            </div>
             {error ? (
               <p className="text-sm text-[var(--danger)]" role="alert">
                 {error}
@@ -494,6 +574,18 @@ export function TestCaseDetailClient({
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={deleteOpen}
+        title={t("common.delete")}
+        description={t("testCases.deleteConfirm")}
+        confirmLabel={t("common.delete")}
+        cancelLabel={t("common.cancel")}
+        danger
+        pending={deleting}
+        onOpenChange={setDeleteOpen}
+        onConfirm={() => void confirmDelete()}
+      />
     </div>
   );
 }

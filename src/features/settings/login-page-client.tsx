@@ -38,6 +38,13 @@ async function persistGuestAppearance() {
   }
 }
 
+function safeCallbackUrl(raw: string | null): string {
+  if (!raw) return "/";
+  return raw.startsWith("/") && !raw.startsWith("//") && !raw.includes("\\")
+    ? raw
+    : "/";
+}
+
 export default function LoginPage() {
   const t = useT();
   const router = useRouter();
@@ -46,7 +53,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const destination = params.get("callbackUrl") || "/";
+  const destination = safeCallbackUrl(params.get("callbackUrl"));
 
   useEffect(() => {
     router.prefetch(destination);
@@ -56,27 +63,35 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     setError(null);
-    const res = await signIn("credentials", {
-      username,
-      password,
-      redirect: false,
-    });
-    if (res?.error) {
+    try {
+      const res = await signIn("credentials", {
+        username,
+        password,
+        redirect: false,
+      });
+      if (!res || res.error) {
+        setLoading(false);
+        setError(t("login.invalidCredentials"));
+        return;
+      }
+      await persistGuestAppearance();
+      setLoading(false);
+      router.replace(destination);
+      router.refresh();
+    } catch {
       setLoading(false);
       setError(t("login.invalidCredentials"));
-      return;
     }
-    await persistGuestAppearance();
-    setLoading(false);
-    router.replace(destination);
-    router.refresh();
   }
 
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--sidebar)] px-4 py-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
       <header className="mx-auto flex w-full max-w-sm items-center justify-between">
         <div className="flex items-center gap-2 font-semibold text-[var(--ink)]">
-          <span className="flex h-6 w-6 items-center justify-center rounded-[var(--radius-chip)] bg-[var(--ink)] text-[11px] font-semibold text-[var(--panel)]">
+          <span
+            aria-hidden="true"
+            className="flex h-6 w-6 items-center justify-center rounded-[var(--radius-chip)] bg-[var(--primary)] text-[11px] font-semibold text-[var(--primary-fg)]"
+          >
             Q
           </span>
           <span className="text-[13px]">QA Issue Opener</span>
@@ -85,7 +100,7 @@ export default function LoginPage() {
       </header>
 
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-8">
-        <div className="border border-[var(--border)] bg-[var(--panel)] p-6">
+        <div className="rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] p-6 shadow-[var(--shadow-overlay)]">
           <div className="space-y-1">
             <h1 className="text-[15px] font-semibold text-[var(--ink)]">
               {t("login.title")}
@@ -105,6 +120,8 @@ export default function LoginPage() {
                 placeholder={t("login.usernamePlaceholder")}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? "login-error" : undefined}
                 required
               />
             </div>
@@ -117,11 +134,20 @@ export default function LoginPage() {
                 placeholder={t("login.passwordPlaceholder")}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? "login-error" : undefined}
                 required
               />
             </div>
             {error ? (
-              <p className="text-[13px] text-[var(--danger)]">{error}</p>
+              <p
+                id="login-error"
+                role="alert"
+                aria-live="polite"
+                className="text-[13px] text-[var(--danger)]"
+              >
+                {error}
+              </p>
             ) : null}
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? t("login.signingIn") : t("login.submit")}

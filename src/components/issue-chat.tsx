@@ -30,17 +30,25 @@ function mergeMessages(prev: Message[], incoming: Message[]) {
 
 export function IssueChat({
   issueId,
+  threadPath,
+  titleKey = "issues.chatTitle",
+  subtitleKey = "issues.chatSubtitle",
   initialMessages,
   currentUserId,
   initialHasMore = false,
   canPost = true,
 }: {
-  issueId: string;
+  issueId?: string;
+  threadPath?: string;
+  titleKey?: string;
+  subtitleKey?: string;
   initialMessages: Message[];
   currentUserId: string;
   initialHasMore?: boolean;
   canPost?: boolean;
 }) {
+  const messagesPath =
+    threadPath ?? (issueId ? `/api/issues/${issueId}/messages` : "");
   const t = useT();
   const [messages, setMessages] = useState(initialMessages);
   const [hasMore, setHasMore] = useState(initialHasMore);
@@ -65,7 +73,7 @@ export function IssueChat({
     async function pullLatest() {
       if (document.visibilityState !== "visible") return;
       try {
-        const res = await fetch(`/api/issues/${issueId}/messages?limit=50`, {
+        const res = await fetch(`${messagesPath}?limit=50`, {
           signal: controller.signal,
         });
         if (!res.ok) return;
@@ -96,13 +104,13 @@ export function IssueChat({
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [issueId, hasMore]);
+  }, [messagesPath, hasMore]);
 
   async function refreshMessages() {
     setRefreshing(true);
     stickToBottom.current = true;
     try {
-      const res = await fetch(`/api/issues/${issueId}/messages?limit=50`);
+      const res = await fetch(`${messagesPath}?limit=50`);
       if (!res.ok) {
         toast.error(t("errors.couldNotRefreshChat"));
         return;
@@ -126,7 +134,7 @@ export function IssueChat({
     stickToBottom.current = false;
     try {
       const res = await fetch(
-        `/api/issues/${issueId}/messages?limit=50&before=${oldestId}`,
+        `${messagesPath}?limit=50&before=${oldestId}`,
       );
       if (!res.ok) {
         toast.error(t("errors.couldNotLoadOlderMessages"));
@@ -155,7 +163,7 @@ export function IssueChat({
     setSending(true);
     stickToBottom.current = true;
     try {
-      const res = await fetch(`/api/issues/${issueId}/messages`, {
+      const res = await fetch(messagesPath, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ body }),
@@ -180,10 +188,10 @@ export function IssueChat({
       <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)]/50 px-3 py-3 sm:px-4">
         <div className="min-w-0">
           <h2 className="text-sm font-semibold text-[var(--ink)]">
-            {t("issues.chatTitle")}
+            {t(titleKey)}
           </h2>
           <p className="mt-0.5 text-xs text-[var(--muted)]">
-            {t("issues.chatSubtitle")}
+            {t(subtitleKey)}
           </p>
         </div>
         <Button

@@ -12,6 +12,93 @@ enum Role {
   DEVELOPER
   ADMIN
   PM
+  MANAGEMENT
+  MEMBER
+}
+
+enum ProjectStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum TicketStatus {
+  OPEN
+  NEEDS_INFO
+  ACKNOWLEDGING
+  ACKNOWLEDGED
+  TRIAGED
+  SENT_TO_BACKLOG
+  CANCELLED
+}
+
+enum TicketType {
+  INCIDENT
+  REQUEST
+}
+
+enum TicketAffectedAudience {
+  SYSTEM_ADMIN
+  STORE_STAFF
+  STORE_OWNER
+  OTHER
+}
+
+enum TicketAffectedReach {
+  ONE_PERSON_OR_STORE
+  SMALL_GROUP
+  LARGE_GROUP
+  WIDE_OR_SYSTEM
+}
+
+enum TicketAffectedEmotion {
+  CALM
+  MILD_UPSET
+  ANGRY
+  CRITICAL
+}
+
+enum BacklogItemKind {
+  PBI
+  BUG
+}
+
+enum WorkSeverity {
+  COSMETIC
+  LOW
+  MEDIUM
+  HIGH
+  BLOCKER
+}
+
+enum EpicStatus {
+  OPEN
+  CLOSED
+}
+
+enum SprintState {
+  PLANNED
+  ACTIVE
+  CLOSED
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  IN_QA
+  FAILED_QA
+  DONE
+  CANCELLED
+}
+
+enum TaskKind {
+  DEV
+  QA
+}
+
+enum ReleaseStatus {
+  PLANNED
+  SHIPPED
+  CANCELLED
 }
 
 enum IssueStatus {
@@ -47,6 +134,12 @@ enum NotificationType {
   ISSUE_REOPENED
   ISSUE_ASSIGNED
   CHAT_MESSAGE
+  TICKET_NEEDS_INFO
+  TICKET_ACKNOWLEDGED
+  TICKET_TRIAGED
+  TASK_QA_FAILED
+  TASK_QA_PASSED
+  SPRINT_ASSIGNED
 }
 
 enum TestCaseStatus {
@@ -91,6 +184,17 @@ model User {
   preference       UserPreference?
   apiKeys          ApiKey[]
   activityLogs     ActivityLog[]
+  ticketsOpened         Ticket[]      @relation("TicketOpener")
+  ticketsRequested      Ticket[]      @relation("TicketRequestBy")
+  ticketsRecorded       Ticket[]      @relation("TicketRecordBy")
+  ticketsAcknowledged   Ticket[]      @relation("TicketAcknowledger")
+  ticketsAcknowledging  Ticket[]      @relation("TicketAcknowledging")
+  backlogItemsCreated  BacklogItem[] @relation("BacklogItemCreator")
+  backlogItemsAssigned BacklogItem[] @relation("BacklogItemAssignee")
+  funcReqsRequested    FunctionalRequirement[] @relation("FuncReqRequestBy")
+  funcReqsRecorded     FunctionalRequirement[] @relation("FuncReqRecordBy")
+  tasksOwned           Task[]        @relation("TaskOwner")
+  projectMemberships   ProjectMember[]
 
   @@index([role, active])
 }
@@ -168,6 +272,7 @@ model Issue {
   messages      Message[]
   notifications Notification[]
   statusHistory IssueStatusHistory[]
+  backlogItem   BacklogItem?
 
   @@index([status])
   @@index([scope])
@@ -204,20 +309,26 @@ model TestCase {
   sortOrder      Int              @default(0)
   testedAt       DateTime?
   issueId        String?
+  taskId         String?
+  backlogItemId  String?
   createdById    String
   updatedById    String
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 
-  createdBy User   @relation("TestCaseCreator", fields: [createdById], references: [id])
-  updatedBy User   @relation("TestCaseUpdater", fields: [updatedById], references: [id])
-  issue     Issue? @relation(fields: [issueId], references: [id], onDelete: SetNull)
+  createdBy   User         @relation("TestCaseCreator", fields: [createdById], references: [id])
+  updatedBy   User         @relation("TestCaseUpdater", fields: [updatedById], references: [id])
+  issue       Issue?       @relation(fields: [issueId], references: [id], onDelete: SetNull)
+  task        Task?        @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  backlogItem BacklogItem? @relation(fields: [backlogItemId], references: [id], onDelete: SetNull)
 
   @@index([suite])
   @@index([status])
   @@index([priority])
   @@index([platform])
   @@index([issueId])
+  @@index([taskId])
+  @@index([backlogItemId])
   @@index([createdById])
   @@index([updatedById])
   @@index([suite, sortOrder])
@@ -241,32 +352,47 @@ model IssueStatusHistory {
 }
 
 model Message {
-  id        String   @id @default(cuid())
-  issueId   String
-  authorId  String
-  body      String
-  createdAt DateTime @default(now())
+  id            String   @id @default(cuid())
+  issueId       String?
+  backlogItemId String?
+  taskId        String?
+  authorId      String
+  body          String
+  createdAt     DateTime @default(now())
 
-  issue  Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
-  author User  @relation(fields: [authorId], references: [id])
+  issue       Issue?       @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  backlogItem BacklogItem? @relation(fields: [backlogItemId], references: [id], onDelete: Cascade)
+  task        Task?        @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author      User         @relation(fields: [authorId], references: [id])
 
   @@index([issueId, createdAt])
+  @@index([backlogItemId, createdAt])
+  @@index([taskId, createdAt])
 }
 
 model Notification {
-  id        String           @id @default(cuid())
-  userId    String
-  issueId   String?
-  type      NotificationType
-  title     String
-  body      String
-  read      Boolean          @default(false)
-  createdAt DateTime         @default(now())
+  id            String           @id @default(cuid())
+  userId        String
+  issueId       String?
+  ticketId      String?
+  taskId        String?
+  backlogItemId String?
+  type          NotificationType
+  title         String
+  body          String
+  read          Boolean          @default(false)
+  createdAt     DateTime         @default(now())
 
-  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  issue Issue? @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  issue       Issue?       @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  ticket      Ticket?      @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  task        Task?        @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  backlogItem BacklogItem? @relation(fields: [backlogItemId], references: [id], onDelete: Cascade)
 
   @@index([userId, read, createdAt])
+  @@index([ticketId])
+  @@index([taskId])
+  @@index([backlogItemId])
 }
 
 model AppSetting {
@@ -277,4 +403,298 @@ model AppSetting {
   updatedAt   DateTime @updatedAt
 
   updatedBy User? @relation("SettingUpdater", fields: [updatedById], references: [id])
+}
+
+model Workspace {
+  id        String    @id @default(cuid())
+  name      String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  projects  Project[]
+}
+
+model Project {
+  id          String        @id @default(cuid())
+  workspaceId String
+  key         String
+  name        String
+  description String        @default("")
+  status      ProjectStatus @default(ACTIVE)
+  sprintCadenceStartNumber     Int?
+  sprintCadenceStartDate       DateTime? @db.Date
+  sprintCadenceEndDate         DateTime? @db.Date
+  sprintCadenceHorizonEndDate  DateTime? @db.Date
+  sprintCadenceRepeatEveryDays Int?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  tickets                Ticket[]
+  backlogItems           BacklogItem[]
+  functionalRequirements FunctionalRequirement[]
+  epics                  Epic[]
+  sprints      Sprint[]
+  tasks        Task[]
+  releases     Release[]
+  members      ProjectMember[]
+
+  @@unique([workspaceId, key])
+  @@index([workspaceId])
+  @@index([status])
+}
+
+model ProjectMember {
+  id              String   @id @default(cuid())
+  projectId       String
+  userId          String
+  role            Role     @default(DEVELOPER)
+  customRoleName  String   @default("")
+  visibleSections String[] @default(["tickets", "backlog", "sprints", "board", "releases", "test_cases"])
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @default(now()) @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@index([projectId])
+  @@index([userId])
+}
+
+model Ticket {
+  id                    String        @id @default(cuid())
+  projectId             String
+  title                 String
+  description           String
+  status                TicketStatus  @default(OPEN)
+  openedById             String
+  requestById            String
+  recordById             String
+  affectedAudience       TicketAffectedAudience
+  affectedAudienceOther  String                  @default("")
+  affectedReach          TicketAffectedReach
+  affectedEmotion        TicketAffectedEmotion
+  screenshotUrls         String[]                @default([])
+  wireframeUrls          String[]                @default([])
+  videoUrls              String[]                @default([])
+  issueNotes             String                  @default("")
+  acknowledgingById      String?
+  acknowledgingStartedAt DateTime?
+  acknowledgedById       String?
+  acknowledgedAt         DateTime?
+  acknowledgementEffort  Int?
+  analysisNotes         String        @default("")
+  infoRequestNote       String        @default("")
+  ticketType            TicketType?
+  severity              WorkSeverity?
+  backlogItemId         String?       @unique
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  project        Project      @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  openedBy         User         @relation("TicketOpener", fields: [openedById], references: [id], onDelete: Restrict)
+  requestBy        User         @relation("TicketRequestBy", fields: [requestById], references: [id], onDelete: Restrict)
+  recordBy         User         @relation("TicketRecordBy", fields: [recordById], references: [id], onDelete: Restrict)
+  acknowledgingBy  User?        @relation("TicketAcknowledging", fields: [acknowledgingById], references: [id], onDelete: SetNull)
+  acknowledgedBy   User?        @relation("TicketAcknowledger", fields: [acknowledgedById], references: [id], onDelete: SetNull)
+  backlogItem    BacklogItem? @relation(fields: [backlogItemId], references: [id], onDelete: SetNull)
+  notifications  Notification[]
+
+  @@index([projectId, status])
+  @@index([openedById])
+  @@index([requestById])
+  @@index([status])
+}
+
+model BacklogItem {
+  id                     String          @id @default(cuid())
+  projectId              String
+  kind                   BacklogItemKind
+  code                   String          @unique
+  seq                    Int             @unique
+  title                  String
+  description            String          @default("")
+  rank                   Int             @default(0)
+  severity               WorkSeverity?
+  storyPoints               Int?
+  effortEstimate            Int?
+  functionalRequirements    String          @default("")
+  userStory                 String          @default("")
+  acceptanceCriteria        String          @default("")
+  nonFunctionalRequirements String          @default("")
+  outOfScope                String          @default("")
+  reproductionSteps         String          @default("")
+  expectedResult         String          @default("")
+  actualResult           String          @default("")
+  mediaUrls              String[]        @default([])
+  scope                  IssueScope?
+  findings               String          @default("")
+  /// Minutes QA spent investigating and filing this BUG (before dev work).
+  reportingEffort        Int?
+  status                 IssueStatus     @default(OPEN)
+  createdById            String
+  assigneeId             String?
+  issueId                String?         @unique
+  epicId                 String?
+  sprintId               String?
+  sprintCompletedId      String?
+  releaseId              String?
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+
+  project         Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  createdBy       User    @relation("BacklogItemCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  assignee        User?   @relation("BacklogItemAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  issue           Issue?  @relation(fields: [issueId], references: [id], onDelete: SetNull)
+  ticket          Ticket?
+  epic            Epic?   @relation(fields: [epicId], references: [id], onDelete: SetNull)
+  sprint          Sprint? @relation("SprintItems", fields: [sprintId], references: [id], onDelete: SetNull)
+  sprintCompleted Sprint? @relation("SprintCompleted", fields: [sprintCompletedId], references: [id], onDelete: SetNull)
+  release         Release? @relation(fields: [releaseId], references: [id], onDelete: SetNull)
+  tasks              Task[]
+  linkedRequirements FunctionalRequirement[]
+  testCases          TestCase[]
+  messages        Message[]
+  notifications   Notification[]
+
+  @@index([projectId, rank])
+  @@index([projectId, kind])
+  @@index([sprintId])
+  @@index([sprintCompletedId])
+  @@index([releaseId])
+  @@index([epicId])
+  @@index([createdById])
+  @@index([assigneeId])
+  @@index([status])
+  @@index([severity])
+}
+
+model FunctionalRequirement {
+  id                    String                  @id @default(cuid())
+  projectId             String
+  seq                   Int
+  funcReqId             String
+  workItemType          String                  @default("Functional Requirement")
+  pageModule            String                  @default("")
+  title                 String
+  description           String                  @default("")
+  requestById           String?
+  recordById            String
+  affectedAudience      TicketAffectedAudience?
+  affectedAudienceOther String                  @default("")
+  affectedReach         TicketAffectedReach?
+  affectedEmotion       TicketAffectedEmotion?
+  screenshotUrls        String[]                @default([])
+  wireframeUrls         String[]                @default([])
+  backlogItemId         String?
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+
+  project     Project      @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  requestBy   User?        @relation("FuncReqRequestBy", fields: [requestById], references: [id], onDelete: SetNull)
+  recordBy    User         @relation("FuncReqRecordBy", fields: [recordById], references: [id], onDelete: Restrict)
+  backlogItem BacklogItem? @relation(fields: [backlogItemId], references: [id], onDelete: SetNull)
+
+  @@unique([projectId, funcReqId])
+  @@index([projectId, seq])
+  @@index([backlogItemId])
+  @@index([requestById])
+  @@index([recordById])
+}
+
+model Epic {
+  id        String     @id @default(cuid())
+  projectId String
+  title     String
+  status    EpicStatus @default(OPEN)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  project      Project       @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  backlogItems BacklogItem[]
+
+  @@index([projectId])
+  @@index([projectId, status])
+}
+
+model Sprint {
+  id          String      @id @default(cuid())
+  projectId   String
+  number      Int
+  nextTaskSeq Int         @default(0)
+  name        String
+  goal        String      @default("")
+  startDate   DateTime    @db.Date
+  endDate     DateTime    @db.Date
+  state       SprintState @default(PLANNED)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  project               Project      @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  backlogItems          BacklogItem[] @relation("SprintItems")
+  completedBacklogItems BacklogItem[] @relation("SprintCompleted")
+  tasks                 Task[]
+
+  @@unique([projectId, number])
+  @@index([projectId])
+  @@index([projectId, state])
+  @@index([startDate])
+}
+
+model Task {
+  id              String     @id @default(cuid())
+  code            String
+  backlogItemId   String
+  sprintId        String
+  projectId       String
+  ownerId         String
+  kind            TaskKind   @default(DEV)
+  title           String     @default("")
+  description     String     @default("")
+  relatedLinks    String[]   @default([])
+  status          TaskStatus @default(TODO)
+  startDate       DateTime?  @db.Date
+  endDate         DateTime?  @db.Date
+  completedAt     DateTime?
+  effort          Int?
+  developerEffort Int?
+  qaEffort        Int?
+  releaseId       String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  backlogItem  BacklogItem   @relation(fields: [backlogItemId], references: [id], onDelete: Restrict)
+  sprint       Sprint        @relation(fields: [sprintId], references: [id], onDelete: Restrict)
+  project      Project       @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  owner        User          @relation("TaskOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  release      Release?      @relation(fields: [releaseId], references: [id], onDelete: SetNull)
+  testCases     TestCase[]
+  notifications Notification[]
+  messages      Message[]
+
+  @@unique([projectId, code])
+  @@index([backlogItemId])
+  @@index([sprintId, status])
+  @@index([projectId, status])
+  @@index([ownerId])
+  @@index([status])
+  @@index([releaseId])
+}
+
+model Release {
+  id          String        @id @default(cuid())
+  projectId   String
+  name        String
+  releaseDate DateTime      @db.Date
+  status      ReleaseStatus @default(PLANNED)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  project      Project       @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  backlogItems BacklogItem[]
+  tasks        Task[]
+
+  @@index([projectId])
+  @@index([projectId, status])
+  @@index([releaseDate])
 }

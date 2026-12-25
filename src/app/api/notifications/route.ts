@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/session";
+
+const markReadSchema = z.object({
+  ids: z.array(z.string().min(1)).max(200).optional(),
+});
 
 export async function GET() {
   try {
@@ -12,6 +17,15 @@ export async function GET() {
         take: 50,
         include: {
           issue: { select: { id: true, title: true } },
+          ticket: { select: { id: true, title: true } },
+          task: {
+            select: {
+              id: true,
+              code: true,
+              backlogItem: { select: { id: true, code: true, title: true } },
+            },
+          },
+          backlogItem: { select: { id: true, code: true, title: true } },
         },
       }),
       prisma.notification.count({
@@ -21,6 +35,7 @@ export async function GET() {
     return NextResponse.json({ notifications, unreadCount });
   } catch (error) {
     if (error instanceof Response) return error;
+    console.error("[GET /api/notifications]", error);
     return NextResponse.json({ error: "Failed to load notifications" }, { status: 500 });
   }
 }
@@ -29,7 +44,14 @@ export async function PATCH(req: Request) {
   try {
     const user = await requireSession();
     const body = await req.json().catch(() => ({}));
-    const ids: string[] | undefined = body.ids;
+    const parsed = markReadSchema.safeParse(body ?? {});
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.flatten() },
+        { status: 400 },
+      );
+    }
+    const ids = parsed.data.ids;
 
     await prisma.notification.updateMany({
       where: {
@@ -43,6 +65,7 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ ok: true });
   } catch (error) {
     if (error instanceof Response) return error;
+    console.error("[PATCH /api/notifications]", error);
     return NextResponse.json({ error: "Failed to mark read" }, { status: 500 });
   }
 }

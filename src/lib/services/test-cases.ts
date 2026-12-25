@@ -22,10 +22,18 @@ import {
   type AppTestCaseStatus,
 } from "@/lib/types";
 import { statusForLinkedIssue } from "@/lib/test-case-issue-sync";
+import { normalizeTestCaseWorkLinks } from "@/lib/qa-loop";
+import { revalidatePath } from "next/cache";
 import type { z } from "zod";
 import { testCaseCreateSchema, testCaseUpdateSchema } from "@/lib/validators";
 import { ServiceError } from "@/lib/services/errors";
+import { assertProjectAcceptsWrites } from "@/lib/services/projects";
 import { Prisma } from "@/generated/prisma/client";
+import {
+  getCurrentWorkspace,
+  issueInWorkspaceWhere,
+  testCaseInWorkspaceWhere,
+} from "@/lib/workspace";
 
 const PAGE_SIZE = 50;
 const MAX_CODE_ALLOCATION_ATTEMPTS = 8;
@@ -52,6 +60,12 @@ const listSelect = {
   issue: {
     select: { id: true, code: true, title: true },
   },
+  task: {
+    select: { id: true, code: true, title: true, description: true, status: true },
+  },
+  backlogItem: {
+    select: { id: true, code: true, title: true, kind: true },
+  },
 } as const;
 
 const detailSelect = {
@@ -72,6 +86,8 @@ const detailSelect = {
   sortOrder: true,
   testedAt: true,
   issueId: true,
+  taskId: true,
+  backlogItemId: true,
   createdById: true,
   updatedById: true,
   createdAt: true,
@@ -84,6 +100,12 @@ const detailSelect = {
   },
   issue: {
     select: { id: true, code: true, title: true, status: true },
+  },
+  task: {
+    select: { id: true, code: true, title: true, description: true, status: true },
+  },
+  backlogItem: {
+    select: { id: true, code: true, title: true, kind: true },
   },
 } as const;
 
@@ -184,16 +206,78 @@ function parseTestedAt(
 
 async function assertIssueExists(
   issueId: string | null | undefined,
+  workspaceId: string,
 ): Promise<AppIssueStatus | undefined> {
   if (issueId === undefined || issueId === null) return undefined;
-  const issue = await prisma.issue.findUnique({
-    where: { id: issueId },
+  const issue = await prisma.issue.findFirst({
+    where: { id: issueId, ...issueInWorkspaceWhere(workspaceId) },
     select: { id: true, status: true },
   });
   if (!issue) {
     throw new ServiceError("Linked issue not found", 400);
   }
   return issue.status as AppIssueStatus;
+}
+
+async function resolveWorkLinks(
+  input: {
+    issueId?: string | null;
+    taskId?: string | null;
+    backlogItemId?: string | null;
+  },
+  workspaceId: string,
+) {
+  let taskBacklogItemId: string | null = null;
+  if (input.taskId) {
+    const task = await prisma.task.findFirst({
+      where: { id: input.taskId, project: { workspaceId } },
+      select: {
+        id: true,
+        backlogItemId: true,
+        project: { select: { status: true } },
+      },
+    });
+    if (!task) {
+      throw new ServiceError("Linked task not found", 400);
+    }
+    assertProjectAcceptsWrites(task.project);
+    taskBacklogItemId = task.backlogItemId;
+  }
+  if (input.backlogItemId === null && input.taskId) {
+    throw new ServiceError(
+      "Test case task must belong to the linked backlog item",
+      400,
+    );
+  }
+  if (input.backlogItemId) {
+    const item = await prisma.backlogItem.findFirst({
+      where: { id: input.backlogItemId, project: { workspaceId } },
+      select: {
+        id: true,
+        project: { select: { status: true } },
+      },
+    });
+    if (!item) {
+      throw new ServiceError("Linked backlog item not found", 400);
+    }
+    assertProjectAcceptsWrites(item.project);
+    if (taskBacklogItemId && taskBacklogItemId !== input.backlogItemId) {
+      throw new ServiceError(
+        "Test case task must belong to the linked backlog item",
+        400,
+      );
+    }
+  }
+  const links = normalizeTestCaseWorkLinks(input, taskBacklogItemId);
+  return links;
+}
+
+function revalidateWorkLinkCaches(
+  taskId?: string | null,
+  backlogItemId?: string | null,
+) {
+  if (taskId) revalidatePath(`/tasks/${taskId}`);
+  if (backlogItemId) revalidatePath(`/backlog/${backlogItemId}`);
 }
 
 export async function listTestCases(filters: {
@@ -203,11 +287,16 @@ export async function listTestCases(filters: {
   platform?: string;
   q?: string;
   page?: number;
+  taskId?: string;
+  backlogItemId?: string;
 }) {
   const page = Math.max(1, filters.page ?? 1);
   const skip = (page - 1) * PAGE_SIZE;
 
-  const where: Prisma.TestCaseWhereInput = {};
+  const workspace = await getCurrentWorkspace();
+  const where: Prisma.TestCaseWhereInput = {
+    AND: [testCaseInWorkspaceWhere(workspace.id)],
+  };
   if (
     filters.status &&
     (TEST_CASE_STATUS_VALUES as readonly string[]).includes(filters.status)
@@ -229,6 +318,12 @@ export async function listTestCases(filters: {
   if (filters.suite?.trim()) {
     where.suite = filters.suite.trim();
   }
+  if (filters.taskId?.trim()) {
+    where.taskId = filters.taskId.trim();
+  }
+  if (filters.backlogItemId?.trim()) {
+    where.backlogItemId = filters.backlogItemId.trim();
+  }
   if (filters.q?.trim()) {
     const q = filters.q.trim();
     where.OR = [
@@ -248,6 +343,7 @@ export async function listTestCases(filters: {
     }),
     prisma.testCase.count({ where }),
     prisma.testCase.findMany({
+      where: testCaseInWorkspaceWhere(workspace.id),
       select: { suite: true },
       distinct: ["suite"],
       orderBy: { suite: "asc" },
@@ -275,8 +371,9 @@ export async function getTestCaseDetail(user: SessionUser, id: string) {
     throw new ServiceError("Forbidden", 403);
   }
 
-  const testCase = await prisma.testCase.findUnique({
-    where: { id },
+  const workspace = await getCurrentWorkspace();
+  const testCase = await prisma.testCase.findFirst({
+    where: { id, AND: [testCaseInWorkspaceWhere(workspace.id)] },
     select: detailSelect,
   });
   if (!testCase) {
@@ -300,7 +397,19 @@ export async function createTestCase(
     throw new ServiceError("Only QA and admins can create test cases", 403);
   }
 
-  const linkedIssueStatus = await assertIssueExists(input.issueId ?? null);
+  const workspace = await getCurrentWorkspace();
+  const linkedIssueStatus = await assertIssueExists(
+    input.issueId ?? null,
+    workspace.id,
+  );
+  const workLinks = await resolveWorkLinks(
+    {
+      issueId: input.issueId,
+      taskId: input.taskId,
+      backlogItemId: input.backlogItemId,
+    },
+    workspace.id,
+  );
 
   const maxSort = await prisma.testCase.aggregate({
     where: { suite: input.suite },
@@ -341,7 +450,9 @@ export async function createTestCase(
           platform: input.platform as AppTestCasePlatform,
           sortOrder,
           testedAt,
-          issueId: input.issueId ?? null,
+          issueId: workLinks.issueId ?? null,
+          taskId: workLinks.taskId ?? null,
+          backlogItemId: workLinks.backlogItemId ?? null,
           createdById: user.id,
           updatedById: user.id,
         },
@@ -357,6 +468,7 @@ export async function createTestCase(
       });
 
       revalidateTestCaseCaches();
+      revalidateWorkLinkCaches(testCase.taskId, testCase.backlogItemId);
       return {
         ...testCase,
         testedAt: testCase.testedAt?.toISOString() ?? null,
@@ -393,25 +505,46 @@ export async function updateTestCase(
     throw new ServiceError("Only QA and admins can update test cases", 403);
   }
 
-  const existing = await prisma.testCase.findUnique({
-    where: { id },
+  const workspace = await getCurrentWorkspace();
+  const existing = await prisma.testCase.findFirst({
+    where: { id, AND: [testCaseInWorkspaceWhere(workspace.id)] },
     select: {
       id: true,
       code: true,
       feature: true,
       page: true,
       issueId: true,
+      taskId: true,
+      backlogItemId: true,
       status: true,
+      task: { select: { project: { select: { status: true } } } },
+      backlogItem: { select: { project: { select: { status: true } } } },
     },
   });
   if (!existing) {
     throw new ServiceError("Not found", 404);
   }
+  if (existing.task) {
+    assertProjectAcceptsWrites(existing.task.project);
+  } else if (existing.backlogItem) {
+    assertProjectAcceptsWrites(existing.backlogItem.project);
+  }
 
   const linkedIssueStatus =
     input.issueId !== undefined
-      ? await assertIssueExists(input.issueId)
+      ? await assertIssueExists(input.issueId, workspace.id)
       : undefined;
+  const workLinks =
+    input.taskId !== undefined || input.backlogItemId !== undefined
+      ? await resolveWorkLinks(
+          {
+            issueId: input.issueId,
+            taskId: input.taskId === undefined ? existing.taskId : input.taskId,
+            backlogItemId: input.backlogItemId,
+          },
+          workspace.id,
+        )
+      : null;
 
   const linkChanged =
     input.issueId !== undefined && input.issueId !== existing.issueId;
@@ -472,6 +605,19 @@ export async function updateTestCase(
         input.issueId === null
           ? { disconnect: true }
           : { connect: { id: input.issueId } };
+    }
+    if (workLinks && input.taskId !== undefined) {
+      data.task =
+        workLinks.taskId === null || workLinks.taskId === undefined
+          ? { disconnect: true }
+          : { connect: { id: workLinks.taskId } };
+    }
+    if (workLinks && (input.backlogItemId !== undefined || input.taskId)) {
+      const backlogId = workLinks.backlogItemId;
+      data.backlogItem =
+        backlogId === null || backlogId === undefined
+          ? { disconnect: true }
+          : { connect: { id: backlogId } };
     }
 
     return prisma.testCase.update({
@@ -557,6 +703,7 @@ export async function updateTestCase(
     });
 
     revalidateTestCaseCaches();
+    revalidateWorkLinkCaches(testCase.taskId, testCase.backlogItemId);
     return {
       ...testCase,
       testedAt: testCase.testedAt?.toISOString() ?? null,
@@ -580,12 +727,23 @@ export async function deleteTestCase(user: SessionUser, id: string) {
     throw new ServiceError("Only QA and admins can delete test cases", 403);
   }
 
-  const existing = await prisma.testCase.findUnique({
-    where: { id },
-    select: { id: true, code: true },
+  const workspace = await getCurrentWorkspace();
+  const existing = await prisma.testCase.findFirst({
+    where: { id, AND: [testCaseInWorkspaceWhere(workspace.id)] },
+    select: {
+      id: true,
+      code: true,
+      task: { select: { project: { select: { status: true } } } },
+      backlogItem: { select: { project: { select: { status: true } } } },
+    },
   });
   if (!existing) {
     throw new ServiceError("Not found", 404);
+  }
+  if (existing.task) {
+    assertProjectAcceptsWrites(existing.task.project);
+  } else if (existing.backlogItem) {
+    assertProjectAcceptsWrites(existing.backlogItem.project);
   }
 
   await prisma.testCase.delete({ where: { id } });

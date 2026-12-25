@@ -21,6 +21,12 @@ export const NOTIFICATION_TYPE_VALUES = [
   "ISSUE_REOPENED",
   "ISSUE_ASSIGNED",
   "CHAT_MESSAGE",
+  "TICKET_NEEDS_INFO",
+  "TICKET_ACKNOWLEDGED",
+  "TICKET_TRIAGED",
+  "TASK_QA_FAILED",
+  "TASK_QA_PASSED",
+  "SPRINT_ASSIGNED",
 ] as const;
 
 export type PreferenceNotificationType =
@@ -60,6 +66,36 @@ export const NOTIFICATION_TYPE_OPTIONS: Array<{
     value: "CHAT_MESSAGE",
     label: "Chat messages",
     description: "When someone posts on an issue you follow",
+  },
+  {
+    value: "TICKET_NEEDS_INFO",
+    label: "Ticket needs info",
+    description: "When someone asks you for more ticket detail",
+  },
+  {
+    value: "TICKET_ACKNOWLEDGED",
+    label: "Ticket acknowledged",
+    description: "When your ticket is acknowledged",
+  },
+  {
+    value: "TICKET_TRIAGED",
+    label: "Ticket triaged",
+    description: "When your ticket is sent to the backlog",
+  },
+  {
+    value: "TASK_QA_FAILED",
+    label: "QA failed",
+    description: "When QA sends your task back",
+  },
+  {
+    value: "TASK_QA_PASSED",
+    label: "QA passed",
+    description: "When QA passes your task",
+  },
+  {
+    value: "SPRINT_ASSIGNED",
+    label: "Sprint assignments",
+    description: "When a backlog item you created or own is assigned to a sprint",
   },
 ];
 

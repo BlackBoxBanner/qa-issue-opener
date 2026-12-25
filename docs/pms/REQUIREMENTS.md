@@ -1,206 +1,271 @@
-# Functional requirements — PMS (Scrum)
+# Functional requirements — Full PMS (ticket to release)
 
-Requirements use stable IDs for traceability in issues, tests, and the implementation plan. **Must** = required for v1 unless marked **Should** or **Could**.
+Requirements use stable IDs (`PMS-*`) for traceability in implementation, tests, and issues. **Must** = required for v1 unless marked **Should** or **Could**.
 
-**References:** [PRODUCT.md](./PRODUCT.md), current schema [`prisma/schema.prisma`](../../prisma/schema.prisma), permissions [`src/lib/permissions.ts`](../../src/lib/permissions.ts).
+**References:** [PRODUCT.md](./PRODUCT.md), [prisma/schema.prisma](../../prisma/schema.prisma), [src/lib/permissions.ts](../../src/lib/permissions.ts).
 
 ---
 
 ## Feature summary
 
-| Area          | Features                                                             |
-| ------------- | -------------------------------------------------------------------- |
-| Workspace     | Single default workspace; org display name; future multi-tenant seam |
-| Projects      | CRUD (create/archive), project hub, optional short key for codes     |
-| Epics         | Per-project epic list and lifecycle                                  |
-| Sprints       | Plan / active / closed; dates; goal; one active sprint per project   |
-| Work items    | Types: Story, Task, Bug; project/epic/sprint/parent; points; rank    |
-| Backlog       | Unsprinted ordered list; PM reorder                                  |
-| Views         | List, board, calendar, Gantt, people (project-aware)                 |
-| Collaboration | Per-item chat, notifications, activity log (unchanged behavior)      |
-| QA            | Test cases, import, link to bug                                      |
-| Reports       | QA report, dev dashboard, PM progress, sprint scope & burndown       |
-| Admin         | Users, roles, workspace settings, API keys, MCP                      |
+| Area                | Features                                                       |
+| ------------------- | -------------------------------------------------------------- |
+| Ticket              | Intake, info request, acknowledgement, triage, link to backlog |
+| Backlog             | PBI, BUG, master backlog rank, functional requirements, audit  |
+| Sprint              | Two-week Tuesday start, PM selection, one active per project   |
+| Task                | Pull creates task, dev/QA status loop, effort                  |
+| QA                  | Test cases, write & execute after dev, fail → developer        |
+| Effort              | Acknowledgement, estimate, developer, QA                       |
+| Release             | Release date, sprint completed, traceability                   |
+| Workspace / project | Single workspace, projects, optional epics                     |
+| Views               | List, board, calendar, Gantt, people                           |
+| Reports             | QA, dev dashboard, PM progress, sprint, effort                 |
+| Admin               | Users incl. MANAGEMENT, settings, MCP, API keys                |
 
 ---
 
-## PMS-WS — Workspace
+## PMS-TKT — Tickets (intake)
 
-| ID         | Requirement                                                                                                                          | Priority |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------- |
-| PMS-WS-001 | The system **must** persist exactly one `Workspace` row in v1, created at seed/migration time.                                       | Must     |
-| PMS-WS-002 | Every `Project` **must** reference a `workspaceId`.                                                                                  | Must     |
-| PMS-WS-003 | All project and work-item queries **must** filter by the current workspace (resolved from the single workspace in v1).               | Must     |
-| PMS-WS-004 | Workspace display name **must** continue to use `AppSetting` key `org_name` (or equivalent field on `Workspace`) for the app chrome. | Must     |
-| PMS-WS-005 | The system **must not** expose workspace switcher, invites, or billing in v1.                                                        | Must     |
-| PMS-WS-006 | Data model **should** allow adding `WorkspaceMember` in a future release without breaking project foreign keys.                      | Should   |
-
----
-
-## PMS-PRJ — Projects
-
-| ID          | Requirement                                                                                                                                         | Priority |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| PMS-PRJ-001 | A project **must** have: name, short `key` (unique per workspace, e.g. `HS` for Home Store), description (optional), status `ACTIVE` or `ARCHIVED`. | Must     |
-| PMS-PRJ-002 | `PM` and `ADMIN` **must** be able to create and archive projects.                                                                                   | Must     |
-| PMS-PRJ-003 | `QA` and `DEVELOPER` **must** be able to view active projects and work within them.                                                                 | Must     |
-| PMS-PRJ-004 | Archived projects **must** be read-only for work changes (no new issues, no status changes); list/detail remain visible.                            | Must     |
-| PMS-PRJ-005 | Migration **must** create a default project (e.g. “Default”) and assign all existing issues to it with `type = BUG`.                                | Must     |
-| PMS-PRJ-006 | Project hub **must** surface links to backlog, active sprint, board, epics, and reports for that project.                                           | Must     |
-| PMS-PRJ-007 | Issue `code` generation **should** optionally prefix with project key in a later sub-phase; v1 **may** keep global numeric codes.                   | Could    |
+| ID          | Requirement                                                                                                                                                                                                                                                                                                                                 | Priority |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| PMS-TKT-001 | Any authenticated user **must** be able to create a ticket with a title and detailed description of desired outcome or fault.                                                                                                                                                                                                               | Must     |
+| PMS-TKT-002 | Role `MANAGEMENT` **must** exist; management users **must** see and follow tickets they opened (filter “my tickets”).                                                                                                                                                                                                                       | Must     |
+| PMS-TKT-003 | Ticket status **must** include at least: `OPEN`, `NEEDS_INFO`, `ACKNOWLEDGING`, `ACKNOWLEDGED`, `TRIAGED`, `SENT_TO_BACKLOG`, `CANCELLED`.                                                                                                                                                                                                  | Must     |
+| PMS-TKT-004 | Any authenticated user **must** be able to set status `NEEDS_INFO` with a message to the opener; opener **must** be notified in-app.                                                                                                                                                                                                        | Must     |
+| PMS-TKT-005 | A ticket **must not** count as acknowledged until acknowledger sets `ACKNOWLEDGED` after confirming information is sufficient.                                                                                                                                                                                                              | Must     |
+| PMS-TKT-006 | On acknowledgement the system **must** record: acknowledger user id, completion date and time, and **acknowledgement effort** as elapsed wall-clock time from start acknowledging to mark acknowledged (stored as minutes; UI may show hours).                                                                                              | Must     |
+| PMS-TKT-007 | After acknowledgement, acknowledger **must** classify **ticket type** for triage: `INCIDENT` or `REQUEST`.                                                                                                                                                                                                                                  | Must     |
+| PMS-TKT-008 | Acknowledger **must** assign **severity**: `COSMETIC`, `LOW`, `MEDIUM`, `HIGH`, `BLOCKER` before sending to backlog.                                                                                                                                                                                                                        | Must     |
+| PMS-TKT-009 | Analysis step **must** allow recording problem area / module / feature (structured or free text).                                                                                                                                                                                                                                           | Must     |
+| PMS-TKT-010 | Successful triage **must** create a **backlog item** (`PBI` for request, `BUG` for incident), link `ticketId`, set ticket `SENT_TO_BACKLOG`.                                                                                                                                                                                                | Must     |
+| PMS-TKT-011 | Ticket **must** reference `projectId` (selected at create or default project).                                                                                                                                                                                                                                                              | Must     |
+| PMS-TKT-012 | Any authenticated user **may** acknowledge a ticket and triage it to the master backlog (same permission set as create).                                                                                                                                                                                                                    | Must     |
+| PMS-TKT-013 | Ticket create **must** capture sheet-style intake: Request by, Record by (active users), who is affected (enum + Other text), reach band, mood band, optional screenshot/wireframe/video URLs and note issues; acknowledger **may** edit intake while `ACKNOWLEDGING`; triage **must** copy URL fields to backlog `mediaUrls` when present. | Must     |
+| PMS-TKT-014 | “My tickets” **must** include tickets where the user is `openedById` **or** `requestById`.                                                                                                                                                                                                                                                  | Must     |
 
 ---
 
-## PMS-EPC — Epics
+## PMS-BL — Master backlog (PBI / BUG)
 
-| ID          | Requirement                                                                                       | Priority |
-| ----------- | ------------------------------------------------------------------------------------------------- | -------- |
-| PMS-EPC-001 | An epic **must** belong to exactly one project.                                                   | Must     |
-| PMS-EPC-002 | An epic **must** have: title, description (optional), status `OPEN`, `IN_PROGRESS`, or `DONE`.    | Must     |
-| PMS-EPC-003 | `PM` and `ADMIN` **must** create, edit, and close epics.                                          | Must     |
-| PMS-EPC-004 | Work items **may** reference `epicId`; filter by epic on backlog and list.                        | Must     |
-| PMS-EPC-005 | Epic detail **should** list child work items and aggregated story points (sum of non-done items). | Should   |
+| ID         | Requirement                                                                                                                                                   | Priority |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| PMS-BL-001 | Backlog item kind **must** be `PBI` or `BUG`, derived from ticket type at triage.                                                                             | Must     |
+| PMS-BL-002 | Every backlog item **must** belong to one `projectId` and optionally `epicId`.                                                                                | Must     |
+| PMS-BL-003 | Master backlog **must** list items with `sprintId` null, ordered by `rank` per project.                                                                       | Must     |
+| PMS-BL-004 | **PBI** **must** support: functional requirements (text), user story (text), story points (Fibonacci 1,2,3,5,8,13 or empty), effort **estimate** (numeric).   | Must     |
+| PMS-BL-005 | **PBI** enrichment (functional requirements, user story, points) **must** be editable by `PM` and `ADMIN`; acknowledger **may** set initial values at triage. | Must     |
+| PMS-BL-006 | **BUG** **must** support incident fields: reproduction, expected/actual, media URLs, scope, severity, optional knowledge/findings text.                       | Must     |
+| PMS-BL-007 | **BUG** **may** retain dev/QA verification statuses aligned with current issue workflow for production incidents.                                             | Must     |
+| PMS-BL-008 | Every backlog item **must** maintain an **audit log** of actions (what, when, who); reuse or extend `ActivityLog` with `targetType` backlog item.             | Must     |
+| PMS-BL-009 | `PM` and `ADMIN` **must** reorder master backlog (`rank`).                                                                                                    | Must     |
+| PMS-BL-010 | Migration **must** map each legacy `Issue` to a `BUG` backlog item (and optional synthetic ticket marked triaged) under default project; **codes unchanged**. | Must     |
+| PMS-BL-011 | Severity enum migration **must** map `MINOR`→`LOW`, `MAJOR`→`MEDIUM`; add `HIGH`; keep `COSMETIC`, `BLOCKER`.                                                 | Must     |
 
 ---
 
 ## PMS-SPR — Sprints
 
-| ID          | Requirement                                                                                                                        | Priority |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| PMS-SPR-001 | A sprint **must** belong to exactly one project.                                                                                   | Must     |
-| PMS-SPR-002 | A sprint **must** have: name, goal (optional), `startDate`, `endDate`, state `PLANNED`, `ACTIVE`, or `CLOSED`.                     | Must     |
-| PMS-SPR-003 | At most one `ACTIVE` sprint **must** exist per project at any time.                                                                | Must     |
-| PMS-SPR-004 | `PM` and `ADMIN` **must** create sprints, start (`PLANNED` → `ACTIVE`), and close (`ACTIVE` → `CLOSED`).                           | Must     |
-| PMS-SPR-005 | Starting a sprint **must** require defined start and end dates; end **must** be on or after start.                                 | Must     |
-| PMS-SPR-006 | Adding work to a sprint **must** set `sprintId` on the work item; removing **must** clear `sprintId` and return item to backlog.   | Must     |
-| PMS-SPR-007 | Closing a sprint **must** prompt for unfinished items: move to backlog (clear sprint) or move to a selected next `PLANNED` sprint. | Must     |
-| PMS-SPR-008 | `PLANNED` sprints **may** receive backlog items before start.                                                                      | Should   |
+| ID          | Requirement                                                                                                                                                                                                                                                   | Priority |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| PMS-SPR-001 | Sprint **must** belong to one project; states `PLANNED`, `ACTIVE`, `CLOSED`.                                                                                                                                                                                  | Must     |
+| PMS-SPR-002 | Default sprint length **must** be **14 days**; start **must** align to **Tuesday** and end on **Monday** when created via standard schedule helper. Projects **may** set a repeating cadence: start sprint number, a date range covering one or more sprints, and repeat interval. The range **must** snap to whole sprints of that interval, and every sprint in the range **must** be created. | Must     |
+| PMS-SPR-003 | At most one `ACTIVE` sprint **per project** at any time.                                                                                                                                                                                                      | Must     |
+| PMS-SPR-004 | `PM` and `ADMIN` **must** add/remove backlog items from a sprint (sets `sprintId`).                                                                                                                                                                           | Must     |
+| PMS-SPR-005 | Closing a sprint **must** handle unfinished items per user choice: return to master backlog or move to a `PLANNED` sprint.                                                                                                                                    | Must     |
+| PMS-SPR-006 | Backlog item **must** record **sprint completed** (sprint id or number) when done through a closed sprint.                                                                                                                                                    | Must     |
 
 ---
 
-## PMS-WI — Work items (Issue extension)
+## PMS-TSK — Tasks (sprint execution)
 
-| ID         | Requirement                                                                                                                                      | Priority |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
-| PMS-WI-001 | Work item type **must** be one of `STORY`, `TASK`, `BUG` (enum on `Issue`).                                                                      | Must     |
-| PMS-WI-002 | Every work item **must** have `projectId` after migration (nullable only during migration window).                                               | Must     |
-| PMS-WI-003 | Story points **must** be optional; allowed values **must** be `1`, `2`, `3`, `5`, `8`, `13`, or empty.                                           | Must     |
-| PMS-WI-004 | `TASK` **may** set `parentId` to a `STORY` in the same project.                                                                                  | Must     |
-| PMS-WI-005 | `BUG` **may** set optional `parentId`, `epicId`, `sprintId` for planning.                                                                        | Must     |
-| PMS-WI-006 | Backlog rank **must** be a numeric `rank` per project for items with `sprintId = null`; lower rank = higher in backlog.                          | Must     |
-| PMS-WI-007 | Creating a `STORY` or `TASK` **must** be allowed for `PM`, `ADMIN`, and `DEVELOPER`; `QA` **must** create `BUG` only (same as today for issues). | Must     |
-| PMS-WI-008 | `BUG` **must** retain: reproduction steps, expected/actual, media URLs, scope, severity (triaged by dev), QA edit lock rules.                    | Must     |
-| PMS-WI-009 | `STORY`/`TASK` **must not** require bug-only fields; severity **may** be null.                                                                   | Must     |
-| PMS-WI-010 | Status workflow for `BUG` **must** remain QA/DEV split per [`src/lib/types.ts`](../../src/lib/types.ts).                                         | Must     |
-| PMS-WI-011 | Status workflow for `STORY`/`TASK` **must** use DEV transitions only; QA **must not** see QA-verification statuses unless type is `BUG`.         | Must     |
-| PMS-WI-012 | Done for stories/tasks **must** map to status `RESOLVED`; cancelled **must** map to `CLOSED`.                                                    | Must     |
-| PMS-WI-013 | Assignee, start date, due date, chat, notifications **must** behave as today, scoped by project in URLs/filters.                                 | Must     |
-| PMS-WI-014 | Deleting work items **must** remain `ADMIN` only.                                                                                                | Must     |
+| ID          | Requirement                                                                                                                                                                   | Priority |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| PMS-TSK-001 | **Task** **must** be created only when a `DEVELOPER` (or `ADMIN`) **pulls** a backlog item that is in the **active** sprint; not all sprint items require tasks until pulled. | Must     |
+| PMS-TSK-002 | Task **must** reference `backlogItemId`, `sprintId`, `projectId`, owner (developer), description, start/end dates, status.                                                    | Must     |
+| PMS-TSK-003 | Task status **must** support at minimum: `TODO`, `IN_PROGRESS`, `IN_QA`, `FAILED_QA`, `DONE`, `CANCELLED`.                                                                    | Must     |
+| PMS-TSK-004 | Failed QA **must** set task to `FAILED_QA` / return to `IN_PROGRESS` and notify assignee.                                                                                     | Must     |
+| PMS-TSK-005 | Task **must** record **completion date** when reaching `DONE`.                                                                                                                | Must     |
+| PMS-TSK-006 | Multiple tasks per backlog item **should** be allowed if developer pulls again after fail (or reopen); v1 **may** use one active task per item.                               | Should   |
+| PMS-TSK-007 | Task audit log **must** record status and effort changes.                                                                                                                     | Must     |
 
 ---
 
-## PMS-BRD — Backlog and board
+## PMS-QA — Quality assurance
 
-| ID          | Requirement                                                                                                                                 | Priority |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| PMS-BRD-001 | Project backlog view **must** list items where `sprintId` is null, ordered by `rank`.                                                       | Must     |
-| PMS-BRD-002 | `PM` and `ADMIN` **must** reorder backlog (update `rank`).                                                                                  | Must     |
-| PMS-BRD-003 | Board view **must** be available per project (and for active sprint filter).                                                                | Must     |
-| PMS-BRD-004 | Board columns **must** reflect statuses applicable to the filtered work types (bugs vs stories).                                            | Must     |
-| PMS-BRD-005 | Drag-and-drop to another column **must** call existing status transition API; **must** fail with clear error if `canTransitionTo` is false. | Must     |
-| PMS-BRD-006 | List, calendar, Gantt, and people views **must** accept `projectId` (and optional `sprintId`) query params.                                 | Must     |
-| PMS-BRD-007 | Global `/issues` **may** remain as cross-project view for `ADMIN`/`PM` with project filter.                                                 | Should   |
+| ID         | Requirement                                                                                                    | Priority |
+| ---------- | -------------------------------------------------------------------------------------------------------------- | -------- |
+| PMS-QA-001 | Test case CRUD, CSV import, suite ordering **must** remain.                                                    | Must     |
+| PMS-QA-002 | QA **must** write and/or link test cases for work under test after development handoff.                        | Must     |
+| PMS-QA-003 | Test cases **must** link to `BUG` backlog item and/or `Task` (extend schema beyond `issueId` only).            | Must     |
+| PMS-QA-004 | QA pass on a task **must** be required before backlog item / task is considered release-complete for requests. | Must     |
+| PMS-QA-005 | QA fail **must** return task to developer (PMS-TSK-004).                                                       | Must     |
+| PMS-QA-006 | QA report (`/report`) **must** remain; **should** include task-level QA effort aggregates.                     | Should   |
+| PMS-QA-007 | Workspace settings `require_media_url` **must** apply when creating incident tickets/backlog BUGs.             | Must     |
 
 ---
 
-## PMS-QA — Test cases and QA module
+## PMS-EFF — Effort tracking
 
-| ID         | Requirement                                                                                    | Priority |
-| ---------- | ---------------------------------------------------------------------------------------------- | -------- |
-| PMS-QA-001 | Test case CRUD, CSV import, and suite ordering **must** remain as implemented.                 | Must     |
-| PMS-QA-002 | Linking a test case to a bug (`issueId`) **must** remain; linked issue **must** be type `BUG`. | Must     |
-| PMS-QA-003 | Test case list **may** filter by project via linked bug’s `projectId`.                         | Should   |
-| PMS-QA-004 | QA report (`/report`) **must** remain for `QA` role.                                           | Must     |
-| PMS-QA-005 | Workspace settings `require_media_url` and `auto_assign_on_ack` **must** apply to bugs.        | Must     |
+| ID          | Requirement                                                                                                                                    | Priority |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| PMS-EFF-001 | Ticket acknowledgement **must** store acknowledgement effort (PMS-TKT-006).                                                                    | Must     |
+| PMS-EFF-002 | PBI **must** store effort estimate at backlog level.                                                                                           | Must     |
+| PMS-EFF-003 | Task **must** store **developer effort** and **QA effort** (numeric; same unit as acknowledgement).                                            | Must     |
+| PMS-EFF-004 | Users **must** enter effort when completing acknowledgement, closing dev work, and completing QA (prompt or required field per admin setting). | Must     |
+| PMS-EFF-005 | Reports **must** aggregate effort by project, sprint, role, and date range (phase 6).                                                          | Must     |
+
+---
+
+## PMS-REL — Release traceability
+
+| ID          | Requirement                                                                                   | Priority |
+| ----------- | --------------------------------------------------------------------------------------------- | -------- |
+| PMS-REL-001 | **Release** entity **must** have: project, name or version, **release date**, status.         | Must     |
+| PMS-REL-002 | Done tasks and completed backlog items **must** record `releaseId` and/or **release date**.   | Must     |
+| PMS-REL-003 | Every shipped item **must** be traceable to **sprint** (completed or active) and **release**. | Must     |
+| PMS-REL-004 | `PM` and `ADMIN` **must** create releases and assign release date to completed work.          | Must     |
+
+---
+
+## PMS-WS — Workspace
+
+| ID         | Requirement                                      | Priority |
+| ---------- | ------------------------------------------------ | -------- |
+| PMS-WS-001 | Single seeded `Workspace` in v1.                 | Must     |
+| PMS-WS-002 | All projects **must** reference `workspaceId`.   | Must     |
+| PMS-WS-003 | Queries **must** scope by current workspace.     | Must     |
+| PMS-WS-004 | Display name via `org_name` or `Workspace.name`. | Must     |
+| PMS-WS-005 | No workspace switcher in v1.                     | Must     |
+
+---
+
+## PMS-PRJ — Projects
+
+| ID          | Requirement                                                            | Priority |
+| ----------- | ---------------------------------------------------------------------- | -------- |
+| PMS-PRJ-001 | Project: name, key, description, `ACTIVE`/`ARCHIVED`.                  | Must     |
+| PMS-PRJ-002 | `PM`/`ADMIN` create and archive.                                       | Must     |
+| PMS-PRJ-003 | Hub links: tickets, master backlog, sprints, board, releases, reports. | Must     |
+| PMS-PRJ-004 | Archived project: no new tickets or task changes.                      | Must     |
+
+---
+
+## PMS-EPC — Epics (optional grouping)
+
+| ID          | Requirement                                                 | Priority |
+| ----------- | ----------------------------------------------------------- | -------- |
+| PMS-EPC-001 | Epic per project; backlog items **may** reference `epicId`. | Should   |
+| PMS-EPC-002 | `PM`/`ADMIN` manage epics.                                  | Should   |
+
+---
+
+## PMS-BRD — Views and board
+
+| ID          | Requirement                                                                                          | Priority |
+| ----------- | ---------------------------------------------------------------------------------------------------- | -------- |
+| PMS-BRD-001 | Board **must** show tasks (and optionally backlog items in sprint) by status columns.                | Must     |
+| PMS-BRD-002 | List, calendar, Gantt, people **must** filter by `projectId`, `sprintId`, kind PBI/BUG, task status. | Must     |
+| PMS-BRD-003 | Drag on board **must** call task or backlog status APIs with permission checks.                      | Must     |
+| PMS-BRD-004 | Legacy `/issues` **may** redirect or alias to project backlog view.                                  | Should   |
 
 ---
 
 ## PMS-RPT — Reports and dashboards
 
-| ID          | Requirement                                                                                                                                                                                         | Priority |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| PMS-RPT-001 | Developer dashboard (`/dashboard`) **must** remain for `DEVELOPER`, `PM`, `ADMIN`.                                                                                                                  | Must     |
-| PMS-RPT-002 | PM progress (`/progress`) **must** remain and **should** gain project/sprint selectors.                                                                                                             | Should   |
-| PMS-RPT-003 | Sprint report **must** show: committed story points (sum at sprint start or current sprint membership), done points (items in `RESOLVED` with type story/task, or bugs verified per product rules). | Must     |
-| PMS-RPT-004 | Burndown **must** chart remaining points (or item count if no points) by day using `IssueStatusHistory` and sprint date range.                                                                      | Must     |
-| PMS-RPT-005 | Velocity (average done points per closed sprint) **should** ship after board + sprint report; document as phase 6+.                                                                                 | Should   |
+| ID          | Requirement                                                                           | Priority |
+| ----------- | ------------------------------------------------------------------------------------- | -------- |
+| PMS-RPT-001 | Developer dashboard **must** remain; add active sprint tasks.                         | Must     |
+| PMS-RPT-002 | PM progress **must** add project, sprint, release selectors.                          | Must     |
+| PMS-RPT-003 | Sprint report: committed story points, done points, burndown.                         | Must     |
+| PMS-RPT-004 | Effort report by stage (ack, dev, QA) per PMS-EFF-005.                                | Must     |
+| PMS-RPT-005 | Ticket intake metrics (open, ageing, time-to-ack) **should** ship post core workflow. | Should   |
 
 ---
 
-## PMS-ADM — Administration, auth, integrations
+## PMS-ADM — Administration and integrations
 
-| ID          | Requirement                                                                                                                                                                  | Priority |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| PMS-ADM-001 | Roles **must** remain `QA`, `DEVELOPER`, `PM`, `ADMIN`.                                                                                                                      | Must     |
-| PMS-ADM-002 | User management and activity log **must** remain admin-only.                                                                                                                 | Must     |
-| PMS-ADM-003 | Personal settings (theme, locale, density, API keys) **must** remain on `/settings`.                                                                                         | Must     |
-| PMS-ADM-004 | MCP and REST APIs **must** be updated in phases to accept `projectId` / type where relevant; backward-compatible issue endpoints **should** work for bugs during transition. | Should   |
-| PMS-ADM-005 | `PM` **must** gain `statusOptionsFor` participation where needed to move stories on the board (same DEV map as developer).                                                   | Must     |
+| ID          | Requirement                                                                                      | Priority |
+| ----------- | ------------------------------------------------------------------------------------------------ | -------- |
+| PMS-ADM-001 | Roles: `MANAGEMENT`, `QA`, `DEVELOPER`, `PM`, `ADMIN`.                                           | Must     |
+| PMS-ADM-002 | Admin manages users including `MANAGEMENT`.                                                      | Must     |
+| PMS-ADM-003 | Notifications for: info request, acknowledgement, triage, sprint assignment, QA fail/pass, chat. | Must     |
+| PMS-ADM-004 | MCP/API updated for tickets, backlog items, tasks, effort fields.                                | Must     |
+| PMS-ADM-005 | Chat **must** remain on backlog item and/or task threads (extend from issue-only).               | Must     |
 
 ---
 
 ## PMS-NFR — Non-functional
 
-| ID          | Requirement                                                                                                      | Priority |
-| ----------- | ---------------------------------------------------------------------------------------------------------------- | -------- |
-| PMS-NFR-001 | Stack **must** stay Next.js App Router, Auth.js, Prisma 7, PostgreSQL.                                           | Must     |
-| PMS-NFR-002 | Notifications **must** remain in-app polling unless explicitly upgraded later.                                   | Must     |
-| PMS-NFR-003 | Thai UI strings **must** be added/updated in `src/i18n/messages/th.ts` for new surfaces; English in `en.ts`.     | Must     |
-| PMS-NFR-004 | Accessibility **should** match current patterns (focus ring, keyboard on board).                                 | Should   |
-| PMS-NFR-005 | Automated tests **must** cover new pure logic (rank, sprint rules, point validation, type-specific permissions). | Must     |
+| ID          | Requirement                                                                          | Priority |
+| ----------- | ------------------------------------------------------------------------------------ | -------- |
+| PMS-NFR-001 | Next.js, Auth.js, Prisma 7, PostgreSQL.                                              | Must     |
+| PMS-NFR-002 | In-app notification polling unless upgraded.                                         | Must     |
+| PMS-NFR-003 | Thai + English i18n for all new UI.                                                  | Must     |
+| PMS-NFR-004 | Unit tests for ticket state machine, sprint Tuesday rule, pull-to-task, permissions. | Must     |
+| PMS-NFR-005 | No secrets in client; auth unchanged for admin gates.                                | Must     |
 
 ---
 
-## Requirement dependency sketch
+## Incident path (diagram 2.1) — product rules
+
+| Diagram step                     | Requirement ID              |
+| -------------------------------- | --------------------------- |
+| Priority decision                | PMS-TKT-008 (severity)      |
+| Send to backlog                  | PMS-TKT-010                 |
+| Accept / assign (tier execution) | PMS-TSK-001, PMS-BL-007     |
+| Knowledge base                   | PMS-BL-006 (findings field) |
+| Test                             | PMS-QA-001–005              |
+
+## Request path (diagram 2.2–2.3) — product rules
+
+| Diagram step                         | Requirement ID         |
+| ------------------------------------ | ---------------------- |
+| Priority / severity                  | PMS-TKT-008            |
+| Functional requirements + user story | PMS-BL-004, PMS-BL-005 |
+| Send to backlog                      | PMS-TKT-010            |
+| PM sprint selection                  | PMS-SPR-004            |
+| Create task in sprint                | PMS-TSK-001            |
+
+---
+
+## Dependency sketch
 
 ```mermaid
 flowchart TD
-  WS[PMS-WS]
-  PRJ[PMS-PRJ]
-  EPC[PMS-EPC]
+  TKT[PMS-TKT]
+  BL[PMS-BL]
   SPR[PMS-SPR]
-  WI[PMS-WI]
-  BRD[PMS-BRD]
-  RPT[PMS-RPT]
-  WS --> PRJ
-  PRJ --> EPC
-  PRJ --> SPR
-  PRJ --> WI
-  EPC --> WI
-  SPR --> WI
-  WI --> BRD
-  SPR --> RPT
-  WI --> RPT
+  TSK[PMS-TSK]
+  QA[PMS-QA]
+  EFF[PMS-EFF]
+  REL[PMS-REL]
+  TKT --> BL
+  BL --> SPR
+  SPR --> TSK
+  TSK --> QA
+  TKT --> EFF
+  BL --> EFF
+  TSK --> EFF
+  QA --> EFF
+  TSK --> REL
+  BL --> REL
 ```
 
 ---
 
-## Acceptance themes (for test planning)
+## Acceptance themes
 
-| Theme            | Example acceptance                                                                  |
-| ---------------- | ----------------------------------------------------------------------------------- |
-| Migration        | All legacy issues visible under default project as bugs; codes unchanged            |
-| Sprint lifecycle | Cannot start two active sprints; close sprint moves incomplete work per user choice |
-| Permissions      | QA cannot create story; PM can reorder backlog; drag denied on illegal bug status   |
-| Regression       | Linked test case still opens bug detail; chat notification on new message           |
+| Theme       | Example                                                          |
+| ----------- | ---------------------------------------------------------------- |
+| Intake loop | Ticket stays `OPEN`/`NEEDS_INFO` until ack; effort saved on ack  |
+| Triage      | Request → PBI with user story; incident → BUG with severity HIGH |
+| Sprint      | Cannot start two actives; Tuesday+14d default                    |
+| Pull        | Pull without active sprint denied                                |
+| QA loop     | Fail returns task to dev; pass sets release fields               |
+| Migration   | Legacy issue code `42` still searchable as BUG                   |
 
 ---
 
-## Open decisions (record when resolved)
+## Superseded requirements (from prior Scrum-only draft)
 
-| Topic                      | Default in spec                                             | Decision |
-| -------------------------- | ----------------------------------------------------------- | -------- |
-| Story/task status labels   | Reuse enum; UI labels “Done” for `RESOLVED` on non-bugs     | —        |
-| Points on bugs             | Optional; excluded from sprint commitment unless PM assigns | —        |
-| Cross-project issue list   | Admins/PM only                                              | —        |
-| Project-scoped issue codes | Defer; global `seq` continues                               | —        |
+The following concepts are **replaced** by this document: work item types `STORY`/`TASK`/`BUG` on a single `Issue` row; QA-only create issue; effort out of scope. Implementation plan phases in [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) supersede the prior phased plan.

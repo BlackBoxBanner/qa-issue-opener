@@ -1,129 +1,175 @@
-# Product brief — Project management software (PMS)
+# Product brief — Full PMS (ticket to release)
 
 ## Vision
 
-Evolve **QA Issue Opener** from a QA-focused defect tracker into **internal project management software** for delivery teams. The product keeps what already works—issue codes, role workflows, test cases, multi-view work surfaces, chat, and notifications—and adds **Scrum planning**: projects, epics, sprints, story points, backlog ordering, and a board.
+Evolve **QA Issue Opener** into **full project management software** for software delivery teams. The spine of the product is the **ticket-to-release workflow** defined by product management: management raises tickets, delivery acknowledges and triages them, the PM plans sprints, developers pull work into tasks, and QA tests until release—with **effort recorded at every stage**.
 
-Shipping starts with **one workspace** (all signed-in users see the same projects). The data model includes `Workspace` from day one so **multiple workspaces, membership, and invitations** can follow without replacing projects or work items.
+The app keeps proven building blocks: authenticated roles, issue codes, multi-view work surfaces (list, calendar, Gantt, people, board), per-item chat, notifications, test cases, dashboards, admin, API keys, and MCP. It extends them with **tickets**, **master backlog** (`PBI` / `BUG`), **sprints**, **tasks**, **releases**, and **effort**.
 
-The application UI stays **Thai-first** for user-facing copy (per project conventions). This document is English for developers and stakeholders.
+Shipping starts with **one workspace** (all users share the same projects). The data model includes `Workspace` so membership and multiple tenants can follow later.
+
+User-facing UI stays **Thai-first** (see `DESIGN.md`). This document is English for developers and stakeholders.
 
 ## Problem
 
-Today the tool excels at **reporting and fixing bugs** with a clear QA ↔ developer handshake. It does not answer:
+The current tool is strong for **developer–QA defect handling** but weak for **intake from management**, formal **acknowledgement and triage**, **PBI-shaped requests**, **sprint execution via tasks**, and **effort traceability** from ticket through release.
 
-- What are we building this quarter, and under which **project**?
-- How is work **grouped** (epics) and **time-boxed** (sprints)?
-- What is **planned vs in flight vs done**, including non-bug work (stories and tasks)?
-- How much **scope** did we commit to the sprint (story points), and what is left?
+Full PMS answers:
 
-PMS adds that layer while **bugs and test cases remain first-class**, not a bolt-on.
+- Who asked for what, and is the request clear enough to acknowledge?
+- Is this an **incident** or a **request**, and how severe is it?
+- What lives on the **master backlog**, and what enters the **current sprint**?
+- What **tasks** did developers create when they pulled sprint work, and what effort did dev and QA spend?
+- Which **sprint** and **release** did each item ship in?
 
-## Target personas
+## Ticket-to-release flow
 
-| Persona             | Role in app | Primary goals                                                          |
-| ------------------- | ----------- | ---------------------------------------------------------------------- |
-| **Project manager** | `PM`        | Projects, epics, sprints, backlog order, dates, progress report        |
-| **Developer**       | `DEVELOPER` | Pull work, update status, assign, triage severity, ship                |
-| **QA tester**       | `QA`        | File bugs, run/link test cases, verify fixes, reopen when needed       |
-| **Administrator**   | `ADMIN`     | Users, workspace settings, destructive actions, full workflow override |
+Aligned with the PM workflow diagram (intake → incident/request paths → master backlog → sprint → task → QA).
 
-All personas share one workspace in v1. There is no guest or client role.
+```mermaid
+flowchart TD
+  intake[TicketIntake]
+  ack[Acknowledgement]
+  triage[Triage]
+  pbi[PBI_Request]
+  bug[BUG_Incident]
+  backlog[MasterBacklog]
+  sprint[Sprint]
+  task[Task]
+  qa[QATest]
+  release[Release]
+  intake --> ack
+  ack -->|needs_info| intake
+  ack --> triage
+  triage -->|REQUEST| pbi
+  triage -->|INCIDENT| bug
+  pbi --> backlog
+  bug --> backlog
+  backlog -->|PM_plans| sprint
+  sprint -->|developer_pulls| task
+  task --> dev[Development]
+  dev --> qa
+  qa -->|fail| dev
+  qa -->|pass| release
+```
 
-## Product principles
+**Hierarchy:** Master backlog holds **PBI** (request) and **BUG** (incident). Each may have one or more **Tasks** created when a developer pulls that backlog item into the active sprint.
 
-1. **One work-item table** — Stories, tasks, and bugs share the existing `Issue` model (extended with `type` and project links). List, calendar, Gantt, people, chat, and notifications stay unified.
-2. **Workflow honesty** — Status transitions remain role-aware (`src/lib/permissions.ts`). The board only offers moves the API already allows.
-3. **Bugs stay QA-shaped** — Reproduction fields, severity, scope, media URLs, QA edit lock, and QA-only verification statuses apply to `BUG` only.
-4. **Incremental delivery** — Each implementation phase ships usable value; migrate existing issues into a default project as bugs rather than big-bang renames.
-5. **Workspace-ready, not workspace-heavy** — v1 seeds one workspace; APIs filter by `workspaceId` internally so multi-tenant UI can land later.
+## Roles and duties
 
-## Current product → PMS mapping
-
-| Today                                          | PMS                                                                                                                                |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Global issue list (`/issues`)                  | Work surface scoped by project (and optional cross-project “all work” for admins)                                                  |
-| `Issue` row                                    | **Work item**; existing rows become `type = BUG`                                                                                   |
-| Issue status workflow (Backlog → … → Resolved) | **Bug** workflow unchanged; **Story/Task** use a simplified dev path (no `SENT_BACK_TO_QA` / `READY_TO_SHIP` unless linked as bug) |
-| `PM` role + `/progress`                        | Sprint and project progress; extended with points and burndown                                                                     |
-| Test cases module                              | **QA module** unchanged; optional filters by project/sprint                                                                        |
-| `AppSetting` / admin workspace settings        | Moves under **workspace** record + existing settings keys (`org_name`, etc.)                                                       |
-| MCP + API keys                                 | Remain; scope evolves to project-aware work items in later phases                                                                  |
-
-## Work item types (conceptual)
-
-### Story
-
-User- or business-valued slice of work. Has story points, optional epic, lives in backlog or a sprint. Status for stories: treat `OPEN` as backlog, `IN_PROGRESS` through `DEPLOY_PENDING` as active dev, `RESOLVED` as done (label may read “Done” in UI for non-bug types), `CLOSED` as cancelled.
-
-### Task
-
-Smaller execution unit; may have a **parent story**. Same fields as story; often no story points on the parent if points roll up to the story only (v1: points on each item; rollup is a future enhancement).
-
-### Bug
-
-Current issue behavior: severity, scope, reproduction / expected / actual, media URLs, acknowledge/assign, QA verification at `READY_TO_SHIP` / `SENT_BACK_TO_QA`, reopen. May optionally sit under project, epic, sprint, or parent story for planning visibility.
+| Actor                  | In product                                     | Primary duties                                                                                      |
+| ---------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| **Management team**    | Role `MANAGEMENT` (typical ticket opener)      | Open tickets describing desired outcome or fault; respond when information is requested             |
+| **Any signed-in user** | All roles                                      | May open a ticket (management is the intended primary opener)                                       |
+| **Acknowledger**       | Any signed-in user (duty, not a separate role) | Review ticket detail; request more info or acknowledge; classify type and severity; send to backlog |
+| **PM**                 | Role `PM`                                      | Functional requirements on PBIs, backlog order, sprint planning, release dates                      |
+| **Developer**          | Role `DEVELOPER`                               | Pull sprint backlog items (creates task), implement, log dev effort, hand to QA                     |
+| **QA**                 | Role `QA`                                      | Write test cases, execute tests, log QA effort, pass or send back to developer                      |
+| **Administrator**      | Role `ADMIN`                                   | Users, workspace settings, overrides, delete, full audit visibility                                 |
 
 ## Core entities
 
-```mermaid
-flowchart LR
-  subgraph tenant [Workspace v1 single]
-    WS[Workspace]
-  end
-  WS --> PRJ[Project]
-  PRJ --> EPC[Epic]
-  PRJ --> SPR[Sprint]
-  PRJ --> WI[WorkItem Issue]
-  EPC --> WI
-  SPR --> WI
-  WI --> WI
-  WI --> TC[TestCase]
-```
+| Entity          | Purpose                                                              |
+| --------------- | -------------------------------------------------------------------- |
+| **Workspace**   | Tenant boundary (v1: single seeded instance)                         |
+| **Project**     | Product or program container for tickets, backlog, sprints, releases |
+| **Ticket**      | Intake record before backlog; tracks acknowledgement and triage      |
+| **BacklogItem** | `PBI` or `BUG` on master backlog; created from triaged ticket        |
+| **Epic**        | Optional grouping of backlog items within a project                  |
+| **Sprint**      | Time box (two weeks, Tuesday start); PM commits backlog items        |
+| **Task**        | Execution unit created when developer pulls a sprint item            |
+| **Release**     | Shippable milestone; items trace sprint + release date               |
+| **TestCase**    | Existing QA module; links to BUG or task execution context           |
+| **ActivityLog** | Audit of actions (extended per backlog item and task)                |
 
-## In scope (v1 PMS)
+### Ticket
 
-- Workspace (single seeded instance)
-- Projects (create, archive, list, detail hub)
-- Epics per project
-- Sprints per project (plan, start, close; one active sprint per project)
-- Backlog ordering (`rank`) for unsprinted items
-- Story points (Fibonacci set)
-- Board view (status columns, drag → status API)
-- Project-scoped filters on existing work views
-- Parent/child links (task under story; optional bug under story)
-- Sprint report: committed vs done points, simple burndown from status history
-- Retain: test cases, CSV import, QA report, developer dashboard, notifications, chat, API keys, MCP, activity log, admin users
+- What management wants built or fixed, in detail.
+- Lifecycle: open → needs info (loop with opener) → acknowledged → triaged → sent to backlog (or cancelled).
+- Records: opener, acknowledger, acknowledgement timestamp, **acknowledgement effort**.
+
+### Backlog item — PBI (request)
+
+- Functional requirements, user story, story points, effort **estimate**.
+- PM may enrich after triage and before or during sprint planning.
+- Full audit trail on the item.
+
+### Backlog item — BUG (incident)
+
+- Incident fields: reproduction, expected/actual, media URLs, scope, severity.
+- Optional knowledge / findings field (from incident path in diagram).
+- May forward to deeper support tiers in process; product records assignee and status.
+
+### Task
+
+- Created when a **developer pulls** a backlog item assigned to the **current sprint** (not pre-created for all items).
+- Status drives dev → QA loop.
+- Records: dev effort, QA effort, completion date, release date (or link to `Release`).
+
+### Severity
+
+Unified scale for triage and bugs: **COSMETIC**, **LOW**, **MEDIUM**, **HIGH**, **BLOCKER**.
+
+Migration from today’s issue severity: `COSMETIC` unchanged; `MINOR` → `LOW`; `MAJOR` → `MEDIUM`; `BLOCKER` unchanged; **HIGH** is new.
+
+## Current app → full PMS mapping
+
+| Today                                        | Target                                                                                           |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `Issue` created by QA only                   | **Ticket** intake (any user); legacy issues become triaged **BUG** backlog items                 |
+| Acknowledge on start work (`acknowledgedAt`) | Formal **ticket acknowledgement** with effort before backlog                                     |
+| Issue status workflow                        | **Task** status for sprint execution; **BUG** retention of QA verification loop where applicable |
+| `/issues` list + views                       | **Backlog** + **sprint** + **tasks** views; project-scoped list/board/calendar/Gantt/people      |
+| Test cases → `issueId`                       | Test cases link to **BUG** backlog item and/or **Task**                                          |
+| `ActivityLog`                                | Per-ticket, backlog item, and task audit entries                                                 |
+| No effort fields                             | **Effort** on acknowledgement, estimates on PBI, dev/QA on task                                  |
+| `PM` + `/progress`                           | Sprint, release, burndown, **effort** summaries                                                  |
+
+Internal code may keep the `Issue` table name through early phases, mapping to `BacklogItem` / `BUG` in the API and UI until a rename phase.
+
+## In scope (full PMS v1)
+
+- Ticket intake, info request, acknowledgement, triage (incident vs request + severity)
+- Master backlog: PBI and BUG, rank, audit
+- Projects, optional epics, workspace (single)
+- Sprints: two-week, Tuesday start, one active per project, PM selection
+- Pull-to-task in active sprint
+- Dev → QA loop with fail-back to developer
+- Effort: acknowledgement, estimate, developer, QA
+- Release and sprint traceability on backlog items and tasks
+- Board, list, calendar, Gantt, people (project/sprint aware)
+- Test cases, import, QA report, dev dashboard, PM progress (+ sprint/effort)
+- Chat, notifications (extended event types), admin, API keys, MCP
+- Role `MANAGEMENT`
 
 ## Out of scope (v1)
 
-- Multiple workspaces with invites, billing, or per-workspace roles
-- Custom status workflows per project
-- Docs/wiki, whiteboards, goals/OKRs
-- Time tracking and timesheets
-- File uploads (media remains URL-only)
-- Email or push notifications
-- Issue links beyond parent/child (blocks, relates-to, duplicates)
-- Separate `WorkItem` Prisma model duplicating `Issue`
+- Multiple workspaces with invites and billing
+- Custom per-project workflows
+- Docs/wiki, OKRs, time sheets unrelated to ticket/task effort
+- File uploads (media remains URL-only on incidents)
+- Email / push notifications
 - Automated test execution inside PMS
+- Full ITIL tier-3 handoff system (record assignee/status only)
 
-## Success criteria (documentation phase)
+## Success criteria (documentation)
 
-Stakeholders can read [REQUIREMENTS.md](./REQUIREMENTS.md) and agree on **what** will be built and **acceptance-style** behavior before schema migrations start.
+Stakeholders agree on [REQUIREMENTS.md](./REQUIREMENTS.md) before implementation.
 
-## Success criteria (delivery — later)
+## Success criteria (delivery)
 
-- PM can run a two-week sprint: backlog → sprint → board → close sprint with unfinished items returned to backlog.
-- QA can still file and verify bugs without using sprints.
-- Existing production issues appear under a default project as bugs with unchanged codes and history.
+- Management opens a ticket; acknowledger rejects insufficient info and later acknowledges with effort recorded.
+- Request triages to PBI with user story and points; incident triages to BUG with severity.
+- PM moves items into a Tuesday two-week sprint; developer pull creates a task; QA fail returns task to dev; pass sets release traceability.
+- Legacy issues appear as BUG items with codes and history preserved.
 
 ## Related documents
 
-- [REQUIREMENTS.md](./REQUIREMENTS.md) — functional requirements (IDs `PMS-*`)
-- [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) — phased engineering plan
-- [../IMPLEMENTATION_PLAN.md](../IMPLEMENTATION_PLAN.md) — historical QA-only implementation notes
-- [../../DESIGN.md](../../DESIGN.md) — UI tokens and layout (product chrome may rebrand; design system stays)
+- [REQUIREMENTS.md](./REQUIREMENTS.md) — `PMS-*` functional requirements
+- [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) — phased engineering
+- [../IMPLEMENTATION_PLAN.md](../IMPLEMENTATION_PLAN.md) — historical QA-only notes
+- [../../DESIGN.md](../../DESIGN.md) — UI tokens and layout
 
-## Naming and branding
+## Branding
 
-The repository package name may remain `qa-issue-opener` until a dedicated rename phase. User-visible product name comes from workspace setting `org_name` (default today: “QA Issue Opener”) and can be updated to a PMS name without code renames. Internal code may keep `Issue` until an explicit rename pass.
+Package name may remain `qa-issue-opener` until rename. Display name from workspace `org_name`. UI may say “ticket”, “backlog”, and “task” in Thai copy when implemented.

@@ -1,36 +1,40 @@
-import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { getSettingValue } from "@/lib/settings";
-import { PageLoading } from "@/components/page-loading";
-import NewIssueForm from "@/features/issues/new-issue-form";
+import { NewIssueForm } from "@/features/issues/new-issue-form";
+import { getIssueCreateSettings } from "@/lib/app-settings";
+import { canCreateBacklogItem } from "@/lib/permissions";
+import { listProjects } from "@/lib/services/projects";
+import { getDefaultProject } from "@/lib/workspace";
+import type { AppRole } from "@/lib/types";
 
-export default function NewIssuePage() {
-  return (
-    <Suspense fallback={<PageLoading label="Loading new issue form" rows={3} />}>
-      <NewIssueContent />
-    </Suspense>
-  );
-}
-
-async function NewIssueContent() {
+export default async function NewIssuePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ project?: string }>;
+}) {
   const session = await auth();
-  if (session?.user?.role !== "QA") {
-    redirect("/issues");
+  const role = session?.user?.role as AppRole | undefined;
+  if (!role || !canCreateBacklogItem(role, "BUG")) {
+    redirect("/tickets/new");
   }
 
-  const [mediaHint, requireMedia] = await Promise.all([
-    getSettingValue(
-      "default_media_hint",
-      "Prefer short video URLs (Loom, Drive, S3, etc.)",
-    ),
-    getSettingValue("require_media_url", "false"),
+  const sp = await searchParams;
+  const [projects, defaultProject, settings] = await Promise.all([
+    listProjects(),
+    getDefaultProject(),
+    getIssueCreateSettings(),
   ]);
+
+  const requestedProject = sp.project
+    ? projects.find((p) => p.id === sp.project && p.status === "ACTIVE")
+    : undefined;
+  const project = requestedProject ?? defaultProject;
 
   return (
     <NewIssueForm
-      mediaHint={mediaHint}
-      requireMedia={requireMedia === "true"}
+      projectId={project.id}
+      requireMedia={settings.requireMedia}
+      mediaHint={settings.mediaHint}
     />
   );
 }

@@ -6,11 +6,17 @@ import { prisma } from "@/lib/db";
 import { canManageTestCases } from "@/lib/permissions";
 import type { AppRole } from "@/lib/types";
 import { NewTestCaseForm } from "@/features/test-cases/new-test-case-form";
+import { testCasePrefillFromBacklog } from "@/lib/test-case-prefill";
 
 export default function NewTestCasePage({
   searchParams,
 }: {
-  searchParams: Promise<{ issueId?: string }>;
+  searchParams: Promise<{
+    issueId?: string;
+    taskId?: string;
+    backlogItemId?: string;
+    returnTo?: string;
+  }>;
 }) {
   return (
     <Suspense
@@ -24,7 +30,12 @@ export default function NewTestCasePage({
 async function NewTestCaseContent({
   searchParams,
 }: {
-  searchParams: Promise<{ issueId?: string }>;
+  searchParams: Promise<{
+    issueId?: string;
+    taskId?: string;
+    backlogItemId?: string;
+    returnTo?: string;
+  }>;
 }) {
   const session = await auth();
   const role = session?.user?.role as AppRole | undefined;
@@ -32,18 +43,78 @@ async function NewTestCaseContent({
     redirect("/test-cases");
   }
 
-  const { issueId: rawIssueId } = await searchParams;
+  const {
+    issueId: rawIssueId,
+    taskId: rawTaskId,
+    backlogItemId: rawBacklogItemId,
+    returnTo: rawReturnTo,
+  } = await searchParams;
+  const returnTo =
+    rawReturnTo?.startsWith("/") && !rawReturnTo.startsWith("//")
+      ? rawReturnTo
+      : "";
+  let prefillTitle = "";
+  let prefillExpected = "";
   const issueId = rawIssueId?.trim() || "";
+  const backlogItemId = rawBacklogItemId?.trim() || "";
   let initialIssue: { id: string; code: string; title: string } | null = null;
-  if (issueId) {
-    const issue = await prisma.issue.findUnique({
-      where: { id: issueId },
-      select: { id: true, code: true, title: true },
+  let initialBacklogItem: {
+    id: string;
+    code: string;
+    title: string;
+    issueId: string | null;
+  } | null = null;
+
+  if (backlogItemId) {
+    const item = await prisma.backlogItem.findUnique({
+      where: { id: backlogItemId },
+      select: {
+        id: true,
+        code: true,
+        title: true,
+        issueId: true,
+        kind: true,
+        expectedResult: true,
+        functionalRequirements: true,
+      },
     });
-    if (issue) {
-      initialIssue = issue;
+    if (item) {
+      initialBacklogItem = {
+        id: item.id,
+        code: item.code,
+        title: item.title,
+        issueId: item.issueId,
+      };
+      const prefill = testCasePrefillFromBacklog(item);
+      prefillTitle = prefill.title;
+      prefillExpected = prefill.expectedResult;
+    }
+  }
+  if (!initialBacklogItem && issueId) {
+    const fromIssue = await prisma.backlogItem.findFirst({
+      where: { issueId },
+      select: { id: true, code: true, title: true, issueId: true },
+    });
+    if (fromIssue) {
+      initialBacklogItem = fromIssue;
+    } else {
+      const issue = await prisma.issue.findUnique({
+        where: { id: issueId },
+        select: { id: true, code: true, title: true },
+      });
+      if (issue) initialIssue = issue;
     }
   }
 
-  return <NewTestCaseForm initialIssue={initialIssue} />;
+  return (
+    <NewTestCaseForm
+      initialIssue={initialIssue}
+      initialTaskId={rawTaskId?.trim() || ""}
+      initialBacklogItemId={initialBacklogItem?.id ?? backlogItemId}
+      initialBacklogItem={initialBacklogItem}
+      initialTitle={prefillTitle}
+      initialExpectedResult={prefillExpected}
+      returnTo={returnTo}
+    />
+  );
 }

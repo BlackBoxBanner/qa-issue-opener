@@ -13,7 +13,7 @@ export const authConfig = {
       const { pathname } = request.nextUrl;
       const isLoggedIn = !!auth?.user;
       const isPublic = pathname.startsWith("/login");
-      const home = homePathForRole(auth?.user?.role ?? "DEVELOPER");
+      const home = homePathForRole(auth?.user?.role ?? "MEMBER");
 
       if (pathname.startsWith("/api/auth")) return true;
       if (pathname.startsWith("/api/mcp")) return true;

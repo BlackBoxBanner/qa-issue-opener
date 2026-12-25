@@ -26,6 +26,7 @@ import {
   testCasePriorityLabel,
   testCaseStatusLabel,
 } from "@/i18n/labels";
+import { workLinksFromBacklogOption } from "@/lib/qa-loop";
 import {
   TEST_CASE_PLATFORM_VALUES,
   TEST_CASE_PRIORITY_VALUES,
@@ -56,26 +57,52 @@ function FormBlock({
 
 export function NewTestCaseForm({
   initialIssue = null,
+  initialTaskId = "",
+  initialBacklogItemId = "",
+  initialBacklogItem = null,
+  initialTitle = "",
+  initialExpectedResult = "",
+  returnTo = "",
 }: {
   initialIssue?: { id: string; code: string; title: string } | null;
+  initialTaskId?: string;
+  initialBacklogItemId?: string;
+  initialBacklogItem?: {
+    id: string;
+    code: string;
+    title: string;
+    issueId: string | null;
+  } | null;
+  initialTitle?: string;
+  initialExpectedResult?: string;
+  returnTo?: string;
 }) {
   const t = useT();
   const router = useRouter();
   const [feature, setFeature] = useState("");
   const [page, setPage] = useState("");
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(initialTitle);
   const [precondition, setPrecondition] = useState("");
   const [steps, setSteps] = useState("");
-  const [expectedResult, setExpectedResult] = useState("");
+  const [expectedResult, setExpectedResult] = useState(initialExpectedResult);
   const [actualResult, setActualResult] = useState("");
   const [remarks, setRemarks] = useState("");
   const [status, setStatus] = useState("NOT_RUN");
   const [priority, setPriority] = useState("MEDIUM");
   const [platform, setPlatform] = useState("ALL");
   const [testedAt, setTestedAt] = useState("");
-  const [issueId, setIssueId] = useState(initialIssue?.id ?? "");
+  const [issueId, setIssueId] = useState(
+    initialBacklogItem?.issueId ?? initialIssue?.id ?? "",
+  );
+  const [backlogItemId, setBacklogItemId] = useState(
+    initialBacklogItem?.id ?? initialBacklogItemId,
+  );
   const [issueTitle, setIssueTitle] = useState(
-    initialIssue ? `${initialIssue.code} ${initialIssue.title}` : "",
+    initialBacklogItem
+      ? `${initialBacklogItem.code} ${initialBacklogItem.title}`
+      : initialIssue
+        ? `${initialIssue.code} ${initialIssue.title}`
+        : "",
   );
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -102,6 +129,8 @@ export function NewTestCaseForm({
         platform,
         testedAt: testedAt || null,
         issueId: issueId.trim() || null,
+        taskId: initialTaskId || null,
+        backlogItemId: backlogItemId.trim() || initialBacklogItemId || null,
       }),
     });
     setLoading(false);
@@ -119,8 +148,17 @@ export function NewTestCaseForm({
     }
     const data = await res.json();
     toast.success(t("toasts.testCaseCreated"));
-    router.push(`/test-cases/${data.testCase.id}`);
+    if (returnTo) {
+      router.push(returnTo);
+    } else {
+      router.push(`/test-cases/${data.testCase.id}`);
+    }
     router.refresh();
+  }
+
+  function onCancel() {
+    if (returnTo) router.push(returnTo);
+    else router.push("/test-cases");
   }
 
   return (
@@ -318,13 +356,15 @@ export function NewTestCaseForm({
                   </Label>
                   <IssueSearchSelect
                     id="tc-issue"
-                    value={issueId}
+                    value={backlogItemId || issueId}
                     selectedTitle={issueTitle || null}
-                    onChange={(next, issue) => {
-                      setIssueId(next);
-                      setIssueTitle(
-                        issue ? `${issue.code} ${issue.title}` : "",
+                    onChange={(_next, item) => {
+                      const links = workLinksFromBacklogOption(
+                        item ? { id: item.id, issueId: item.issueId } : null,
                       );
+                      setBacklogItemId(links.backlogItemId ?? "");
+                      setIssueId(links.issueId ?? "");
+                      setIssueTitle(item ? `${item.code} ${item.title}` : "");
                     }}
                   />
                 </div>
@@ -347,7 +387,7 @@ export function NewTestCaseForm({
             type="button"
             variant="secondary"
             className="w-full sm:w-auto"
-            onClick={() => router.push("/test-cases")}
+            onClick={onCancel}
           >
             {t("common.cancel")}
           </Button>

@@ -1,10 +1,22 @@
 import { unstable_cache } from "next/cache";
+import { sprintScopedTaskStatuses } from "@/lib/backlog-progress";
 import { bangkokTodayDate } from "@/lib/bangkok-calendar";
 import { prisma } from "@/lib/db";
-import type { IssueStatus } from "@/generated/prisma/client";
-import { ISSUE_STATUS_VALUES } from "@/lib/types";
-
-const OVERDUE_EXCLUDE: IssueStatus[] = ["RESOLVED", "CLOSED"];
+import {
+  backlogWorkspaceWhere,
+  fillStatusCounts,
+  openUnassignedBacklogWhere,
+  overdueBacklogWhere,
+} from "@/lib/dashboard-aggregates";
+import {
+  listActiveSprintTasksForUser,
+  listDeveloperMyWorkTasks,
+  listUnpulledActiveSprintItems,
+  type ActiveSprintTaskRow,
+  type DeveloperMyWorkTaskRow,
+  type UnpulledSprintItemRow,
+} from "@/lib/services/effort-reports";
+import { getCurrentWorkspace } from "@/lib/workspace";
 
 export type DashboardStats = {
   statusCounts: Record<string, number>;
@@ -19,10 +31,17 @@ export type DashboardStats = {
     code: string;
     title: string;
     status: string;
+    sprintId: string | null;
+    sprintCompletedId: string | null;
+    taskStatuses: string[];
+    sprintName: string | null;
     updatedAt: string;
     createdBy: { name: string };
     assignee: { name: string } | null;
   }>;
+  activeSprintTasks: ActiveSprintTaskRow[];
+  unpulledSprintItems: UnpulledSprintItemRow[];
+  developerMyWorkTasks: DeveloperMyWorkTaskRow[];
 };
 
 async function fetchDashboardStats(
@@ -30,10 +49,9 @@ async function fetchDashboardStats(
   role: string,
 ): Promise<DashboardStats> {
   const today = bangkokTodayDate();
-  const overdueBase = {
-    dueDate: { lt: today },
-    status: { notIn: OVERDUE_EXCLUDE },
-  };
+  const workspace = await getCurrentWorkspace();
+  const scoped = backlogWorkspaceWhere(workspace.id);
+  const overdueBase = overdueBacklogWhere(workspace.id, today);
 
   const [
     byStatus,
@@ -44,27 +62,35 @@ async function fetchDashboardStats(
     overdueAssignedToMe,
     overdueWorkspace,
     recent,
+    activeSprintTasks,
+    unpulledSprintItems,
+    developerMyWorkTasks,
   ] = await Promise.all([
-    prisma.issue.groupBy({ by: ["status"], _count: { _all: true } }),
-    prisma.issue.count(),
+    prisma.backlogItem.groupBy({
+      by: ["status"],
+      where: scoped,
+      _count: { _all: true },
+    }),
+    prisma.backlogItem.count({ where: scoped }),
     role === "DEVELOPER" || role === "ADMIN"
-      ? prisma.issue.count({ where: { assigneeId: userId } })
+      ? prisma.backlogItem.count({ where: { assigneeId: userId, ...scoped } })
       : Promise.resolve(0),
     role === "QA" || role === "ADMIN"
-      ? prisma.issue.count({ where: { createdById: userId } })
+      ? prisma.backlogItem.count({ where: { createdById: userId, ...scoped } })
       : Promise.resolve(0),
-    prisma.issue.count({
-      where: { assigneeId: null, status: { in: ["OPEN", "REOPENED"] } },
+    prisma.backlogItem.count({
+      where: openUnassignedBacklogWhere(workspace.id),
     }),
     role === "DEVELOPER" || role === "ADMIN"
-      ? prisma.issue.count({
+      ? prisma.backlogItem.count({
           where: { assigneeId: userId, ...overdueBase },
         })
       : Promise.resolve(0),
     role === "PM" || role === "ADMIN"
-      ? prisma.issue.count({ where: overdueBase })
+      ? prisma.backlogItem.count({ where: overdueBase })
       : Promise.resolve(0),
-    prisma.issue.findMany({
+    prisma.backlogItem.findMany({
+      where: scoped,
       take: 8,
       orderBy: { updatedAt: "desc" },
       select: {
@@ -72,32 +98,54 @@ async function fetchDashboardStats(
         code: true,
         title: true,
         status: true,
+        sprintId: true,
+        sprintCompletedId: true,
         updatedAt: true,
         createdBy: { select: { name: true } },
         assignee: { select: { name: true } },
+        sprint: { select: { name: true } },
+        tasks: { select: { sprintId: true, status: true } },
       },
     }),
+    role === "DEVELOPER" || role === "ADMIN"
+      ? listActiveSprintTasksForUser(userId)
+      : Promise.resolve([]),
+    role === "DEVELOPER" || role === "ADMIN"
+      ? listUnpulledActiveSprintItems()
+      : Promise.resolve([]),
+    role === "DEVELOPER" || role === "ADMIN"
+      ? listDeveloperMyWorkTasks(userId)
+      : Promise.resolve([]),
   ]);
 
-  const statusCounts: Record<string, number> = Object.fromEntries(
-    ISSUE_STATUS_VALUES.map((status) => [status, 0]),
-  );
-  for (const row of byStatus) {
-    statusCounts[row.status] = row._count._all;
-  }
-
   return {
-    statusCounts,
+    statusCounts: fillStatusCounts(byStatus),
     total,
     openUnassigned,
     assignedToMe,
     createdByMe,
     overdueAssignedToMe,
     overdueWorkspace,
-    recent: recent.map((issue) => ({
-      ...issue,
-      updatedAt: issue.updatedAt.toISOString(),
+    recent: recent.map((item) => ({
+      id: item.id,
+      code: item.code,
+      title: item.title,
+      status: item.status,
+      sprintId: item.sprintId,
+      sprintCompletedId: item.sprintCompletedId,
+      taskStatuses: sprintScopedTaskStatuses(
+        item.sprintId,
+        item.sprintCompletedId,
+        item.tasks,
+      ),
+      sprintName: item.sprint?.name ?? null,
+      updatedAt: item.updatedAt.toISOString(),
+      createdBy: item.createdBy,
+      assignee: item.assignee,
     })),
+    activeSprintTasks,
+    unpulledSprintItems,
+    developerMyWorkTasks,
   };
 }
 
@@ -105,7 +153,7 @@ async function fetchDashboardStats(
 export function getDashboardStats(userId: string, role: string) {
   return unstable_cache(
     () => fetchDashboardStats(userId, role),
-    ["dashboard-stats", userId, role],
+    ["dashboard-stats-v2", userId, role],
     { revalidate: 30, tags: ["dashboard-stats"] },
   )();
 }

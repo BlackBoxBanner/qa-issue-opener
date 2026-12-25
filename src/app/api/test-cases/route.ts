@@ -17,6 +17,8 @@ export async function GET(req: Request) {
     const priority = searchParams.get("priority") ?? undefined;
     const platform = searchParams.get("platform") ?? undefined;
     const q = searchParams.get("q") ?? undefined;
+    const taskId = searchParams.get("taskId") ?? undefined;
+    const backlogItemId = searchParams.get("backlogItemId") ?? undefined;
     const page = Math.max(
       1,
       Number.parseInt(searchParams.get("page") ?? "1", 10) || 1,
@@ -29,6 +31,8 @@ export async function GET(req: Request) {
       platform,
       q,
       page,
+      taskId,
+      backlogItemId,
     });
     return NextResponse.json(result);
   } catch (error) {

@@ -1,33 +1,9 @@
-import { recordActivity } from "@/lib/activity-log";
-import { allocateIssueCode } from "@/lib/allocate-issue-code";
 import { prisma } from "@/lib/db";
 import { buildIssueListWhere } from "@/lib/issue-list-where";
-import {
-  notifyRole,
-  notifyUsers,
-  createNotification,
-} from "@/lib/notifications";
-import {
-  canAcceptIssue,
-  canChat,
-  canCreateIssue,
-  canTransitionTo,
-  statusOptionsFor,
-  type SessionUser,
-} from "@/lib/permissions";
-import {
-  revalidateIssueCaches,
-  revalidateTestCaseCaches,
-} from "@/lib/revalidate-issues";
+import { issueWritesGoneError } from "@/lib/issue-writes";
+import type { SessionUser } from "@/lib/permissions";
 import { serializeIssueDetail } from "@/lib/serialize-issue";
-import { getSettingBool, getSettingValue } from "@/lib/settings";
-import {
-  setLinkedTestCasesStatus,
-  statusForLinkedIssue,
-} from "@/lib/test-case-issue-sync";
 import { formatCalendarDateString } from "@/lib/bangkok-calendar";
-import { parseOptionalCalendarDate } from "@/lib/issue-dates";
-import { formatIssueStatusLabel, type AppIssueStatus } from "@/lib/types";
 import type { z } from "zod";
 import {
   issueCreateSchema,
@@ -35,7 +11,23 @@ import {
   messageSchema,
 } from "@/lib/validators";
 import { resolveIssueId } from "@/lib/resolve-issue-id";
+import {
+  listThreadMessages,
+  postThreadMessage,
+  resolveIssueThread,
+} from "@/lib/services/chat";
 import { ServiceError } from "@/lib/services/errors";
+import {
+  backlogWorkspaceWhere,
+  fillStatusCounts,
+  openUnassignedBacklogWhere,
+} from "@/lib/dashboard-aggregates";
+import {
+  getCurrentWorkspace,
+  issueInWorkspaceWhere,
+} from "@/lib/workspace";
+import type { Prisma } from "@/generated/prisma/client";
+
 const PAGE_SIZE = 50;
 const INITIAL_MESSAGE_LIMIT = 50;
 const STATUS_HISTORY_LIMIT = 20;
@@ -59,7 +51,8 @@ export async function listIssues(
   const page = Math.max(1, filters.page ?? 1);
   const skip = (page - 1) * PAGE_SIZE;
 
-  const where = buildIssueListWhere({
+  const workspace = await getCurrentWorkspace();
+  const listWhere = buildIssueListWhere({
     role: user.role,
     userId: user.id,
     scope: filters.scope,
@@ -68,7 +61,10 @@ export async function listIssues(
     q: filters.q,
     severity: filters.severity,
     assignee: filters.assignee,
-  }) as Record<string, unknown>;
+  }) as Prisma.IssueWhereInput;
+  const where: Prisma.IssueWhereInput = {
+    AND: [listWhere, issueInWorkspaceWhere(workspace.id)],
+  };
 
   const [issues, total] = await Promise.all([
     prisma.issue.findMany({
@@ -124,10 +120,16 @@ export async function getIssueDetail(issueIdOrCode: string) {
     throw new ServiceError("Not found", 404);
   }
 
+  const workspace = await getCurrentWorkspace();
+  const issueWhere = {
+    id: issueId,
+    ...issueInWorkspaceWhere(workspace.id),
+  };
+
   const [issue, messageTotal, recentMessages, statusHistory] =
     await Promise.all([
-      prisma.issue.findUnique({
-        where: { id: issueId },
+      prisma.issue.findFirst({
+        where: issueWhere,
         include: {
           createdBy: {
             select: { id: true, name: true, username: true, role: true },
@@ -175,240 +177,25 @@ export async function getIssueDetail(issueIdOrCode: string) {
   );
 }
 
-export async function createIssue(user: SessionUser, input: IssueCreateInput) {
-  if (!canCreateIssue(user.role)) {
-    throw new ServiceError("Only QA can create issues", 403);
-  }
-
-  const requireMedia = await getSettingBool("require_media_url", false);
-  if (requireMedia && input.mediaUrls.length === 0) {
-    const hint = await getSettingValue(
-      "default_media_hint",
-      "A media URL is required",
-    );
-    throw new ServiceError(`At least one media URL is required. ${hint}`, 400);
-  }
-
-  let startDate: Date | null = null;
-  let dueDate: Date | null = null;
-  try {
-    if (input.startDate !== undefined) {
-      startDate = parseOptionalCalendarDate(input.startDate) ?? null;
-    }
-    if (input.dueDate !== undefined) {
-      dueDate = parseOptionalCalendarDate(input.dueDate) ?? null;
-    }
-  } catch {
-    throw new ServiceError("Invalid calendar date; use YYYY-MM-DD", 400);
-  }
-
-  const issue = await prisma.$transaction(async (tx) => {
-    const { seq, code } = await allocateIssueCode(tx);
-    return tx.issue.create({
-      data: {
-        seq,
-        code,
-        title: input.title,
-        description: "",
-        reproductionSteps: input.reproductionSteps,
-        expectedResult: input.expectedResult,
-        actualResult: input.actualResult,
-        mediaUrls: input.mediaUrls,
-        scope: input.scope,
-        startDate,
-        dueDate,
-        createdById: user.id,
-        statusHistory: {
-          create: {
-            toStatus: "OPEN",
-            changedById: user.id,
-            note: "Issue created",
-          },
-        },
-      },
-      include: {
-        createdBy: { select: { id: true, name: true, username: true } },
-      },
-    });
-  });
-
-  await notifyRole(
-    "DEVELOPER",
-    {
-      issueId: issue.id,
-      type: "ISSUE_CREATED",
-      title: "New issue opened",
-      body: `${user.name} created ${issue.code} “${issue.title}”`,
-    },
-    user.id,
-  );
-
-  await recordActivity({
-    actorId: user.id,
-    action: "issue.create",
-    targetType: "issue",
-    targetId: issue.id,
-    summary: `Created issue ${issue.code} “${issue.title}”`,
-  });
-
-  revalidateIssueCaches();
-  return issue;
+export async function createIssue(
+  user: SessionUser,
+  input: IssueCreateInput,
+): Promise<never> {
+  void user;
+  void input;
+  throw issueWritesGoneError();
 }
 
+/** @deprecated Issue status writes; HTTP 410. Use backlog item / task status. */
 export async function changeIssueStatus(
   user: SessionUser,
   issueIdOrCode: string,
   input: IssueStatusInput,
-) {
-  const issueId = await resolveIssueId(issueIdOrCode);
-  if (!issueId) {
-    throw new ServiceError("Not found", 404);
-  }
-
-  const issue = await prisma.issue.findUnique({ where: { id: issueId } });
-  if (!issue) {
-    throw new ServiceError("Not found", 404);
-  }
-
-  const nextStatus = input.status as AppIssueStatus;
-  const allowed = statusOptionsFor(
-    user.role,
-    issue.status,
-    issue.createdById,
-    user.id,
-  );
-
-  if (
-    !canTransitionTo(
-      user.role,
-      issue.status,
-      nextStatus,
-      issue.createdById,
-      user.id,
-    )
-  ) {
-    throw new ServiceError(
-      allowed.length === 0
-        ? "You cannot change status on this issue"
-        : `Cannot move from ${formatIssueStatusLabel(issue.status)} to ${formatIssueStatusLabel(nextStatus)}. Allowed: ${allowed.map(formatIssueStatusLabel).join(", ")}`,
-      400,
-    );
-  }
-
-  const isReopen = nextStatus === "REOPENED";
-  const isCancel = nextStatus === "CLOSED";
-  const isBacklog = nextStatus === "OPEN";
-  const isSentBackToQa = nextStatus === "SENT_BACK_TO_QA";
-  const isStartWork =
-    nextStatus === "IN_PROGRESS" &&
-    (issue.status === "OPEN" || issue.status === "REOPENED");
-
-  if (isStartWork && !canAcceptIssue(user.role)) {
-    throw new ServiceError("Cannot start work", 403);
-  }
-
-  const autoAssign = await getSettingBool("auto_assign_on_ack", true);
-  const assigneeId =
-    input.assigneeId !== undefined
-      ? input.assigneeId
-      : isStartWork && !issue.assigneeId && autoAssign
-        ? user.id
-        : issue.assigneeId;
-
-  const clearAck = isBacklog || isReopen || isCancel;
-  const setAck = isStartWork && !issue.acknowledgedAt;
-  const syncLinkedCases =
-    nextStatus === "RESOLVED" || nextStatus === "REOPENED";
-
-  let linkedTestCaseCount = 0;
-  const updated = await prisma.$transaction(async (tx) => {
-    const result = await tx.issue.update({
-      where: { id: issueId },
-      data: {
-        status: nextStatus,
-        assigneeId,
-        ...(setAck ? { acknowledgedAt: new Date() } : {}),
-        ...(clearAck && !setAck ? { acknowledgedAt: null } : {}),
-      },
-      include: {
-        createdBy: { select: { id: true, name: true } },
-        assignee: { select: { id: true, name: true } },
-      },
-    });
-
-    await tx.issueStatusHistory.create({
-      data: {
-        issueId,
-        fromStatus: issue.status,
-        toStatus: nextStatus,
-        changedById: user.id,
-        note: input.note,
-      },
-    });
-
-    if (syncLinkedCases) {
-      const synced = await setLinkedTestCasesStatus(tx, {
-        issueId,
-        status: statusForLinkedIssue(nextStatus),
-        updatedById: user.id,
-      });
-      linkedTestCaseCount = synced.count;
-    }
-
-    return result;
-  });
-
-  const recipients = [issue.createdById, issue.assigneeId, assigneeId].filter(
-    (v): v is string => Boolean(v) && v !== user.id,
-  );
-
-  await notifyUsers(recipients, {
-    issueId,
-    type: isReopen
-      ? "ISSUE_REOPENED"
-      : isStartWork
-        ? "ISSUE_ACKNOWLEDGED"
-        : "ISSUE_STATUS_CHANGED",
-    title: isReopen
-      ? "Issue re-opened"
-      : isCancel
-        ? "Issue cancelled"
-        : isStartWork
-          ? "Issue in progress"
-          : isSentBackToQa
-            ? "Sent back to QA"
-            : "Issue status updated",
-    body: `${issue.code} “${issue.title}” is now ${formatIssueStatusLabel(nextStatus)}`,
-  });
-
-  if (assigneeId && assigneeId !== issue.assigneeId && assigneeId !== user.id) {
-    await createNotification({
-      userId: assigneeId,
-      issueId,
-      type: "ISSUE_ASSIGNED",
-      title: "Issue assigned to you",
-      body: `You were assigned ${issue.code} “${issue.title}”`,
-    });
-  }
-
-  const syncNote =
-    linkedTestCaseCount > 0
-      ? ` · synced ${linkedTestCaseCount} test case${linkedTestCaseCount === 1 ? "" : "s"}`
-      : "";
-
-  await recordActivity({
-    actorId: user.id,
-    action: "issue.status",
-    targetType: "issue",
-    targetId: issueId,
-    summary: `Changed ${issue.code} “${issue.title}” from ${formatIssueStatusLabel(issue.status)} to ${formatIssueStatusLabel(nextStatus)}${syncNote}`,
-  });
-
-  revalidateIssueCaches();
-  if (linkedTestCaseCount > 0) {
-    revalidateTestCaseCaches();
-  }
-  return updated;
+): Promise<never> {
+  void user;
+  void issueIdOrCode;
+  void input;
+  throw issueWritesGoneError();
 }
 
 export async function postIssueMessage(
@@ -416,72 +203,45 @@ export async function postIssueMessage(
   issueIdOrCode: string,
   input: MessageInput,
 ) {
-  if (!canChat(user.role)) {
-    throw new ServiceError("Forbidden", 403);
-  }
+  const thread = await resolveIssueThread(issueIdOrCode);
+  return postThreadMessage(user, thread, input.body);
+}
 
-  const issueId = await resolveIssueId(issueIdOrCode);
-  if (!issueId) {
-    throw new ServiceError("Not found", 404);
-  }
-
-  const issue = await prisma.issue.findUnique({ where: { id: issueId } });
-  if (!issue) {
-    throw new ServiceError("Not found", 404);
-  }
-
-  const message = await prisma.message.create({
-    data: {
-      issueId,
-      authorId: user.id,
-      body: input.body,
-    },
-    include: { author: { select: { id: true, name: true, role: true } } },
-  });
-
-  const recipients = [issue.createdById, issue.assigneeId].filter(
-    (v): v is string => Boolean(v) && v !== user.id,
-  );
-
-  await notifyUsers(recipients, {
-    issueId,
-    type: "CHAT_MESSAGE",
-    title: "New chat message",
-    body: `${user.name}: ${input.body.slice(0, 120)}`,
-  });
-
-  await recordActivity({
-    actorId: user.id,
-    action: "issue.message",
-    targetType: "issue",
-    targetId: issueId,
-    summary: `Posted a message on ${issue.code} “${issue.title}”`,
-  });
-
-  return message;
+export async function listIssueMessages(
+  issueIdOrCode: string,
+  opts: { before?: string | null; limit?: number } = {},
+) {
+  const thread = await resolveIssueThread(issueIdOrCode);
+  return listThreadMessages(thread, opts);
 }
 
 export async function getIssueStats(user: SessionUser) {
+  const workspace = await getCurrentWorkspace();
+  const scoped = backlogWorkspaceWhere(workspace.id);
+
   const [byStatus, total, assignedToMe, createdByMe, openUnassigned, recent] =
     await Promise.all([
-      prisma.issue.groupBy({
+      prisma.backlogItem.groupBy({
         by: ["status"],
+        where: scoped,
         _count: { _all: true },
       }),
-      prisma.issue.count(),
+      prisma.backlogItem.count({ where: scoped }),
       user.role === "DEVELOPER" || user.role === "ADMIN"
-        ? prisma.issue.count({ where: { assigneeId: user.id } })
+        ? prisma.backlogItem.count({
+            where: { assigneeId: user.id, ...scoped },
+          })
         : Promise.resolve(0),
       user.role === "QA" || user.role === "ADMIN"
-        ? prisma.issue.count({ where: { createdById: user.id } })
+        ? prisma.backlogItem.count({
+            where: { createdById: user.id, ...scoped },
+          })
         : Promise.resolve(0),
-      prisma.issue.count({
-        where: {
-          assigneeId: null,
-          status: { in: ["OPEN", "REOPENED"] },
-        },
+      prisma.backlogItem.count({
+        where: openUnassignedBacklogWhere(workspace.id),
       }),
-      prisma.issue.findMany({
+      prisma.backlogItem.findMany({
+        where: scoped,
         take: 8,
         orderBy: { updatedAt: "desc" },
         include: {
@@ -491,21 +251,17 @@ export async function getIssueStats(user: SessionUser) {
       }),
     ]);
 
-  const statusCounts = Object.fromEntries(
-    byStatus.map((row) => [row.status, row._count._all]),
-  );
-
   return {
     total,
-    statusCounts,
+    statusCounts: fillStatusCounts(byStatus),
     assignedToMe,
     createdByMe,
     openUnassigned,
-    recent: recent.map((issue) => ({
-      ...issue,
-      createdAt: issue.createdAt.toISOString(),
-      updatedAt: issue.updatedAt.toISOString(),
-      acknowledgedAt: issue.acknowledgedAt?.toISOString() ?? null,
+    recent: recent.map((item) => ({
+      ...item,
+      createdAt: item.createdAt.toISOString(),
+      updatedAt: item.updatedAt.toISOString(),
+      acknowledgedAt: null,
     })),
   };
 }

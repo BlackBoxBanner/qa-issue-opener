@@ -61,3 +61,14 @@ export function isIssueCode(value: string): boolean {
     v,
   );
 }
+
+/**
+ * Normalize a public issue / backlog code for lookup.
+ * `iss-NNNN` is stored lowercase; letter-block codes are case-sensitive.
+ */
+export function normalizeIssueLookupValue(idOrCode: string): string | null {
+  const raw = idOrCode.trim();
+  if (!raw) return null;
+  if (/^iss-\d{4}$/i.test(raw)) return raw.toLowerCase();
+  return raw;
+}

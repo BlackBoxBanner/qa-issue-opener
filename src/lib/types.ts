@@ -1,4 +1,19 @@
-export type AppRole = "QA" | "DEVELOPER" | "ADMIN" | "PM";
+export type AppRole =
+  | "QA"
+  | "DEVELOPER"
+  | "ADMIN"
+  | "PM"
+  | "MANAGEMENT"
+  | "MEMBER";
+
+export const APP_ROLE_VALUES = [
+  "QA",
+  "DEVELOPER",
+  "ADMIN",
+  "PM",
+  "MANAGEMENT",
+  "MEMBER",
+] as const satisfies readonly AppRole[];
 
 export type AppIssueStatus =
   | "OPEN"

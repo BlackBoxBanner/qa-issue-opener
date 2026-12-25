@@ -41,8 +41,8 @@ export const DialogContent = React.forwardRef<
     >
       {children}
       <DialogPrimitive.Close className="absolute top-3 right-3 rounded-[var(--radius-control)] p-1 text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--ink)] focus-visible:ring-2 focus-visible:ring-[var(--focus)]">
-        <X className="h-4 w-4" />
-        <span className="sr-only">{t("nav.closeMenu")}</span>
+        <X className="h-4 w-4" aria-hidden="true" />
+        <span className="sr-only">{t("common.close")}</span>
       </DialogPrimitive.Close>
     </DialogPrimitive.Content>
   </DialogPortal>

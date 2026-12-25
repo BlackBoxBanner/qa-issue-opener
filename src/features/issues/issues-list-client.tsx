@@ -242,7 +242,7 @@ export function IssuesListClient({
       updatedAt: new Date().toISOString(),
     });
     try {
-      const res = await fetch(`/api/issues/${issue.id}`, {
+      const res = await fetch(`/api/backlog-items/${issue.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -295,8 +295,8 @@ export function IssuesListClient({
       updatedAt: new Date().toISOString(),
     });
     try {
-      const res = await fetch(`/api/issues/${issue.id}/status`, {
-        method: "POST",
+      const res = await fetch(`/api/backlog-items/${issue.id}`, {
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: next }),
       });

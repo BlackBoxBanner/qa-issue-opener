@@ -34,7 +34,7 @@ export function TestCaseSearchSelect({
   const [options, setOptions] = useState<TestCaseOption[]>([]);
   const [loading, setLoading] = useState(false);
   const [highlight, setHighlight] = useState(0);
-  const exclude = new Set(excludeIds);
+  const excludeKey = excludeIds.join("|");
 
   useEffect(() => {
     function onPointerDown(event: MouseEvent) {
@@ -59,6 +59,7 @@ export function TestCaseSearchSelect({
         });
         if (!res.ok) return;
         const data = await res.json();
+        const exclude = new Set(excludeKey ? excludeKey.split("|") : []);
         const rows = Array.isArray(data.testCases)
           ? (data.testCases as TestCaseOption[])
               .filter((row) => !exclude.has(row.id))
@@ -82,7 +83,7 @@ export function TestCaseSearchSelect({
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [open, query, excludeIds.join("|")]);
+  }, [open, query, excludeKey]);
 
   function selectCase(testCase: TestCaseOption) {
     onSelect(testCase);

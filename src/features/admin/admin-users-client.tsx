@@ -4,17 +4,11 @@ import { FormEvent, useMemo, useState, useTransition } from "react";
 import { Search, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FilterChipButton } from "@/components/ui/filter-chip";
 import { PageHeader } from "@/components/ui/page-header";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   EditableGrid,
   EditableGridCell,
@@ -32,7 +26,7 @@ import type { AppRole } from "@/lib/types";
 const ADMIN_GRID_COLS =
   "grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_6.5rem_7rem_13rem]";
 
-const ALL_ROLES: AppRole[] = ["QA", "DEVELOPER", "PM", "ADMIN"];
+const WORKSPACE_ROLES: AppRole[] = ["MEMBER", "ADMIN"];
 
 type UserRow = {
   id: string;
@@ -44,8 +38,7 @@ type UserRow = {
   _count: { issuesCreated: number; issuesAssigned: number };
 };
 
-type CreatableRole = "QA" | "DEVELOPER" | "PM";
-type RoleFilter = "ALL" | CreatableRole | "ADMIN";
+type RoleFilter = "ALL" | "MEMBER" | "ADMIN";
 type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE";
 
 export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
@@ -58,8 +51,8 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<CreatableRole>("QA");
   const [resetUserId, setResetUserId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<UserRow | null>(null);
   const [resetPassword, setResetPassword] = useState("");
   const [resetConfirm, setResetConfirm] = useState("");
   const [pending, startTransition] = useTransition();
@@ -67,7 +60,8 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return users.filter((user) => {
-      if (roleFilter !== "ALL" && user.role !== roleFilter) return false;
+      if (roleFilter === "ADMIN" && user.role !== "ADMIN") return false;
+      if (roleFilter === "MEMBER" && user.role === "ADMIN") return false;
       if (statusFilter === "ACTIVE" && !user.active) return false;
       if (statusFilter === "INACTIVE" && user.active) return false;
       if (!q) return true;
@@ -86,6 +80,8 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
       developers: users.filter((u) => u.role === "DEVELOPER" && u.active)
         .length,
       pm: users.filter((u) => u.role === "PM" && u.active).length,
+      management: users.filter((u) => u.role === "MANAGEMENT" && u.active)
+        .length,
     }),
     [users],
   );
@@ -97,7 +93,7 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
         const res = await fetch("/api/admin/users", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name, username, password, role }),
+          body: JSON.stringify({ name, username, password, role: "MEMBER" }),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
@@ -123,7 +119,6 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
         setName("");
         setUsername("");
         setPassword("");
-        setRole("QA");
         setComposerOpen(false);
         toast.success(t("toasts.userAdded", { name: data.user.name }));
       } catch {
@@ -176,13 +171,13 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
   }
 
   function onDeleteUser(user: UserRow) {
-    if (
-      !window.confirm(
-        t("admin.deleteConfirm", { name: user.name, username: user.username }),
-      )
-    ) {
-      return;
-    }
+    setDeleteTarget(user);
+  }
+
+  function confirmDeleteUser() {
+    if (!deleteTarget) return;
+    const user = deleteTarget;
+    setDeleteTarget(null);
     startTransition(async () => {
       try {
         const res = await fetch(`/api/admin/users/${user.id}`, {
@@ -272,16 +267,17 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
   }
 
   function roleControl(user: UserRow) {
+    const workspaceRole: AppRole = user.role === "ADMIN" ? "ADMIN" : "MEMBER";
     return (
       <GridSelectControl
-        value={user.role}
+        value={workspaceRole}
         onSave={async (next) => {
           await patchUser(user, { role: next }, { role: next as AppRole });
         }}
-        options={ALL_ROLES.map((role) => ({
-          value: role,
-          label: roleLabel(role, t),
-          textValue: roleLabel(role, t),
+        options={WORKSPACE_ROLES.map((r) => ({
+          value: r,
+          label: roleLabel(r, t),
+          textValue: roleLabel(r, t),
         }))}
       />
     );
@@ -313,9 +309,7 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
 
   const roleFilters = [
     ["ALL", t("admin.filterAllRoles")],
-    ["QA", t("admin.filterQa")],
-    ["DEVELOPER", t("admin.filterDev")],
-    ["PM", t("admin.filterPm")],
+    ["MEMBER", roleLabel("MEMBER", t)],
     ["ADMIN", t("admin.filterAdmin")],
   ] as const;
 
@@ -339,6 +333,7 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
               ? t("common.developer_one")
               : t("common.developer_other"),
           pm: counts.pm,
+          management: counts.management,
         })}
         actions={
           <Button
@@ -346,7 +341,7 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
             className="w-full sm:w-auto"
             onClick={() => setComposerOpen((v) => !v)}
           >
-            <UserPlus className="h-4 w-4" />
+            <UserPlus className="h-4 w-4" aria-hidden="true" />
             {composerOpen ? t("admin.closeForm") : t("admin.addPerson")}
           </Button>
         }
@@ -387,7 +382,7 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
               placeholder={t("admin.usernamePlaceholder")}
             />
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="admin-password">
               {t("admin.temporaryPassword")}
             </Label>
@@ -400,24 +395,6 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
               minLength={8}
               placeholder={t("admin.passwordPlaceholder")}
             />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="admin-role">{t("admin.role")}</Label>
-            <Select
-              value={role}
-              onValueChange={(value) => setRole(value as CreatableRole)}
-            >
-              <SelectTrigger id="admin-role">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="QA">{t("admin.roleQaTester")}</SelectItem>
-                <SelectItem value="DEVELOPER">
-                  {t("admin.roleDeveloper")}
-                </SelectItem>
-                <SelectItem value="PM">{t("admin.rolePm")}</SelectItem>
-              </SelectContent>
-            </Select>
           </div>
           <div className="flex items-center gap-2 sm:col-span-2">
             <Button type="submit" disabled={pending}>
@@ -436,11 +413,15 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]"
+          />
           <Input
             className="pl-9"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            aria-label={t("admin.searchPlaceholder")}
             placeholder={t("admin.searchPlaceholder")}
           />
         </div>
@@ -695,6 +676,27 @@ export function AdminUsersClient({ users: initial }: { users: UserRow[] }) {
           ))}
         </EditableGrid>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={t("admin.deleteUser")}
+        description={
+          deleteTarget
+            ? t("admin.deleteConfirm", {
+                name: deleteTarget.name,
+                username: deleteTarget.username,
+              })
+            : ""
+        }
+        confirmLabel={t("admin.deleteUser")}
+        cancelLabel={t("common.cancel")}
+        danger
+        pending={pending}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        onConfirm={confirmDeleteUser}
+      />
     </div>
   );
 }

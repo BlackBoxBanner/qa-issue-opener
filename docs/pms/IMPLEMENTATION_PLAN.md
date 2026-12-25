@@ -1,409 +1,379 @@
-# Implementation plan — PMS (Scrum)
+# Implementation plan — Full PMS (ticket to release)
 
-Engineering plan to evolve the existing **Next.js 16 + Auth.js + Prisma 7 + PostgreSQL** app from QA Issue Opener into Scrum-shaped PMS. Requirements: [REQUIREMENTS.md](./REQUIREMENTS.md). Product context: [PRODUCT.md](./PRODUCT.md).
+Engineering plan to implement the workflow in [REQUIREMENTS.md](./REQUIREMENTS.md) on the existing **Next.js 16 + Auth.js + Prisma 7 + PostgreSQL** codebase.
 
-**Convention:** Implement tests for pure logic first (`src/lib/**/*.test.ts`), then API/route handlers, then UI (Vitest + Testing Library where valuable). Do not rename the npm package or the Prisma `Issue` model until a dedicated cleanup phase.
+**Convention:** Test pure logic first (`src/lib/**/*.test.ts`), then API handlers, then UI (Vitest). Bump `PRISMA_CLIENT_REV` in `src/lib/db.ts` after schema changes. Do not edit the plan file in `.cursor/plans/`.
 
 ---
 
-## Architecture (target)
+## Target architecture
 
 ```mermaid
 flowchart TB
-  browser[Browser]
-  next[Next.js App Router]
-  auth[Auth.js JWT]
-  api[Route handlers]
-  svc[lib/services]
-  prisma[Prisma 7]
-  pg[(PostgreSQL)]
-  browser --> next
-  next --> auth
-  next --> api
-  next --> svc
-  api --> svc
-  svc --> prisma
-  prisma --> pg
+  subgraph intake [Intake]
+    TicketAPI["/api/tickets"]
+  end
+  subgraph plan [Planning]
+    BacklogAPI["/api/backlog-items"]
+    SprintAPI["/api/sprints"]
+  end
+  subgraph execute [Execution]
+    TaskAPI["/api/tasks"]
+    StatusAPI["/api/tasks/id/status"]
+  end
+  subgraph qa [QA]
+    TestCaseAPI["/api/test-cases"]
+  end
+  TicketAPI --> BacklogAPI
+  BacklogAPI --> SprintAPI
+  SprintAPI --> TaskAPI
+  TaskAPI --> StatusAPI
+  TaskAPI --> TestCaseAPI
 ```
 
-**Workspace resolution (v1):** `getCurrentWorkspace()` in `src/lib/workspace.ts` (new) returns the single seeded workspace; all project queries include `workspaceId`.
+**Workspace (v1):** `getCurrentWorkspace()` in new `src/lib/workspace.ts` returns the seeded workspace.
+
+**Legacy bridge:** Existing `Issue` table may evolve into `BacklogItem` / `BUG` or gain parallel tables with a migration view; preferred approach below uses explicit models while mapping legacy rows to `BacklogItem` kind `BUG`.
 
 ---
 
-## Phase 0 — Documentation and alignment
+## Data model (target Prisma)
 
-**Goal:** Locked requirements (this folder).
+### Enums
 
-**Deliverables:** `PRODUCT.md`, `REQUIREMENTS.md`, `IMPLEMENTATION_PLAN.md`, README pointer.
+| Enum              | Values                                                                          |
+| ----------------- | ------------------------------------------------------------------------------- |
+| `Role`            | add `MANAGEMENT`                                                                |
+| `TicketStatus`    | `OPEN`, `NEEDS_INFO`, `ACKNOWLEDGED`, `TRIAGED`, `SENT_TO_BACKLOG`, `CANCELLED` |
+| `TicketType`      | `INCIDENT`, `REQUEST` (set at triage)                                           |
+| `BacklogItemKind` | `PBI`, `BUG`                                                                    |
+| `WorkSeverity`    | `COSMETIC`, `LOW`, `MEDIUM`, `HIGH`, `BLOCKER` (migrate from `IssueSeverity`)   |
+| `TaskStatus`      | `TODO`, `IN_PROGRESS`, `IN_QA`, `FAILED_QA`, `DONE`, `CANCELLED`                |
+| `SprintState`     | `PLANNED`, `ACTIVE`, `CLOSED`                                                   |
+| `ReleaseStatus`   | `PLANNED`, `SHIPPED`, `CANCELLED`                                               |
 
-**Exit:** Stakeholder sign-off on `PMS-*` scope for v1.
+### Models (new or extended)
 
----
+| Model         | Key fields                                                                                                                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Workspace`   | `id`, `name`                                                                                                                                                                               |
+| `Project`     | `workspaceId`, `key`, `name`, `status`                                                                                                                                                     |
+| `Ticket`      | `projectId`, `title`, `description`, `status`, `openedById`, `acknowledgedById`, `acknowledgedAt`, `acknowledgementEffort`, `analysisNotes`, `ticketType`, `severity`, `backlogItemId`     |
+| `BacklogItem` | `projectId`, `epicId`, `ticketId`, `kind`, `code`, `seq`, title, PBI fields, BUG fields, `severity`, `sprintId`, `sprintCompletedId`, `releaseId`, `rank`, `storyPoints`, `effortEstimate` |
+| `Epic`        | `projectId`, `title`, `status`                                                                                                                                                             |
+| `Sprint`      | `projectId`, `name`, `goal`, `startDate`, `endDate`, `state`                                                                                                                               |
+| `Task`        | `backlogItemId`, `sprintId`, `projectId`, `ownerId`, `description`, `status`, `startDate`, `endDate`, `completedAt`, `developerEffort`, `qaEffort`, `releaseId`                            |
+| `Release`     | `projectId`, `name`, `releaseDate`, `status`                                                                                                                                               |
+| `TestCase`    | add optional `taskId`, keep `issueId` → migrate FK to `backlogItemId`                                                                                                                      |
+| `ActivityLog` | extend `targetType` values: `ticket`, `backlog_item`, `task`                                                                                                                               |
 
-## Phase 1 — Schema and migration
+**Chat / notifications:** `Message` and `Notification` gain optional `taskId` / `backlogItemId` (or polymorphic target) alongside legacy `issueId` during transition.
 
-**Requirements:** PMS-WS-\*, PMS-PRJ-005, PMS-WI-001–003
+### Migration strategy for existing `Issue` rows
 
-### Prisma changes (`prisma/schema.prisma`)
-
-Add enums:
-
-```prisma
-enum WorkItemType {
-  STORY
-  TASK
-  BUG
-}
-
-enum ProjectStatus {
-  ACTIVE
-  ARCHIVED
-}
-
-enum EpicStatus {
-  OPEN
-  IN_PROGRESS
-  DONE
-}
-
-enum SprintState {
-  PLANNED
-  ACTIVE
-  CLOSED
-}
-```
-
-Add models:
-
-| Model       | Fields (essential)                                                             |
-| ----------- | ------------------------------------------------------------------------------ |
-| `Workspace` | `id`, `name`, `createdAt`, `updatedAt`                                         |
-| `Project`   | `id`, `workspaceId`, `key`, `name`, `description`, `status`, timestamps        |
-| `Epic`      | `id`, `projectId`, `title`, `description`, `status`, timestamps                |
-| `Sprint`    | `id`, `projectId`, `name`, `goal`, `startDate`, `endDate`, `state`, timestamps |
-
-Extend `Issue`:
-
-| Field         | Type           | Notes                                   |
-| ------------- | -------------- | --------------------------------------- |
-| `type`        | `WorkItemType` | Default `BUG` for migration             |
-| `projectId`   | `String`       | FK → `Project`, required after backfill |
-| `epicId`      | `String?`      | FK → `Epic`                             |
-| `sprintId`    | `String?`      | FK → `Sprint`                           |
-| `parentId`    | `String?`      | Self-FK; task→story same project        |
-| `storyPoints` | `Int?`         | Validate in app layer                   |
-| `rank`        | `Float`        | Backlog order per project               |
-
-Indexes: `[projectId, sprintId]`, `[projectId, rank]`, `[projectId, type]`, `[epicId]`, unique `[workspaceId, key]` on `Project` via relation.
-
-### Migration script
-
-1. Create workspace `{ name: from org_name or "Default Workspace" }`.
-2. Create project `{ key: "DEF", name: "Default", status: ACTIVE }`.
-3. `UPDATE Issue SET type = 'BUG', projectId = <default>, rank = seq` (or ordered `createdAt`).
-
-### Seed (`prisma/seed.ts`)
-
-- Ensure workspace + at least one sample project for dev (optional second project for multi-project UI testing).
-
-### New lib modules
-
-| File                        | Responsibility                                  |
-| --------------------------- | ----------------------------------------------- |
-| `src/lib/workspace.ts`      | `getCurrentWorkspace()`, cache per request      |
-| `src/lib/story-points.ts`   | `STORY_POINT_VALUES`, `isValidStoryPoints()`    |
-| `src/lib/sprint-rules.ts`   | one active sprint per project; close validation |
-| `src/lib/work-item-type.ts` | type guards; which fields apply per type        |
-
-### Tests (write first)
-
-| File                             | Covers                          |
-| -------------------------------- | ------------------------------- |
-| `src/lib/story-points.test.ts`   | PMS-WI-003                      |
-| `src/lib/sprint-rules.test.ts`   | PMS-SPR-003, PMS-SPR-005        |
-| `src/lib/work-item-type.test.ts` | bug vs story field requirements |
-
-### Exit criteria
-
-- `npm run db:migrate` clean on empty and existing DBs.
-- All existing issues have `projectId` + `type = BUG`.
-- Unit tests green.
+1. Create default workspace + project.
+2. For each `Issue`, create `BacklogItem` kind `BUG` copying fields; keep `code`, `seq`, `statusHistory`.
+3. Optional synthetic `Ticket` in `SENT_TO_BACKLOG` with `acknowledgedAt` from issue.
+4. Map `Message` / `Notification` to `backlogItemId`.
+5. Deprecate direct writes to `Issue` after cutover; keep read-only alias API until clients updated.
 
 ---
 
-## Phase 2 — Projects and epics
+## Phase 1 — Foundation schema and severity
 
-**Requirements:** PMS-PRJ-_, PMS-EPC-_
+**Requirements:** PMS-WS-_, PMS-PRJ-_, PMS-BL-010–011, PMS-ADM-001
 
-### API routes (new)
+### Work
 
-| Method | Path                       | Roles               |
-| ------ | -------------------------- | ------------------- |
-| GET    | `/api/projects`            | authenticated       |
-| POST   | `/api/projects`            | PM, ADMIN           |
-| GET    | `/api/projects/[id]`       | authenticated       |
-| PATCH  | `/api/projects/[id]`       | PM, ADMIN (archive) |
-| GET    | `/api/projects/[id]/epics` | authenticated       |
-| POST   | `/api/projects/[id]/epics` | PM, ADMIN           |
-| PATCH  | `/api/epics/[id]`          | PM, ADMIN           |
+- Add `MANAGEMENT` to `Role` enum; seed demo user optional.
+- Add `Workspace`, `Project`, `BacklogItem` (minimal), `Ticket` tables.
+- Data migration from `Issue` → `BUG` backlog items.
+- `src/lib/severity.ts`: map old enum labels to `WorkSeverity`.
+- `src/lib/workspace.ts`, `src/lib/services/projects.ts`.
 
-### Services
+### Tests first
 
-- `src/lib/services/projects.ts`
-- `src/lib/services/epics.ts`
+- `src/lib/severity-migration.test.ts`
+- `src/lib/workspace.test.ts` (single workspace resolution)
 
-### UI routes
+### Exit
 
-| Path                   | Component area                                     |
-| ---------------------- | -------------------------------------------------- |
-| `/projects`            | `src/features/projects/projects-list-client.tsx`   |
-| `/projects/[id]`       | Project hub (tabs: overview, epics, links to work) |
-| `/projects/[id]/epics` | Epic list                                          |
-
-### Navigation
-
-Update [`src/components/layout/app-shell.tsx`](../../src/components/layout/app-shell.tsx): add **Projects** under Work section (all roles), above Issues.
-
-### Permissions
-
-- `src/lib/permissions.ts`: add `canManageProjects(role)`, `canManageEpics(role)`.
-
-### Tests
-
-- `src/lib/permissions.test.ts` (extend) for project/epic gates.
-- Optional API integration via node test hitting validators only.
-
-### Exit criteria
-
-- PM can create project and epic; archived project blocks POST/PATCH on issues (enforced in phase 3).
+- `npm run db:migrate` + `npm test` green; legacy codes resolve on backlog detail.
 
 ---
 
-## Phase 3 — Backlog, sprints, story points
+## Phase 2 — Ticket intake and acknowledgement
 
-**Requirements:** PMS-SPR-\*, PMS-WI-004–007, PMS-BRD-001–002
+**Requirements:** PMS-TKT-\*
 
-### API routes
+### API
 
-| Method   | Path                                 | Notes                    |
-| -------- | ------------------------------------ | ------------------------ |
-| GET/POST | `/api/projects/[id]/sprints`         | create PLANNED           |
-| PATCH    | `/api/sprints/[id]`                  | start, close, edit dates |
-| POST     | `/api/sprints/[id]/items`            | add/remove work item ids |
-| PATCH    | `/api/projects/[id]/backlog/reorder` | body: ordered issue ids  |
+| Route                                 | Actions                                       |
+| ------------------------------------- | --------------------------------------------- |
+| `GET/POST /api/tickets`               | list (filters: my, status, project), create   |
+| `GET/PATCH /api/tickets/[id]`         | detail, cancel                                |
+| `POST /api/tickets/[id]/request-info` | `NEEDS_INFO` + message                        |
+| `POST /api/tickets/[id]/acknowledge`  | `ACKNOWLEDGED` + effort                       |
+| `POST /api/tickets/[id]/triage`       | type, severity, analysis, create backlog item |
 
-### Issue API changes
+### Permissions (`src/lib/permissions.ts`)
 
-- [`src/app/api/issues/route.ts`](../../src/app/api/issues/route.ts): accept `type`, `projectId`, `storyPoints`, `epicId`; default type `BUG` for QA, `STORY`/`TASK` for PM/DEV/ADMIN per PMS-WI-007.
-- [`src/lib/create-issue-validation.ts`](../../src/lib/create-issue-validation.ts): branch on `type` (bug fields required only for BUG).
+- `canCreateTicket(role)` → all authenticated.
+- `canAcknowledgeTicket(role)` → all authenticated.
+- `canTriageTicket(role)` → same as acknowledge.
+- `canRespondToTicketInfo(userId, openerId)` → opener.
 
 ### UI
 
-| Path                                | Purpose                           |
-| ----------------------------------- | --------------------------------- |
-| `/projects/[id]/backlog`            | Ranked list, drag reorder         |
-| `/projects/[id]/sprints`            | Sprint list + create              |
-| `/projects/[id]/sprints/[sprintId]` | Sprint contents, add from backlog |
+- `src/app/(app)/tickets/`, `tickets/new`, `tickets/[id]`
+- Nav: Tickets under Work in [`app-shell.tsx`](../../src/components/layout/app-shell.tsx).
 
-### Filters
+### State machine
 
-- Extend [`src/lib/issue-list-where.ts`](../../src/lib/issue-list-where.ts) with `projectId`, `sprintId`, `type`, `epicId`.
-- Extend [`src/lib/issues-list-href.ts`](../../src/lib/issues-list-href.ts) query params.
+- `src/lib/ticket-workflow.ts` + `ticket-workflow.test.ts`
 
-### Tests
+### Notifications
 
-- `src/lib/issue-list-where.test.ts` — new filters.
-- `src/lib/create-issue-validation.test.ts` — type-specific validation.
-- `src/lib/sprint-rules.test.ts` — close sprint moves (unit with mocked ids).
+- New types in `NotificationType`: `TICKET_NEEDS_INFO`, `TICKET_ACKNOWLEDGED`, `TICKET_TRIAGED`.
 
-### Exit criteria
+### Exit
 
-- PM runs sprint plan: reorder backlog, assign items to sprint, start sprint.
-- Closing sprint implements PMS-SPR-007 (modal + API).
+- Full intake loop with effort on ack; MANAGEMENT sees own tickets.
 
 ---
 
-## Phase 4 — Board view and type-aware workflow
+## Phase 3 — Master backlog and PBI enrichment
 
-**Requirements:** PMS-BRD-003–005, PMS-WI-010–011, PMS-ADM-005
+**Requirements:** PMS-BL-_, PMS-EPC-_
 
-### Permissions
+### API
 
-Extend [`src/lib/permissions.ts`](../../src/lib/permissions.ts):
-
-- `statusOptionsFor(role, current, …, workItemType)` — for `STORY`/`TASK`, merge only `DEV_STATUS_TRANSITIONS`; exclude QA-only statuses.
-- Grant `PM` same DEV transition map as `DEVELOPER` for non-bug types (and optionally for bugs if already intended).
-
-Extend [`src/app/api/issues/[id]/status/route.ts`](../../src/app/api/issues/[id]/status/route.ts) to pass `issue.type`.
+- `GET/POST /api/projects/[id]/backlog`
+- `PATCH /api/backlog-items/[id]` — PBI fields, BUG fields, rank
+- `GET/POST /api/projects/[id]/epics`
 
 ### UI
 
-- `src/features/issues/issues-board-view.tsx` — columns from visible statuses; cards show code, title, assignee, points.
-- Update [`src/features/issues/issues-view-switcher.tsx`](../../src/features/issues/issues-view-switcher.tsx): add `board` to `IssueViewMode` in [`src/lib/issue-timeline.ts`](../../src/lib/issue-timeline.ts).
-- Wire in [`src/features/issues/issues-list-client.tsx`](../../src/features/issues/issues-list-client.tsx) (lazy load board).
+- `/projects/[id]/backlog` — PBI vs BUG columns or filters
+- Backlog item detail (reuse/extend issue detail patterns)
+- PM functional requirements editor on PBI
 
-### Interaction
+### Audit
 
-- Drag card → `POST`/`PATCH` status endpoint; toast on permission failure (Thai message).
+- Extend [`src/lib/activity-log.ts`](../../src/lib/activity-log.ts) for backlog item targets.
 
-### Tests
+### Exit
 
-- `src/lib/permissions.test.ts` — PM/story transitions; QA cannot resolve story.
-- Component smoke: board renders columns for filtered statuses.
-
-### Exit criteria
-
-- Board usable for active sprint; illegal drags rejected server-side.
+- Triaged tickets appear on master backlog; audit entries on edits.
 
 ---
 
-## Phase 5 — Hierarchy and project-scoped work surfaces
+## Phase 4 — Sprints (Tuesday, two weeks)
 
-**Requirements:** PMS-WI-004–005, PMS-BRD-006–007, PMS-EPC-005
-
-### API / validation
-
-- On create/update: validate `parentId` is same project; task parent must be `STORY`.
-- Optional: validate epic `projectId` matches issue `projectId`.
-
-### UI
-
-- Issue detail [`src/features/issues/issue-detail-client.tsx`](../../src/features/issues/issue-detail-client.tsx): type badge, project link, epic/sprint/parent selectors (PM/DEV/ADMIN).
-- New issue form [`src/features/issues/new-issue-form.tsx`](../../src/features/issues/new-issue-form.tsx): type selector when role allows; project picker.
-- Gantt/calendar/people: pass `projectId` from project hub or issues URL.
-
-### Tests
-
-- Parent validation unit tests in `src/lib/create-issue-validation.test.ts`.
-
-### Exit criteria
-
-- Task under story visible on story detail; epic filter works on list.
-
----
-
-## Phase 6 — Sprint report and burndown
-
-**Requirements:** PMS-RPT-003–004 (PMS-RPT-005 deferred)
+**Requirements:** PMS-SPR-\*
 
 ### Lib
 
-- `src/lib/sprint-report-stats.ts` — committed/done points, daily remaining series from `IssueStatusHistory` + sprint window.
-- Reuse date helpers from [`src/lib/bangkok-calendar.ts`](../../src/lib/bangkok-calendar.ts).
+- `src/lib/sprint-schedule.ts` — next Tuesday start, +14 days end; `sprint-schedule.test.ts`
+
+### API
+
+- `/api/projects/[id]/sprints` CRUD, start, close
+- Enforce one active sprint per project
 
 ### UI
 
-- `/projects/[id]/sprints/[sprintId]/report` — tiles + simple line chart or table (no new chart library unless already present; prefer table + sparkline CSS).
+- Sprint list, sprint detail, PM drag-from-backlog into sprint
 
-### Progress page
+### Exit
 
-- Extend [`src/app/(app)/progress/page.tsx`](<../../src/app/(app)/progress/page.tsx>) with optional `projectId` / `sprintId` (keep week view for backward compatibility).
-
-### Tests
-
-- `src/lib/sprint-report-stats.test.ts` with fixture history rows.
-
-### Exit criteria
-
-- PM sees burndown for closed and active sprints.
+- PM plans sprint; backlog items get `sprintId`.
 
 ---
 
-## Phase 7 — Workspace seam and QA module polish
+## Phase 5 — Pull-to-task and board
 
-**Requirements:** PMS-WS-003, PMS-QA-003, PMS-ADM-004
+**Requirements:** PMS-TSK-_, PMS-BRD-_
 
-### Workspace
+### API
 
-- Replace ad-hoc “workspace” naming in stats with `workspaceId` filter:
-  - [`src/lib/qa-report-stats.ts`](../../src/lib/qa-report-stats.ts)
-  - [`src/lib/dashboard-stats.ts`](../../src/lib/dashboard-stats.ts)
+- `POST /api/backlog-items/[id]/pull` — requires active sprint membership; creates `Task` `TODO`
+- `PATCH /api/tasks/[id]`, `POST /api/tasks/[id]/status`
+- Board data endpoint or reuse list with `view=board`
 
-### Test cases
+### Permissions
 
-- Filter by project via joined bug in [`src/lib/services/test-cases.ts`](../../src/lib/services/test-cases.ts).
+- `canPullBacklogItem(role)` → DEVELOPER, ADMIN
+- `canUpdateTask(role, ownerId, userId)`
 
-### MCP / API
+### UI
 
-- Document new query params in README API map.
-- Update [`src/app/api/mcp/route.ts`](../../src/app/api/mcp/route.ts) tools to list/create with `projectId` when agents are used for planning.
+- `issues-board-view.tsx` → `tasks-board-view.tsx` (or dual mode during transition)
+- Active sprint task list
 
-### Admin settings
+### Exit
 
-- Optional: sync `org_name` to `Workspace.name` on save in [`src/features/admin/settings-client.tsx`](../../src/features/admin/settings-client.tsx).
-
-### Exit criteria
-
-- No unscoped project queries in services (lint or grep checklist in PR).
+- Developer pull creates task; board shows task columns.
 
 ---
 
-## Phase 8 — Hardening and rename (optional, post-v1)
+## Phase 6 — QA loop and test cases
 
-- Product rename in UI copy and `org_name` default.
-- Project-prefixed issue codes (`HS-42`) using per-project counters.
-- Velocity report (PMS-RPT-005).
-- `Issue` → `WorkItem` rename (large refactor; only if worth the churn).
+**Requirements:** PMS-QA-\*
+
+### API
+
+- `POST /api/tasks/[id]/qa-handoff` → `IN_QA`
+- `POST /api/tasks/[id]/qa-result` → pass `DONE` / fail `FAILED_QA` + qa effort
+- Test case: `taskId`, `backlogItemId` on create/update
+
+### Permissions
+
+- `canHandoffToQa` → task owner or DEVELOPER
+- `canTestTask` → QA, ADMIN
+
+### UI
+
+- Task detail QA panel; link test cases
+- Fail notifies developer
+
+### Exit
+
+- Dev → QA → fail loop works; pass records completion date.
 
 ---
 
-## File touch map (by layer)
+## Phase 7 — Releases and traceability
 
-| Layer    | Existing                               | New / extended                                      |
-| -------- | -------------------------------------- | --------------------------------------------------- |
-| Schema   | `Issue`, `TestCase`, `User`            | `Workspace`, `Project`, `Epic`, `Sprint`, issue FKs |
-| Services | `issues.ts`, `test-cases.ts`           | `projects.ts`, `epics.ts`, `sprints.ts`             |
-| API      | `issues/*`, `test-cases/*`             | `projects/*`, `epics/*`, `sprints/*`                |
-| Features | `issues/*`, `report/*`, `test-cases/*` | `projects/*`, board view                            |
-| i18n     | `en.ts`, `th.ts`, `labels.ts`          | projects, sprints, epics, board, types              |
-| Nav      | `app-shell.tsx`                        | Projects link                                       |
+**Requirements:** PMS-REL-\*
+
+### API
+
+- `/api/projects/[id]/releases`
+- Assign `releaseId` / release date on task DONE and backlog item completion
+
+### UI
+
+- Release list; PM assigns release on complete work
+
+### Exit
+
+- Reports filter by sprint + release (PMS-REL-003).
+
+---
+
+## Phase 8 — Effort and reports
+
+**Requirements:** PMS-EFF-_, PMS-RPT-_
+
+### Lib
+
+- `src/lib/effort-aggregates.ts` — by project, sprint, stage
+- `src/lib/sprint-report-stats.ts` — burndown + points (PBI)
+
+### UI
+
+- Extend [`progress/page.tsx`](<../../src/app/(app)/progress/page.tsx>), sprint report page
+- Effort tables for PM/ADMIN
+
+### Exit
+
+- PMS-EFF-005 aggregates visible in UI.
+
+---
+
+## Phase 9 — Workspace seam, MCP, cleanup
+
+**Requirements:** PMS-WS-003, PMS-ADM-004–005, PMS-NFR-\*
+
+- Scope all services by `workspaceId`
+- Update [`src/app/api/mcp/route.ts`](../../src/app/api/mcp/route.ts) tools for tickets/tasks
+- Redirect `/issues` → project backlog or compatibility shim
+- Remove or read-only `Issue` model after migration stable
+- i18n: `en.ts` / `th.ts` for all ticket/backlog/task strings
+
+---
+
+## Permission matrix (summary)
+
+| Action                | MANAGEMENT | QA  | DEVELOPER | PM  | ADMIN |
+| --------------------- | ---------- | --- | --------- | --- | ----- |
+| Open ticket           | Yes        | Yes | Yes       | Yes | Yes   |
+| Ack / triage          | No         | Yes | Yes       | Yes | Yes   |
+| Edit PBI requirements | No         | No  | No        | Yes | Yes   |
+| Sprint plan           | No         | No  | No        | Yes | Yes   |
+| Pull task             | No         | No  | Yes       | No  | Yes   |
+| QA test task          | No         | Yes | No        | No  | Yes   |
+| Manage users          | No         | No  | No        | No  | Yes   |
+
+---
+
+## File touch map
+
+| Area                         | New / extended                           |
+| ---------------------------- | ---------------------------------------- |
+| `prisma/schema.prisma`       | Ticket, BacklogItem, Task, Release, Role |
+| `src/lib/permissions.ts`     | Ticket, backlog, task gates              |
+| `src/lib/ticket-workflow.ts` | State machine                            |
+| `src/lib/sprint-schedule.ts` | Tuesday + 14d                            |
+| `src/features/tickets/*`     | Intake UI                                |
+| `src/features/backlog/*`     | PBI/BUG UI                               |
+| `src/features/tasks/*`       | Task + board                             |
+| `src/features/projects/*`    | Hub                                      |
+| `src/i18n/messages/*.ts`     | All new copy                             |
 
 ---
 
 ## Testing matrix
 
-| Phase | Unit                                                    | Component                | Manual                   |
-| ----- | ------------------------------------------------------- | ------------------------ | ------------------------ |
-| 1     | story-points, sprint-rules, work-item-type              | —                        | migrate staging DB       |
-| 2     | permissions                                             | project list empty state | create project           |
-| 3     | issue-list-where, create-issue-validation, sprint-rules | —                        | sprint close flows       |
-| 4     | permissions                                             | board smoke              | drag status              |
-| 5     | parent validation                                       | —                        | task under story         |
-| 6     | sprint-report-stats                                     | —                        | burndown shape           |
-| 7     | —                                                       | —                        | test case project filter |
+| Phase | Unit tests                    | Manual smoke              |
+| ----- | ----------------------------- | ------------------------- |
+| 1     | severity-migration, workspace | Legacy issue opens as BUG |
+| 2     | ticket-workflow               | Info request loop         |
+| 3     | backlog rank helpers          | PBI edit audit            |
+| 4     | sprint-schedule, sprint-rules | Tuesday sprint            |
+| 5     | pull-task rules               | Board drag                |
+| 6     | qa-result transitions         | Fail → dev                |
+| 7     | release assignment            | Trace sprint+release      |
+| 8     | effort-aggregates             | PM report                 |
 
-Run before each PR merge: `npm test`, `npm run lint`. After schema changes: `npm run db:migrate` locally.
+Run `npm test` and `npm run lint` before merge; state what ran in PR description.
 
 ---
 
 ## Deployment
 
-Unchanged from [README.md](../../README.md):
-
-- Build: `npm run vercel-build` (`prisma migrate deploy` + `next build`).
-- Run migration before traffic; verify backfill on production snapshot in staging first.
+Unchanged: `npm run vercel-build`. Run migrations on staging with production snapshot before production.
 
 ---
 
 ## Risk register
 
-| Risk                                   | Mitigation                                                                                                             |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Status enum overload (bugs vs stories) | Type-aware `statusOptionsFor`; UI labels per type                                                                      |
-| Rank collisions                        | Use fractional rank or reorder API that rewrites contiguous ranks                                                      |
-| Large issue list perf                  | Keep existing indexes; add project scope early                                                                         |
-| MCP clients break                      | Keep POST `/api/issues` defaults for bugs without `projectId` only during deprecation window; then require `projectId` |
+| Risk                               | Mitigation                                                                       |
+| ---------------------------------- | -------------------------------------------------------------------------------- |
+| Dual Issue + BacklogItem confusion | Single write path after phase 3; feature flag                                    |
+| Effort unit ambiguity              | Store minutes internally; display hours in UI                                    |
+| Board drag vs QA statuses on BUG   | Board tasks only; BUG verification stays on backlog detail                       |
+| Ticket intake too open             | Ack/triage limited to authenticated session + service checks in `permissions.ts` |
 
 ---
 
 ## Traceability
 
-| Phase | Primary requirement IDs                      |
+| Phase | Primary IDs                                  |
 | ----- | -------------------------------------------- |
-| 1     | PMS-WS, PMS-PRJ-005, PMS-WI-001–003          |
-| 2     | PMS-PRJ, PMS-EPC                             |
-| 3     | PMS-SPR, PMS-BRD-001–002, PMS-WI             |
-| 4     | PMS-BRD-003–005, PMS-WI-010–011, PMS-ADM-005 |
-| 5     | PMS-WI-004–005, PMS-BRD-006                  |
-| 6     | PMS-RPT-003–004                              |
-| 7     | PMS-WS-003, PMS-QA-003, PMS-ADM-004          |
+| 1     | PMS-WS, PMS-PRJ, PMS-BL-010–011, PMS-ADM-001 |
+| 2     | PMS-TKT                                      |
+| 3     | PMS-BL, PMS-EPC                              |
+| 4     | PMS-SPR                                      |
+| 5     | PMS-TSK, PMS-BRD                             |
+| 6     | PMS-QA                                       |
+| 7     | PMS-REL                                      |
+| 8     | PMS-EFF, PMS-RPT                             |
+| 9     | PMS-ADM, PMS-NFR                             |
+
+---
+
+## Supersedes
+
+Previous implementation phases in this file that targeted `STORY`/`TASK`/`BUG` on `Issue` without tickets, tasks, or effort are **obsolete**. Use this document only for new work.

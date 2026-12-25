@@ -2,11 +2,11 @@
 
 import { FormEvent, useEffect, useMemo, useState, useTransition } from "react";
 import { formatDistanceToNow } from "date-fns";
-import { Copy, KeyRound, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Copy, KeyRound, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { SettingsRow, SettingsSection } from "@/features/settings/settings-primitives";
 import { useLocale } from "@/i18n/locale-provider";
 
 type ApiKeyRow = {
@@ -22,6 +22,7 @@ export function ApiKeysSection() {
   const [keys, setKeys] = useState<ApiKeyRow[]>([]);
   const [name, setName] = useState("");
   const [newToken, setNewToken] = useState<string | null>(null);
+  const [setupOpen, setSetupOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [pending, startTransition] = useTransition();
 
@@ -55,10 +56,12 @@ export function ApiKeysSection() {
     (async () => {
       try {
         const res = await fetch("/api/me/api-keys");
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (!cancelled && res.ok) {
           setKeys(data.keys ?? []);
         }
+      } catch {
+        /* leave list empty on transient load failure */
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -114,153 +117,197 @@ export function ApiKeysSection() {
 
   async function copyToken() {
     if (!newToken) return;
-    await navigator.clipboard.writeText(newToken);
-    toast.success(t("settings.apiKeyCopied"));
+    try {
+      await navigator.clipboard.writeText(newToken);
+      toast.success(t("settings.apiKeyCopied"));
+    } catch {
+      toast.error(t("errors.couldNotCopyAgentPrompt"));
+    }
   }
 
   async function copyConfig() {
-    await navigator.clipboard.writeText(mcpConfig);
-    toast.success(t("settings.apiKeyCopied"));
+    try {
+      await navigator.clipboard.writeText(mcpConfig);
+      toast.success(t("settings.configCopied"));
+    } catch {
+      toast.error(t("errors.couldNotCopyAgentPrompt"));
+    }
   }
 
   return (
-    <section className="space-y-3">
-      <div>
-        <h2 className="text-sm font-semibold text-[var(--ink)]">
-          {t("settings.apiKeysTitle")}
-        </h2>
-        <p className="text-sm text-[var(--muted)]">
-          {t("settings.apiKeysSubtitle")}
-        </p>
-      </div>
-
-      <div className="divide-y divide-[var(--border)] rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-raised)]">
-        <div className="px-4 py-4 sm:px-5">
-          <div className="mb-4 flex items-center gap-2">
-            <KeyRound className="h-4 w-4 text-[var(--muted)]" />
-            <h3 className="text-sm font-semibold text-[var(--ink)]">
-              {t("settings.createApiKey")}
-            </h3>
-          </div>
-          <form
-            onSubmit={onCreate}
-            className="flex flex-col gap-3 sm:flex-row sm:items-end"
-          >
-            <div className="min-w-0 flex-1 space-y-2">
-              <Label htmlFor="api-key-name">{t("settings.apiKeyName")}</Label>
-              <Input
-                id="api-key-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={t("settings.apiKeyNamePlaceholder")}
-                required
-                minLength={1}
-                maxLength={80}
-              />
-            </div>
+    <SettingsSection
+      title={t("settings.apiKeysTitle")}
+      description={t("settings.apiKeysSubtitle")}
+      aside={
+        !loading && keys.length > 0 ? (
+          <span className="font-mono text-[11px] text-[var(--muted)]">
+            {keys.length}
+          </span>
+        ) : undefined
+      }
+    >
+      <form onSubmit={onCreate}>
+        <SettingsRow
+          label={t("settings.apiKeyName")}
+          htmlFor="api-key-name"
+          description={t("settings.apiKeyNamePlaceholder")}
+        >
+          <div className="flex gap-2">
+            <Input
+              id="api-key-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={t("settings.apiKeyNamePlaceholder")}
+              required
+              minLength={1}
+              maxLength={80}
+              className="min-w-0 flex-1"
+            />
             <Button
               type="submit"
-              className="w-full shrink-0 sm:w-auto"
+              size="sm"
+              className="shrink-0"
               disabled={pending || !name.trim()}
             >
               {t("settings.createApiKey")}
             </Button>
-          </form>
+          </div>
+        </SettingsRow>
+      </form>
 
-          {newToken ? (
-            <div className="mt-4 space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] p-3">
-              <p className="text-sm font-medium text-[var(--ink)]">
-                {t("settings.apiKeyCreatedTitle")}
-              </p>
-              <p className="text-xs text-[var(--muted)]">
-                {t("settings.apiKeyCreatedHint")}
-              </p>
-              <code className="block overflow-x-auto rounded-md bg-[var(--surface-raised)] px-3 py-2 text-xs">
-                {newToken}
-              </code>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={copyToken}
-              >
-                <Copy className="h-4 w-4" />
-                {t("settings.copyApiKey")}
-              </Button>
-            </div>
-          ) : null}
-        </div>
-
-        <div className="px-4 py-4 sm:px-5">
-          {loading ? (
-            <p className="text-sm text-[var(--muted)]">{t("common.loading")}</p>
-          ) : keys.length === 0 ? (
-            <p className="text-sm text-[var(--muted)]">
-              {t("settings.noApiKeys")}
+      {newToken ? (
+        <div className="space-y-2.5 bg-[var(--warning-soft)] px-4 py-4 sm:px-5">
+          <div className="space-y-0.5">
+            <p className="text-[13px] font-semibold text-[var(--warning-ink)]">
+              {t("settings.apiKeyCreatedTitle")}
             </p>
-          ) : (
-            <ul className="space-y-3">
-              {keys.map((key) => (
-                <li
-                  key={key.id}
-                  className="flex flex-col gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] p-3 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-[var(--ink)]">
+            <p className="text-[12px] text-[var(--warning-ink)]/90">
+              {t("settings.apiKeyCreatedHint")}
+            </p>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <code className="min-w-0 flex-1 overflow-x-auto rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--panel)] px-3 py-2 font-mono text-[12px] text-[var(--ink)]">
+              {newToken}
+            </code>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="shrink-0"
+              onClick={copyToken}
+            >
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("settings.copyApiKey")}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      <div className="px-4 py-4 sm:px-5">
+        <p className="mb-2.5 text-[12px] font-medium text-[var(--muted)]">
+          {t("settings.apiKeysListTitle")}
+        </p>
+        {loading ? (
+          <p className="text-[13px] text-[var(--muted)]">{t("common.loading")}</p>
+        ) : keys.length === 0 ? (
+          <p className="text-[13px] text-[var(--muted)]">
+            {t("settings.noApiKeys")}
+          </p>
+        ) : (
+          <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)]">
+            {keys.map((key) => (
+              <li
+                key={key.id}
+                className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex min-w-0 items-start gap-2.5">
+                  <KeyRound
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--muted)]"
+                    aria-hidden
+                  />
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="truncate text-[13px] font-medium text-[var(--ink)]">
                       {key.name}
                     </p>
-                    <p className="text-xs text-[var(--muted)]">
-                      {key.prefix}… ·{" "}
-                      {key.lastUsedAt
-                        ? t("settings.apiKeyLastUsed", {
-                            when: formatDistanceToNow(
-                              new Date(key.lastUsedAt),
-                              {
-                                addSuffix: true,
-                              },
-                            ),
-                          })
-                        : t("settings.apiKeyNeverUsed")}
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-[var(--muted)]">
+                      <code className="font-mono text-[11px]">
+                        {key.prefix}…
+                      </code>
+                      <span aria-hidden>·</span>
+                      <span>
+                        {key.lastUsedAt
+                          ? t("settings.apiKeyLastUsed", {
+                              when: formatDistanceToNow(
+                                new Date(key.lastUsedAt),
+                                { addSuffix: true },
+                              ),
+                            })
+                          : t("settings.apiKeyNeverUsed")}
+                      </span>
                     </p>
                   </div>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    disabled={pending}
-                    onClick={() => onRevoke(key.id)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                    {t("settings.revokeApiKey")}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div className="px-4 py-4 sm:px-5">
-          <h3 className="mb-1 text-sm font-semibold text-[var(--ink)]">
-            {t("settings.mcpConnectionTitle")}
-          </h3>
-          <p className="mb-3 text-sm text-[var(--muted)]">
-            {t("settings.mcpConnectionHint")}
-          </p>
-          <pre className="overflow-x-auto rounded-[var(--radius-control)] bg-[var(--surface)] p-3 text-xs">
-            {mcpConfig}
-          </pre>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            className="mt-3"
-            onClick={copyConfig}
-          >
-            <Copy className="h-4 w-4" />
-            {t("settings.copyApiKey")}
-          </Button>
-        </div>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="shrink-0 text-[var(--danger)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]"
+                  disabled={pending}
+                  onClick={() => onRevoke(key.id)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t("settings.revokeApiKey")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-    </section>
+
+      <div className="px-4 py-3.5 sm:px-5">
+        <button
+          type="button"
+          onClick={() => setSetupOpen((v) => !v)}
+          aria-expanded={setupOpen}
+          className="flex w-full items-center justify-between gap-3 rounded-[var(--radius-control)] text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]/30"
+        >
+          <div className="min-w-0 space-y-0.5">
+            <p className="text-[13px] font-medium text-[var(--ink)]">
+              {t("settings.mcpConnectionTitle")}
+            </p>
+            <p className="text-[12px] text-[var(--muted)]">
+              {t("settings.mcpConnectionHint")}
+            </p>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-1 text-[12px] font-medium text-[var(--primary)]">
+            {setupOpen
+              ? t("settings.hideSetupGuide")
+              : t("settings.showSetupGuide")}
+            {setupOpen ? (
+              <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+            ) : (
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+            )}
+          </span>
+        </button>
+
+        {setupOpen ? (
+          <div className="mt-3 space-y-2.5">
+            <pre className="overflow-x-auto rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] p-3 font-mono text-[12px] leading-relaxed text-[var(--ink)]">
+              {mcpConfig}
+            </pre>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={copyConfig}
+            >
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("settings.copyConfig")}
+            </Button>
+          </div>
+        ) : null}
+      </div>
+    </SettingsSection>
   );
 }

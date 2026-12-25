@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/i18n/locale-provider";
 import { statusLabel } from "@/i18n/labels";
+import { BACKLOG_SEARCH_API } from "@/lib/backlog-list-where";
 import { cn } from "@/lib/utils";
 
 type IssueOption = {
@@ -12,6 +13,7 @@ type IssueOption = {
   code: string;
   title: string;
   status: string;
+  issueId?: string | null;
 };
 
 type IssueSearchSelectProps = {
@@ -37,17 +39,7 @@ export function IssueSearchSelect({
   const [options, setOptions] = useState<IssueOption[]>([]);
   const [loading, setLoading] = useState(false);
   const [highlight, setHighlight] = useState(0);
-  const [label, setLabel] = useState(selectedTitle ?? "");
-
-  useEffect(() => {
-    if (!value) {
-      setLabel("");
-      return;
-    }
-    if (selectedTitle) {
-      setLabel((current) => current || selectedTitle);
-    }
-  }, [value, selectedTitle]);
+  const [pickedLabel, setPickedLabel] = useState("");
 
   useEffect(() => {
     function onPointerDown(event: MouseEvent) {
@@ -67,17 +59,18 @@ export function IssueSearchSelect({
       try {
         const params = new URLSearchParams({ page: "1" });
         if (query.trim()) params.set("q", query.trim());
-        const res = await fetch(`/api/issues?${params.toString()}`, {
+        const res = await fetch(`${BACKLOG_SEARCH_API}?${params.toString()}`, {
           signal: controller.signal,
         });
         if (!res.ok) return;
         const data = await res.json();
-        const issues = Array.isArray(data.issues)
-          ? (data.issues as IssueOption[]).map((issue) => ({
-              id: issue.id,
-              code: issue.code,
-              title: issue.title,
-              status: issue.status,
+        const issues = Array.isArray(data.items)
+          ? (data.items as IssueOption[]).map((item) => ({
+              id: item.id,
+              code: item.code,
+              title: item.title,
+              status: item.status,
+              issueId: item.issueId ?? null,
             }))
           : [];
         setOptions(issues);
@@ -97,14 +90,14 @@ export function IssueSearchSelect({
 
   function selectIssue(issue: IssueOption) {
     onChange(issue.id, issue);
-    setLabel(`${issue.code} ${issue.title}`);
+    setPickedLabel(`${issue.code} ${issue.title}`);
     setQuery("");
     setOpen(false);
   }
 
   function clearSelection() {
     onChange("", null);
-    setLabel("");
+    setPickedLabel("");
     setQuery("");
     setOpen(false);
   }
@@ -134,6 +127,9 @@ export function IssueSearchSelect({
     }
   }
 
+  const displayLabel = value
+    ? selectedTitle || pickedLabel || value
+    : "";
   const showSelected = Boolean(value) && !open;
 
   return (
@@ -149,7 +145,7 @@ export function IssueSearchSelect({
             }}
             disabled={disabled}
           >
-            <span className="font-medium">{label || value}</span>
+            <span className="font-medium">{displayLabel}</span>
           </button>
           <button
             type="button"

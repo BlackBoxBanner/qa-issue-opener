@@ -1,4 +1,4 @@
-export function homePathForRole(role: string): string {
-  if (role === "QA") return "/report";
-  return "/dashboard";
+export function homePathForRole(_role: string): string {
+  void _role;
+  return "/projects";
 }

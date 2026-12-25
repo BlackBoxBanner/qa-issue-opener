@@ -2,10 +2,16 @@
 
 import { signOut } from "next-auth/react";
 import {
+  CalendarRange,
   ClipboardList,
+  Columns3,
+  FolderKanban,
+  Rocket,
   FileBarChart2,
+  FileText,
+  Inbox,
+  Layers,
   LayoutDashboard,
-  ListChecks,
   LogOut,
   Menu,
   ScrollText,
@@ -14,7 +20,14 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { usePathname } from "next/navigation";
 import { AppearanceToggles } from "@/components/appearance-toggles";
 import { NotificationBell } from "@/components/notification-bell";
@@ -59,7 +72,7 @@ const links: NavItem[] = [
     href: "/dashboard",
     labelKey: "nav.dashboard",
     icon: LayoutDashboard,
-    roles: ["DEVELOPER", "ADMIN", "PM"],
+    roles: ["DEVELOPER", "ADMIN", "PM", "MANAGEMENT"],
     section: "work",
   },
   {
@@ -70,12 +83,71 @@ const links: NavItem[] = [
     section: "work",
   },
   {
-    href: "/issues",
-    labelKey: "nav.issues",
-    icon: ListChecks,
+    href: "/projects",
+    labelKey: "nav.projects",
+    icon: FolderKanban,
     section: "work",
     match: (pathname) =>
-      pathname === "/issues" || pathname.startsWith("/issues/"),
+      pathname === "/projects" ||
+      (pathname.startsWith("/projects/") &&
+        !pathname.includes("/backlog") &&
+        !pathname.includes("/requirements") &&
+        !pathname.includes("/sprints") &&
+        !pathname.includes("/releases") &&
+        !pathname.includes("/board")),
+  },
+  {
+    href: "/requirements",
+    labelKey: "nav.requirements",
+    icon: FileText,
+    section: "work",
+    match: (pathname) =>
+      pathname === "/requirements" || pathname.includes("/requirements"),
+  },
+  {
+    href: "/tickets",
+    labelKey: "nav.tickets",
+    icon: Inbox,
+    section: "work",
+    match: (pathname) =>
+      pathname === "/tickets" || pathname.startsWith("/tickets/"),
+  },
+  {
+    href: "/backlog",
+    labelKey: "nav.backlog",
+    icon: Layers,
+    section: "work",
+    match: (pathname) =>
+      pathname === "/backlog" ||
+      pathname.startsWith("/backlog/") ||
+      pathname.includes("/backlog"),
+  },
+  {
+    href: "/sprints",
+    labelKey: "nav.sprints",
+    icon: CalendarRange,
+    section: "work",
+    match: (pathname) =>
+      pathname === "/sprints" ||
+      pathname.startsWith("/sprints/") ||
+      pathname.includes("/sprints"),
+  },
+  {
+    href: "/releases",
+    labelKey: "nav.releases",
+    icon: Rocket,
+    section: "work",
+    match: (pathname) =>
+      pathname === "/releases" ||
+      pathname.startsWith("/releases/") ||
+      pathname.includes("/releases"),
+  },
+  {
+    href: "/board",
+    labelKey: "nav.board",
+    icon: Columns3,
+    section: "work",
+    match: (pathname) => pathname === "/board" || pathname.includes("/board"),
   },
   {
     href: "/test-cases",
@@ -127,7 +199,7 @@ function WorkspaceMark({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "flex h-6 w-6 shrink-0 items-center justify-center rounded-[var(--radius-chip)] bg-[var(--ink)] text-[11px] font-semibold text-[var(--panel)]",
+        "flex h-6 w-6 shrink-0 items-center justify-center rounded-[var(--radius-chip)] bg-[var(--primary)] text-[11px] font-semibold text-[var(--primary-fg)]",
         className,
       )}
     >
@@ -147,7 +219,7 @@ function NavRowIcon({
     <Icon
       className={cn(
         "h-4 w-4 shrink-0",
-        active ? "text-[var(--ink)]" : "text-[var(--muted)]",
+        active ? "text-[var(--primary)]" : "text-[var(--muted)]",
       )}
       aria-hidden
     />
@@ -164,41 +236,61 @@ function SideNav({
   onNavigate?: () => void;
 }) {
   const t = useT();
+  const idPrefix = useId();
+
+  const sections = useMemo(() => {
+    const groups: { section: NavSection; items: NavItem[] }[] = [];
+    for (const link of nav) {
+      const last = groups[groups.length - 1];
+      if (!last || last.section !== link.section) {
+        groups.push({ section: link.section, items: [link] });
+      } else {
+        last.items.push(link);
+      }
+    }
+    return groups;
+  }, [nav]);
 
   return (
     <nav className="flex flex-col" aria-label={t("nav.primary")}>
-      {nav.map((link, index) => {
-        const active = isActive(link, pathname);
-        const showSection =
-          index === 0 || nav[index - 1]?.section !== link.section;
-        const sectionGap = index > 0 && showSection;
-
+      {sections.map((group, groupIndex) => {
+        const headingId = `${idPrefix}-${group.section}-${groupIndex}`;
         return (
-          <div key={link.href}>
-            {showSection ? (
-              <p
-                className={cn(
-                  "px-2 pb-1 text-[11px] font-medium text-[var(--muted)]",
-                  sectionGap ? "pt-3" : "pt-1",
-                )}
-              >
-                {t(SECTION_LABEL[link.section])}
-              </p>
-            ) : null}
-            <PendingNavLink
-              href={link.href}
-              onClick={onNavigate}
+          <div
+            key={headingId}
+            role="group"
+            aria-labelledby={headingId}
+            className="flex flex-col"
+          >
+            <p
+              id={headingId}
               className={cn(
-                "group flex min-h-8 items-center gap-2 rounded-[var(--radius-control)] px-2 py-1.5 text-[13px] transition-colors duration-150",
-                active
-                  ? "bg-[var(--sidebar-active)] font-medium text-[var(--ink)]"
-                  : "text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--ink)]",
+                "px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--muted)]",
+                groupIndex > 0 ? "pt-4" : "pt-1.5",
               )}
-              aria-current={active ? "page" : undefined}
             >
-              <NavRowIcon icon={link.icon} active={active} />
-              <span className="truncate">{t(link.labelKey)}</span>
-            </PendingNavLink>
+              {t(SECTION_LABEL[group.section])}
+            </p>
+            {group.items.map((link) => {
+              const active = isActive(link, pathname);
+              return (
+                <PendingNavLink
+                  key={link.href}
+                  href={link.href}
+                  onClick={onNavigate}
+                  className={cn(
+                    "group relative flex min-h-8 items-center gap-2.5 rounded-[var(--radius-control)] px-2.5 py-1.5 text-[13px] transition-colors duration-150",
+                    active
+                      ? "bg-[var(--primary-soft)] font-medium text-[var(--primary)]"
+                      : "text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--ink)]",
+                  )}
+                  aria-current={active ? "page" : undefined}
+                >
+                  <NavRowIcon icon={link.icon} active={active} />
+                  <span className="truncate">{t(link.labelKey)}</span>
+                </PendingNavLink>
+              );
+            })}
           </div>
         );
       })}
@@ -210,14 +302,21 @@ function SidebarFooter({
   user,
   t,
 }: {
-  user: { name: string; role: AppRole };
+  user: { name: string; username: string; role: AppRole };
   t: ReturnType<typeof useT>;
 }) {
+  const initial = (user.name.trim() || user.username.trim() || "?")
+    .slice(0, 1)
+    .toUpperCase();
+
   return (
     <div className="space-y-1 border-t border-[var(--border)] pt-3">
       <div className="flex items-center gap-2 rounded-[var(--radius-control)] px-2 py-1.5">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--sidebar-active)] text-[11px] font-semibold text-[var(--ink)]">
-          {user.name.slice(0, 1).toUpperCase()}
+        <span
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--sidebar-active)] text-[11px] font-semibold text-[var(--ink)]"
+          aria-hidden="true"
+        >
+          {initial}
         </span>
         <span className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-medium leading-tight text-[var(--ink)]">
@@ -235,7 +334,7 @@ function SidebarFooter({
         className="w-full justify-start text-[var(--muted)]"
         onClick={() => signOut({ callbackUrl: "/login" })}
       >
-        <LogOut className="h-3.5 w-3.5" />
+        <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
         {t("nav.signOut")}
       </Button>
     </div>
@@ -298,6 +397,8 @@ export function AppShell({
   const [backdropReady, setBackdropReady] = useState(false);
   const [menuPath, setMenuPath] = useState(pathname);
   const drawerId = useId();
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
+  const wasOpenRef = useRef(false);
   const homeHref = homePathForRole(user.role);
 
   if (pathname !== menuPath) {
@@ -308,18 +409,47 @@ export function AppShell({
     setBackdropReady(false);
   }
 
-  const nav = useMemo(
-    () => links.filter((link) => !link.roles || link.roles.includes(user.role)),
-    [user.role],
+  const nav = useMemo(() => {
+    if (user.role === "ADMIN") {
+      return links.filter((link) => !link.roles || link.roles.includes("ADMIN"));
+    }
+    return links.filter(
+      (link) => link.href === "/projects" || link.href === "/settings",
+    );
+  }, [user.role]);
+
+  const warmHrefs = useMemo(
+    () => [...new Set(nav.map((link) => link.href))],
+    [nav],
   );
 
-  const warmHrefs = [...new Set(nav.map((link) => link.href))];
+  const closeDrawer = (restoreFocus = false) => {
+    setOpen(false);
+    if (restoreFocus) {
+      queueMicrotask(() => menuToggleRef.current?.focus());
+    }
+  };
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute("data-app-shell", "");
+    return () => root.removeAttribute("data-app-shell");
+  }, []);
+
+  useEffect(() => {
+    if (wasOpenRef.current && !open) {
+      menuToggleRef.current?.focus();
+    }
+    wasOpenRef.current = open;
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
     const arm = window.setTimeout(() => setBackdropReady(true), 80);
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+      }
     };
     document.addEventListener("keydown", onKeyDown);
     const prev = document.body.style.overflow;
@@ -342,19 +472,26 @@ export function AppShell({
 
   return (
     <NavigationPendingProvider>
-      <div className="flex min-h-dvh w-full bg-[var(--panel)]">
+      <div className="flex h-dvh w-full overflow-hidden bg-[var(--panel)]">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-[var(--radius-control)] focus:bg-[var(--primary)] focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-[var(--primary-fg)] focus:shadow-[var(--shadow-overlay)]"
+        >
+          {t("nav.skipToContent")}
+        </a>
         <PrefetchRoutes hrefs={warmHrefs} />
 
         <aside
-          className="sticky top-0 hidden h-dvh w-[var(--rail-w)] shrink-0 flex-col overflow-hidden border-r border-[var(--border)] bg-[var(--sidebar)] px-2 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] md:flex"
+          className="hidden h-full w-[var(--rail-w)] shrink-0 flex-col overflow-hidden border-r border-[var(--border)] bg-[var(--sidebar)] px-2 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] md:flex"
           aria-label={t("nav.navigation")}
         >
           <SidebarChrome {...sidebarProps} />
         </aside>
 
-        <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
-          <header className="flex h-11 shrink-0 items-center gap-2 border-b border-[var(--border)] bg-[var(--panel)] px-3 pt-[env(safe-area-inset-top)]">
+        <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <header className="flex h-12 shrink-0 items-center gap-2 border-b border-[var(--border)] bg-[var(--panel)] px-4 pt-[env(safe-area-inset-top)] shadow-[var(--nav-shadow)]">
             <Button
+              ref={menuToggleRef}
               type="button"
               variant="ghost"
               size="icon"
@@ -364,7 +501,11 @@ export function AppShell({
               onClick={() => setOpen((v) => !v)}
               aria-label={open ? t("nav.closeMenu") : t("nav.openMenu")}
             >
-              {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              {open ? (
+                <X className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Menu className="h-4 w-4" aria-hidden="true" />
+              )}
             </Button>
             <PendingNavLink
               href={homeHref}
@@ -381,14 +522,24 @@ export function AppShell({
             </div>
           </header>
 
-          <main className="min-h-0 min-w-0 flex-1 overflow-auto bg-[var(--panel)]">
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="min-h-0 min-w-0 flex-1 overflow-auto bg-[var(--panel)] outline-none"
+          >
             <div className="px-3 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-5 lg:px-6">
               {children}
             </div>
           </main>
         </div>
 
-        <div className="md:hidden" aria-hidden={!open}>
+        <div
+          className={cn(
+            "md:hidden",
+            !open && "invisible pointer-events-none",
+          )}
+          inert={!open || undefined}
+        >
           <button
             type="button"
             tabIndex={open && backdropReady ? 0 : -1}
@@ -401,16 +552,16 @@ export function AppShell({
                 ? "pointer-events-auto"
                 : "pointer-events-none",
             )}
-            onClick={() => setOpen(false)}
+            onClick={() => closeDrawer(true)}
           />
           <aside
             id={drawerId}
             role="dialog"
-            aria-modal="true"
+            aria-modal={open || undefined}
             aria-label={t("nav.navigation")}
             className={cn(
-              "fixed inset-y-0 left-0 z-[60] flex h-dvh w-[min(var(--rail-w),88vw)] flex-col overflow-hidden border-r border-[var(--border)] bg-[var(--sidebar)] px-2 py-3 pt-[env(safe-area-inset-top)] pb-[max(1rem,env(safe-area-inset-bottom))] transition-transform duration-200 ease-out",
-              open ? "translate-x-0" : "-translate-x-full",
+              "fixed inset-y-0 left-0 z-[60] flex h-dvh w-[min(var(--rail-w),88vw)] flex-col overflow-hidden border-r border-[var(--border)] bg-[var(--sidebar)] px-2 py-3 pt-[env(safe-area-inset-top)] pb-[max(1rem,env(safe-area-inset-bottom))] transition-[transform,visibility] duration-200 ease-out",
+              open ? "visible translate-x-0" : "invisible -translate-x-full",
             )}
           >
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -419,10 +570,10 @@ export function AppShell({
                 variant="ghost"
                 size="icon"
                 className="mb-2 ml-auto h-8 w-8 shrink-0"
-                onClick={() => setOpen(false)}
+                onClick={() => closeDrawer(true)}
                 aria-label={t("nav.closeMenu")}
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </Button>
               <SidebarChrome
                 {...sidebarProps}

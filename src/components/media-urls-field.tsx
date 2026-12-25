@@ -11,11 +11,15 @@ export function MediaUrlsField({
   onChange,
   required = false,
   hint,
+  label,
+  showPolicyHints = true,
 }: {
   urls: string[];
   onChange: (urls: string[]) => void;
   required?: boolean;
   hint?: string;
+  label?: string;
+  showPolicyHints?: boolean;
 }) {
   const t = useT();
   const rows = urls.length > 0 ? urls : [""];
@@ -39,16 +43,20 @@ export function MediaUrlsField({
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Label required={required} optional={!required}>
-          {t("issues.mediaLabel")}
+          {label ?? t("issues.mediaLabel")}
         </Label>
         <Button type="button" variant="outline" size="sm" onClick={addRow}>
           <Plus className="h-3.5 w-3.5" />
           {t("issues.mediaAdd")}
         </Button>
       </div>
-      <p className="text-xs text-[var(--muted)]">
-        {required ? t("issues.mediaRequiredHint") : t("issues.mediaOptionalHint")}
-      </p>
+      {showPolicyHints ? (
+        <p className="text-xs text-[var(--muted)]">
+          {required
+            ? t("issues.mediaRequiredHint")
+            : t("issues.mediaOptionalHint")}
+        </p>
+      ) : null}
       <div className="space-y-2">
         {rows.map((url, index) => (
           <div key={index} className="flex gap-2">

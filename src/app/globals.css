@@ -9,11 +9,12 @@
   --surface: #f6f7f9;
   --surface-raised: #ffffff;
   --ink: #1e232b;
-  --muted: #667085;
+  --muted: #596579;
   --border: #e4e7ec;
   --border-strong: #d0d5dd;
   --primary: #1d4ed8;
   --primary-hover: #1e40af;
+  --primary-soft: #eaf0fc;
   --primary-fg: #ffffff;
   --accent: #f3f4f6;
   --accent-fg: #1e232b;
@@ -33,7 +34,7 @@
   --login-glow: #f3f4f6;
   --chrome: #f3f4f6;
   --chrome-fg: #1e232b;
-  --chrome-muted: #667085;
+  --chrome-muted: #596579;
   --grid-hover: #f7f8fa;
   --nav-shadow: 0 1px 0 rgba(30, 35, 43, 0.06);
   --shadow-overlay: 0 8px 24px rgba(22, 27, 38, 0.12);
@@ -79,6 +80,7 @@
   --border-strong: #3d4451;
   --primary: #8eabf7;
   --primary-hover: #a9c0f9;
+  --primary-soft: color-mix(in srgb, #8eabf7 18%, #1c1f26);
   --primary-fg: #0e1424;
   --accent: #2e333d;
   --accent-fg: #e7e9ee;
@@ -146,6 +148,12 @@
 
 html {
   overflow-x: clip;
+}
+
+html[data-app-shell],
+html[data-app-shell] body {
+  height: 100%;
+  overflow: hidden;
 }
 
 body {

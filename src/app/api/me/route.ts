@@ -37,9 +37,12 @@ export async function GET() {
 export async function PATCH(req: Request) {
   try {
     const sessionUser = await requireSession();
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (body === null || typeof body !== "object") {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
 
-    if (body?.preferences !== undefined) {
+    if (body.preferences !== undefined) {
       const parsed = userPreferencesSchema.safeParse(body.preferences);
       if (!parsed.success) {
         return NextResponse.json(
@@ -73,12 +76,9 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ user });
   } catch (error) {
     if (error instanceof Response) return error;
-    console.error("PATCH /api/me failed", error);
+    console.error("[PATCH /api/me]", error);
     return NextResponse.json(
-      {
-        error: "Failed to update profile",
-        detail: error instanceof Error ? error.message : String(error),
-      },
+      { error: "Failed to update profile" },
       { status: 500 },
     );
   }

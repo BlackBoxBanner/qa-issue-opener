@@ -2,13 +2,15 @@
 
 Production-ready issue tracking for QA testers and developers: create issues with media URLs, role-based workflows, per-issue chat, in-app notification bells, status dashboards, and an admin user-management panel.
 
-The product is evolving into **project management software (Scrum)**: projects, epics, sprints, backlog, board, and story points, while keeping bugs and test cases. Product definition and engineering phases live under **[`docs/pms/`](docs/pms/)**:
+The product is evolving into **full project management software** centered on a **ticket-to-release** workflow (management intake → acknowledgement & triage → master backlog PBI/BUG → sprint planning → developer pull-to-task → QA → release), including **effort tracking** at each stage, while keeping test cases and existing delivery views. Product definition and engineering phases live under **[`docs/pms/`](docs/pms/)**:
 
-| Document                                                           | Purpose                               |
-| ------------------------------------------------------------------ | ------------------------------------- |
-| [docs/pms/PRODUCT.md](docs/pms/PRODUCT.md)                         | Vision, personas, scope               |
-| [docs/pms/REQUIREMENTS.md](docs/pms/REQUIREMENTS.md)               | Functional requirements (`PMS-*` IDs) |
-| [docs/pms/IMPLEMENTATION_PLAN.md](docs/pms/IMPLEMENTATION_PLAN.md) | Phased build plan                     |
+| Document                                                                 | Purpose                                                        |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| [docs/pms/PRODUCT.md](docs/pms/PRODUCT.md)                               | Vision, ticket workflow, roles (incl. `MANAGEMENT`), scope     |
+| [docs/pms/REQUIREMENTS.md](docs/pms/REQUIREMENTS.md)                     | Functional requirements (`PMS-TKT`, `PMS-BL`, `PMS-TSK`, etc.) |
+| [docs/pms/IMPLEMENTATION_PLAN.md](docs/pms/IMPLEMENTATION_PLAN.md)       | Nine-phase build plan (schema → tickets → sprint/tasks → QA)   |
+| [docs/pms/MULTITASK_BUILD_PROMPT.md](docs/pms/MULTITASK_BUILD_PROMPT.md) | Copy-paste Multitask orchestration prompt (strict phases)      |
+| [docs/pms/BUILD_LOG.md](docs/pms/BUILD_LOG.md)                           | Append-only log per completed phase (agents update)            |
 
 The original QA-focused implementation notes remain in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 

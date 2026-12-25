@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { Bell } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { enUS, th } from "date-fns/locale";
+import { toast } from "sonner";
 import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/i18n/locale-provider";
@@ -19,6 +20,9 @@ type NotificationItem = {
   read: boolean;
   createdAt: string;
   issue?: { id: string; title: string } | null;
+  ticket?: { id: string; title: string } | null;
+  task?: { id: string } | null;
+  backlogItem?: { id: string; code?: string; title?: string } | null;
 };
 
 const POLL_MS = 60_000;
@@ -30,15 +34,30 @@ export function NotificationBell() {
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unread, setUnread] = useState(0);
 
+  const mountedRef = useRef(true);
+  const activeAbortRef = useRef<AbortController | null>(null);
+
   const load = useCallback(async () => {
-    const res = await fetch("/api/notifications");
-    if (!res.ok) return;
-    const data = await res.json();
-    setItems(data.notifications);
-    setUnread(data.unreadCount);
+    activeAbortRef.current?.abort();
+    const controller = new AbortController();
+    activeAbortRef.current = controller;
+    try {
+      const res = await fetch("/api/notifications", {
+        signal: controller.signal,
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!mountedRef.current || controller.signal.aborted) return;
+      setItems(data.notifications);
+      setUnread(data.unreadCount);
+    } catch (error) {
+      if ((error as { name?: string })?.name === "AbortError") return;
+      // Silently ignore transient polling failures
+    }
   }, []);
 
   useEffect(() => {
+    mountedRef.current = true;
     let cancelled = false;
     let idleId: number | undefined;
     let timeoutId: number | undefined;
@@ -64,6 +83,8 @@ export function NotificationBell() {
 
     return () => {
       cancelled = true;
+      mountedRef.current = false;
+      activeAbortRef.current?.abort();
       if (
         idleId !== undefined &&
         typeof window.cancelIdleCallback === "function"
@@ -77,12 +98,21 @@ export function NotificationBell() {
   }, [load]);
 
   async function markAllRead() {
-    await fetch("/api/notifications", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({}),
-    });
-    await load();
+    if (unread === 0) return;
+    try {
+      const res = await fetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      if (!res.ok) {
+        toast.error(t("errors.updateFailed"));
+        return;
+      }
+      await load();
+    } catch {
+      toast.error(t("errors.updateFailed"));
+    }
   }
 
   async function markOneRead(id: string) {
@@ -94,11 +124,21 @@ export function NotificationBell() {
     );
     setUnread((count) => Math.max(0, count - 1));
 
-    await fetch("/api/notifications", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ids: [id] }),
-    });
+    try {
+      const res = await fetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: [id] }),
+      });
+      if (!res.ok) throw new Error("Failed to mark notification read");
+    } catch {
+      if (!mountedRef.current) return;
+      setItems((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, read: false } : n)),
+      );
+      setUnread((count) => count + 1);
+      toast.error(t("errors.updateFailed"));
+    }
   }
 
   return (
@@ -115,11 +155,18 @@ export function NotificationBell() {
           variant="ghost"
           size="icon"
           className="relative"
-          aria-label={t("notifications.ariaLabel")}
+          aria-label={
+            unread > 0
+              ? t("notifications.ariaLabelUnread", { count: unread })
+              : t("notifications.ariaLabel")
+          }
         >
-          <Bell className="h-5 w-5" />
+          <Bell className="h-5 w-5" aria-hidden="true" />
           {unread > 0 ? (
-            <span className="absolute top-1.5 right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--danger)] px-1 text-[10px] font-semibold text-white">
+            <span
+              className="absolute top-1.5 right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--danger)] px-1 text-[10px] font-semibold text-white"
+              aria-hidden="true"
+            >
               {unread > 9 ? "9+" : unread}
             </span>
           ) : null}
@@ -131,6 +178,7 @@ export function NotificationBell() {
           align="end"
           sideOffset={8}
           collisionPadding={8}
+          aria-label={t("notifications.title")}
           className="z-50 w-[min(100vw-2rem,22rem)] overflow-hidden rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] shadow-[var(--shadow-overlay)] outline-none"
         >
           <div className="flex items-center justify-between border-b border-[var(--border)] px-3 py-2">
@@ -139,7 +187,8 @@ export function NotificationBell() {
             </p>
             <button
               type="button"
-              className="text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+              disabled={unread === 0}
+              className="text-xs text-[var(--muted)] hover:text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-50"
               onClick={markAllRead}
             >
               {t("notifications.markAllRead")}
@@ -156,7 +205,17 @@ export function NotificationBell() {
                 return (
                   <HoverPrefetchLink
                     key={n.id}
-                    href={n.issue ? `/issues/${n.issue.id}` : "/"}
+                    href={
+                      n.task
+                        ? `/tasks/${n.task.id}`
+                        : n.ticket
+                          ? `/tickets/${n.ticket.id}`
+                          : n.backlogItem
+                            ? `/backlog/${n.backlogItem.id}`
+                            : n.issue
+                              ? `/issues/${n.issue.id}`
+                              : "/projects"
+                    }
                     className={cn(
                       "block border-b border-[var(--border)] px-3 py-3 transition-colors hover:bg-[var(--surface)]",
                       !n.read && "bg-[var(--unread)]",

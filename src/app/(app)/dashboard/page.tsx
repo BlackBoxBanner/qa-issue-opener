@@ -1,6 +1,9 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { getDashboardStats } from "@/lib/dashboard-stats";
+import { canViewDashboard } from "@/lib/permissions";
+import type { AppRole } from "@/lib/types";
 import {
   DashboardClient,
   DashboardLoadingFallback,
@@ -17,6 +20,9 @@ export default function DashboardPage() {
 async function DashboardContent() {
   const session = await auth();
   const user = session!.user;
+  if (!canViewDashboard(user.role as AppRole)) {
+    redirect("/report");
+  }
 
   const {
     statusCounts,
@@ -27,6 +33,9 @@ async function DashboardContent() {
     overdueAssignedToMe,
     overdueWorkspace,
     recent,
+    activeSprintTasks,
+    unpulledSprintItems,
+    developerMyWorkTasks,
   } = await getDashboardStats(user.id, user.role);
 
   return (
@@ -39,6 +48,9 @@ async function DashboardContent() {
       overdueAssignedToMe={overdueAssignedToMe}
       overdueWorkspace={overdueWorkspace}
       recent={recent}
+      activeSprintTasks={activeSprintTasks}
+      unpulledSprintItems={unpulledSprintItems}
+      developerMyWorkTasks={developerMyWorkTasks}
       userRole={user.role}
     />
   );

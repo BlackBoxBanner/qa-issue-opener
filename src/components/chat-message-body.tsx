@@ -76,7 +76,7 @@ function LinkifiedText({ text, mine }: { text: string; mine: boolean }) {
           "break-all underline underline-offset-2",
           mine
             ? "text-[var(--primary-fg)] decoration-[var(--primary-fg)]/50 hover:decoration-[var(--primary-fg)]"
-            : "text-[var(--accent)] hover:opacity-90",
+            : "text-[var(--primary)] decoration-[var(--primary)]/50 hover:decoration-[var(--primary)]",
         )}
       >
         {url}
@@ -127,14 +127,21 @@ function LinkEmbed({ url, mine }: { url: string; mine: boolean }) {
           />
           <span className="absolute inset-0 flex items-center justify-center">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-black">
-              <svg viewBox="0 0 24 24" className="ml-0.5 h-5 w-5 fill-current">
+              <svg
+                viewBox="0 0 24 24"
+                className="ml-0.5 h-5 w-5 fill-current"
+                aria-hidden="true"
+              >
                 <path d="M8 5v14l11-7z" />
               </svg>
             </span>
           </span>
         </div>
         <div className="flex items-center gap-2 px-3 py-2">
-          <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-70" />
+          <ExternalLink
+            className="h-3.5 w-3.5 shrink-0 opacity-70"
+            aria-hidden="true"
+          />
           <span className="truncate text-xs font-medium">
             {t("issues.watchOnYoutube")}
           </span>
@@ -155,7 +162,10 @@ function LinkEmbed({ url, mine }: { url: string; mine: boolean }) {
           : "border-[var(--border)] bg-[var(--surface-raised)]",
       )}
     >
-      <Link2 className="mt-0.5 h-4 w-4 shrink-0 opacity-70" />
+      <Link2
+        className="mt-0.5 h-4 w-4 shrink-0 opacity-70"
+        aria-hidden="true"
+      />
       <span className="min-w-0">
         <span className="block truncate text-xs font-medium">
           {t("issues.openLink")}
@@ -164,7 +174,10 @@ function LinkEmbed({ url, mine }: { url: string; mine: boolean }) {
           {linkLabel(url)}
         </span>
       </span>
-      <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-70" />
+      <ExternalLink
+        className="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-70"
+        aria-hidden="true"
+      />
     </a>
   );
 }

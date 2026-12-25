@@ -4,6 +4,7 @@ import { useCallback, useState, useTransition } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { enUS, th } from "date-fns/locale";
 import { toast } from "sonner";
+import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import {
@@ -50,6 +51,31 @@ function actionLabel(
   const key = `admin.activityAction_${action.replace(/\./g, "_")}`;
   const label = t(key);
   return label === key ? action : label;
+}
+
+function activityTargetHref(
+  targetType: string | null,
+  targetId: string | null,
+): string | null {
+  if (!targetType || !targetId) return null;
+  switch (targetType) {
+    case "ticket":
+      return `/tickets/${targetId}`;
+    case "backlog_item":
+      return `/backlog/${targetId}`;
+    case "task":
+      return `/tasks/${targetId}`;
+    case "sprint":
+      return `/sprints/${targetId}`;
+    case "release":
+      return `/releases/${targetId}`;
+    case "test_case":
+      return `/test-cases/${targetId}`;
+    case "project":
+      return `/projects/${targetId}`;
+    default:
+      return null;
+  }
 }
 
 export function AdminActivityClient({
@@ -143,33 +169,47 @@ export function AdminActivityClient({
           </div>
         ) : (
           <ul className="divide-y divide-[var(--border)]">
-            {items.map((item) => (
-              <li
-                key={item.id}
-                className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4 sm:px-5"
-              >
-                <div className="min-w-0 space-y-1">
-                  <p className="text-sm text-[var(--ink)]">{item.summary}</p>
-                  <p className="text-xs text-[var(--muted)]">
-                    {item.actor.name} (@{item.actor.username}) ·{" "}
-                    {roleLabel(item.actor.role, t)} ·{" "}
-                    <span className="font-mono">
-                      {actionLabel(item.action, t)}
-                    </span>
-                  </p>
-                </div>
-                <time
-                  className="shrink-0 text-xs text-[var(--muted)]"
-                  dateTime={item.createdAt}
-                  title={new Date(item.createdAt).toLocaleString()}
+            {items.map((item) => {
+              const href = activityTargetHref(item.targetType, item.targetId);
+              return (
+                <li
+                  key={item.id}
+                  className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4 sm:px-5"
                 >
-                  {formatDistanceToNow(new Date(item.createdAt), {
-                    addSuffix: true,
-                    locale: dateLocale,
-                  })}
-                </time>
-              </li>
-            ))}
+                  <div className="min-w-0 space-y-1">
+                    {href ? (
+                      <HoverPrefetchLink
+                        href={href}
+                        className="text-sm font-medium text-[var(--primary)] hover:underline"
+                      >
+                        {item.summary}
+                      </HoverPrefetchLink>
+                    ) : (
+                      <p className="text-sm text-[var(--ink)]">
+                        {item.summary}
+                      </p>
+                    )}
+                    <p className="text-xs text-[var(--muted)]">
+                      {item.actor.name} (@{item.actor.username}) ·{" "}
+                      {roleLabel(item.actor.role, t)} ·{" "}
+                      <span className="font-mono">
+                        {actionLabel(item.action, t)}
+                      </span>
+                    </p>
+                  </div>
+                  <time
+                    className="shrink-0 text-xs text-[var(--muted)]"
+                    dateTime={item.createdAt}
+                    title={new Date(item.createdAt).toLocaleString()}
+                  >
+                    {formatDistanceToNow(new Date(item.createdAt), {
+                      addSuffix: true,
+                      locale: dateLocale,
+                    })}
+                  </time>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

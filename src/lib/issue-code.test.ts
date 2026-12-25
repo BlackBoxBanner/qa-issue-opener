@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { formatIssueCode, isIssueCode } from "./issue-code";
+import {
+  formatIssueCode,
+  isIssueCode,
+  normalizeIssueLookupValue,
+} from "./issue-code";
 
 describe("formatIssueCode", () => {
   it("formats the numeric iss- range", () => {
@@ -41,5 +45,14 @@ describe("isIssueCode", () => {
     assert.equal(isIssueCode("clxyz0123456789abcdefghij"), false);
     assert.equal(isIssueCode("iss-1"), false);
     assert.equal(isIssueCode("hello"), false);
+  });
+});
+
+describe("normalizeIssueLookupValue", () => {
+  it("lowercases the iss-NNNN form and preserves letter-block case", () => {
+    assert.equal(normalizeIssueLookupValue("ISS-0042"), "iss-0042");
+    assert.equal(normalizeIssueLookupValue("  a001  "), "a001");
+    assert.equal(normalizeIssueLookupValue("A001"), "A001");
+    assert.equal(normalizeIssueLookupValue("   "), null);
   });
 });

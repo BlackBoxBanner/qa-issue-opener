@@ -15,4 +15,28 @@ describe("markColor", () => {
   it("uses the test-case table", () => {
     assert.equal(markColor("testCase", "PASS"), "var(--mark-resolved)");
   });
+
+  it("uses the ticket table", () => {
+    assert.equal(markColor("ticket", "NEEDS_INFO"), "var(--mark-sent)");
+    assert.equal(markColor("ticket", "SENT_TO_BACKLOG"), "var(--mark-resolved)");
+  });
+
+  it("uses the sprint table", () => {
+    assert.equal(markColor("sprint", "PLANNED"), "var(--mark-open)");
+    assert.equal(markColor("sprint", "ACTIVE"), "var(--mark-progress)");
+    assert.equal(markColor("sprint", "CLOSED"), "var(--mark-resolved)");
+  });
+
+  it("uses the task table", () => {
+    assert.equal(markColor("task", "TODO"), "var(--mark-open)");
+    assert.equal(markColor("task", "IN_QA"), "var(--mark-sent)");
+    assert.equal(markColor("task", "FAILED_QA"), "var(--mark-reopened)");
+    assert.equal(markColor("task", "DONE"), "var(--mark-resolved)");
+  });
+
+  it("uses the release table", () => {
+    assert.equal(markColor("release", "PLANNED"), "var(--mark-open)");
+    assert.equal(markColor("release", "SHIPPED"), "var(--mark-resolved)");
+    assert.equal(markColor("release", "CANCELLED"), "var(--mark-closed)");
+  });
 });

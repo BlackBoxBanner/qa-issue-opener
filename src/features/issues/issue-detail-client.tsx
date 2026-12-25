@@ -13,6 +13,7 @@ import { SeverityBadge } from "@/components/severity-badge";
 import { MediaUrlsField, cleanMediaUrls } from "@/components/media-urls-field";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -40,6 +41,7 @@ import { cn } from "@/lib/utils";
 import { DatePicker } from "@/components/ui/date-picker";
 import { CopyAgentPromptButton } from "@/components/copy-agent-prompt-button";
 import { isCalendarDateOverdue } from "@/lib/due-buckets";
+import { ISSUE_WRITES_GONE } from "@/lib/issue-writes";
 import {
   TestCaseSearchSelect,
   type TestCaseOption,
@@ -134,10 +136,11 @@ export function IssueDetailClient({
   const [dueDate, setDueDate] = useState(initial.dueDate ?? "");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
-  const [savingDates, setSavingDates] = useState(false);
+  const [savingDates] = useState(false);
   const [savingStatus, setSavingStatus] = useState(false);
   const [savingSeverity, setSavingSeverity] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const [deleting] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [linkingTestCase, setLinkingTestCase] = useState(false);
   const [editing, setEditing] = useState(false);
   const scopes = localizedIssueScopes(t);
@@ -196,7 +199,7 @@ export function IssueDetailClient({
     e.preventDefault();
     setSaving(true);
     try {
-      const res = await fetch(`/api/issues/${issue.id}`, {
+      const res = await fetch(`/api/backlog-items/${issue.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -233,12 +236,11 @@ export function IssueDetailClient({
     if (!issue.assigneeId) return;
     setSavingStatus(true);
     try {
-      const res = await fetch(`/api/issues/${issue.id}/status`, {
-        method: "POST",
+      const res = await fetch(`/api/backlog-items/${issue.id}`, {
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           status: next,
-          note: note || undefined,
         }),
       });
       if (!res.ok) {
@@ -274,50 +276,16 @@ export function IssueDetailClient({
     }
   }
 
-  async function saveAssignee() {
+  function saveAssignee() {
     const nextId = assigneeId || null;
     if (nextId === (issue.assigneeId ?? null)) {
       toast.message(t("toasts.assigneeUnchanged"));
       return;
     }
-    setSaving(true);
-    try {
-      const res = await fetch(`/api/issues/${issue.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ assigneeId: nextId }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        toast.error(
-          mapApiError(
-            typeof data.error === "string"
-              ? data.error
-              : "Assignee update failed",
-            t,
-          ),
-        );
-        return;
-      }
-      const data = await res.json();
-      setIssue((prev) => ({
-        ...prev,
-        ...data.issue,
-        assigneeId: data.issue.assigneeId ?? null,
-        assignee: data.issue.assignee ?? null,
-      }));
-      toast.success(
-        data.issue.assignee
-          ? t("toasts.assignedTo", { name: data.issue.assignee.name })
-          : t("toasts.issueUnassigned"),
-      );
-      router.refresh();
-    } finally {
-      setSaving(false);
-    }
+    toast.error(mapApiError(ISSUE_WRITES_GONE, t));
   }
 
-  async function saveDates(e: FormEvent) {
+  function saveDates(e: FormEvent) {
     e.preventDefault();
     const nextStart = startDate || null;
     const nextDue = dueDate || null;
@@ -328,37 +296,7 @@ export function IssueDetailClient({
       toast.message(t("toasts.datesUnchanged"));
       return;
     }
-    setSavingDates(true);
-    try {
-      const res = await fetch(`/api/issues/${issue.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          startDate: nextStart,
-          dueDate: nextDue,
-        }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        toast.error(
-          mapApiError(
-            typeof data.error === "string" ? data.error : "Update failed",
-            t,
-          ),
-        );
-        return;
-      }
-      const data = await res.json();
-      setIssue((prev) => ({
-        ...prev,
-        startDate: data.issue.startDate ?? null,
-        dueDate: data.issue.dueDate ?? null,
-      }));
-      toast.success(t("toasts.issueUpdated"));
-      router.refresh();
-    } finally {
-      setSavingDates(false);
-    }
+    toast.error(mapApiError(ISSUE_WRITES_GONE, t));
   }
 
   async function saveSeverity(e: FormEvent) {
@@ -370,7 +308,7 @@ export function IssueDetailClient({
     }
     setSavingSeverity(true);
     try {
-      const res = await fetch(`/api/issues/${issue.id}`, {
+      const res = await fetch(`/api/backlog-items/${issue.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ severity: next }),
@@ -399,30 +337,14 @@ export function IssueDetailClient({
     }
   }
 
-  async function deleteIssue() {
+  function deleteIssue() {
     if (!canDelete || deleting) return;
-    if (!window.confirm(t("issues.deleteConfirm"))) return;
-    setDeleting(true);
-    try {
-      const res = await fetch(`/api/issues/${issue.id}`, { method: "DELETE" });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        toast.error(
-          mapApiError(
-            typeof data.error === "string"
-              ? data.error
-              : "Failed to delete issue",
-            t,
-          ),
-        );
-        return;
-      }
-      toast.success(t("toasts.issueDeleted"));
-      router.push("/issues");
-      router.refresh();
-    } finally {
-      setDeleting(false);
-    }
+    setDeleteConfirmOpen(true);
+  }
+
+  function confirmDeleteIssue() {
+    setDeleteConfirmOpen(false);
+    toast.error(mapApiError(ISSUE_WRITES_GONE, t));
   }
 
   const locked = Boolean(issue.acknowledgedAt) && !canEdit;
@@ -1056,6 +978,18 @@ export function IssueDetailClient({
         {historySlot}
         {chatSlot}
       </div>
+
+      <ConfirmDialog
+        open={deleteConfirmOpen}
+        title={t("common.delete")}
+        description={t("issues.deleteConfirm")}
+        confirmLabel={t("common.delete")}
+        cancelLabel={t("common.cancel")}
+        danger
+        pending={deleting}
+        onOpenChange={setDeleteConfirmOpen}
+        onConfirm={confirmDeleteIssue}
+      />
     </div>
   );
 }

@@ -17,15 +17,98 @@ type NotificationLike = {
   title: string;
   body: string;
   issue?: { id: string; title: string } | null;
+  ticket?: { id: string; title: string } | null;
+  backlogItem?: { id: string; title?: string } | null;
+  task?: {
+    id: string;
+    description?: string;
+    backlogItem?: { code: string; title: string } | null;
+  } | null;
 };
 
 export function localizeNotification(
   n: NotificationLike,
   t: TranslateFn,
 ): { title: string; body: string } {
-  const issueTitle = n.issue?.title;
+  const issueTitle =
+    n.ticket?.title ?? n.backlogItem?.title ?? n.issue?.title;
   const titleKey = TITLE_KEY_BY_ENGLISH[n.title];
   const title = titleKey ? t(titleKey) : n.title;
+
+  if (n.type === "TICKET_NEEDS_INFO" || n.title === "Ticket needs more information") {
+    const colon = n.body.indexOf(": ");
+    const name = colon > 0 ? n.body.slice(0, colon) : "";
+    const message = colon > 0 ? n.body.slice(colon + 2) : n.body;
+    return {
+      title: t("notifications.title_ticketNeedsInfo"),
+      body: name
+        ? t("notifications.body_ticketNeedsInfo", { name, message })
+        : message,
+    };
+  }
+
+  if (n.type === "TICKET_ACKNOWLEDGED" || n.title === "Ticket acknowledged") {
+    const extractedTitle =
+      issueTitle ?? n.body.match(/[“"](.+)[”"]/)?.[1] ?? "";
+    return {
+      title: t("notifications.title_ticketAcknowledged"),
+      body: extractedTitle
+        ? t("notifications.body_ticketAcknowledged", {
+            ticketTitle: extractedTitle,
+          })
+        : n.body,
+    };
+  }
+
+  if (n.type === "TASK_QA_FAILED" || n.title === "QA failed") {
+    const code =
+      n.task?.backlogItem?.code ??
+      n.body.match(/[“"](.+?)[”"]/)?.[1] ??
+      "";
+    return {
+      title: t("notifications.title_taskQaFailed"),
+      body: code
+        ? t("notifications.body_taskQaFailed", { code })
+        : n.body,
+    };
+  }
+
+  if (n.type === "TASK_QA_PASSED" || n.title === "QA passed") {
+    const code =
+      n.task?.backlogItem?.code ??
+      n.body.match(/[“"](.+?)[”"]/)?.[1] ??
+      "";
+    return {
+      title: t("notifications.title_taskQaPassed"),
+      body: code
+        ? t("notifications.body_taskQaPassed", { code })
+        : n.body,
+    };
+  }
+
+  if (n.type === "SPRINT_ASSIGNED" || n.title === "Assigned to sprint") {
+    const match = n.body.match(/[“"](.+?)[”"] was assigned to (.+)$/);
+    const code = match?.[1] ?? n.backlogItem?.title ?? "";
+    const sprintName = match?.[2] ?? "";
+    return {
+      title: t("notifications.title_sprintAssigned"),
+      body:
+        code && sprintName
+          ? t("notifications.body_sprintAssigned", { code, sprintName })
+          : n.body,
+    };
+  }
+
+  if (n.type === "TICKET_TRIAGED" || n.title === "Ticket sent to backlog") {
+    const extractedTitle =
+      issueTitle ?? n.body.match(/[“"](.+)[”"]/)?.[1] ?? "";
+    return {
+      title: t("notifications.title_ticketTriaged"),
+      body: extractedTitle
+        ? t("notifications.body_ticketTriaged", { ticketTitle: extractedTitle })
+        : n.body,
+    };
+  }
 
   if (n.type === "ISSUE_CREATED" || n.title === "New issue opened") {
     const match = n.body.match(/^(.+?) created [“"](.+)[”"]$/);

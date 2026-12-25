@@ -1,0 +1,51 @@
+import { NextResponse } from "next/server";
+import { requireSession } from "@/lib/session";
+import { ServiceError } from "@/lib/services/errors";
+import { getSprint, updateSprint } from "@/lib/services/sprints";
+import { sprintUpdateSchema } from "@/lib/validators";
+
+type Ctx = { params: Promise<{ id: string }> };
+
+export async function GET(_req: Request, ctx: Ctx) {
+  try {
+    await requireSession();
+    const { id } = await ctx.params;
+    const result = await getSprint(id);
+    return NextResponse.json(result);
+  } catch (error) {
+    if (error instanceof Response) return error;
+    if (error instanceof ServiceError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    return NextResponse.json(
+      { error: "Failed to load sprint" },
+      { status: 500 },
+    );
+  }
+}
+
+export async function PATCH(req: Request, ctx: Ctx) {
+  try {
+    const user = await requireSession();
+    const { id } = await ctx.params;
+    const body = await req.json();
+    const parsed = sprintUpdateSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.flatten() },
+        { status: 400 },
+      );
+    }
+    const sprint = await updateSprint(user, id, parsed.data);
+    return NextResponse.json({ sprint });
+  } catch (error) {
+    if (error instanceof Response) return error;
+    if (error instanceof ServiceError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    return NextResponse.json(
+      { error: "Failed to update sprint" },
+      { status: 500 },
+    );
+  }
+}

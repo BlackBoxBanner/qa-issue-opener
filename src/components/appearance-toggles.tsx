@@ -144,7 +144,7 @@ export function AppearanceToggles({
         title={t("common.cycleTheme", { theme: themeLabel })}
         aria-label={t("common.cycleTheme", { theme: themeLabel })}
       >
-        <ThemeIcon className="h-4 w-4" />
+        <ThemeIcon className="h-4 w-4" aria-hidden="true" />
       </Button>
       <Button
         type="button"
@@ -161,7 +161,7 @@ export function AppearanceToggles({
       >
         {size === "sm" ? (
           <>
-            <Languages className="h-4 w-4" />
+            <Languages className="h-4 w-4" aria-hidden="true" />
             <span>{locale === "en" ? "TH" : "EN"}</span>
           </>
         ) : (

@@ -1,9 +1,11 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { format, formatDistanceToNow, subMilliseconds } from "date-fns";
 import { enUS, th } from "date-fns/locale";
 import { ActionCountTile } from "@/components/action-count-tile";
 import { PageLoading } from "@/components/page-loading";
+import { PlanningBadge } from "@/components/planning-badge";
 import { StatusBadge } from "@/components/status-badge";
 import { ScopeBadge } from "@/components/scope-badge";
 import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
@@ -24,8 +26,11 @@ import {
   localizedIssueStatuses,
   scopeLabel,
 } from "@/i18n/labels";
+import { visibleTaskTitle } from "@/lib/create-task";
+import { backlogPlanningState } from "@/lib/backlog-progress";
+import { backlogStatusHref } from "@/lib/backlog-list-where";
 import type { QaReportStats } from "@/lib/qa-report-stats";
-import type { AppIssueStatus } from "@/lib/types";
+import type { QaInboxTaskRow } from "@/lib/services/effort-reports";
 
 function pct(value: number) {
   return `${Math.round(value * 100)}%`;
@@ -75,14 +80,14 @@ function ReportStatusScopeBreakdown({
   isWorkspace,
   statuses,
   scopes,
-  issuesHref,
+  workHref,
   t,
 }: {
   report: QaReportStats;
   isWorkspace: boolean;
   statuses: ReturnType<typeof localizedIssueStatuses>;
   scopes: ReturnType<typeof localizedIssueScopes>;
-  issuesHref: (params?: string) => string;
+  workHref: (params?: string) => string;
   t: (key: string) => string;
 }) {
   return (
@@ -109,8 +114,8 @@ function ReportStatusScopeBreakdown({
                 key={status.value}
                 href={
                   isWorkspace
-                    ? issuesHref(`status=${status.value}`)
-                    : `/issues?scope=mine&status=${status.value}`
+                    ? workHref(`status=${status.value}`)
+                    : backlogStatusHref(status.value)
                 }
                 className="block min-w-0 border-b border-[var(--border)] px-1 py-2 transition-colors last:border-b-0 hover:bg-[var(--grid-hover)]"
               >
@@ -161,11 +166,7 @@ function ReportStatusScopeBreakdown({
             return (
               <HoverPrefetchLink
                 key={scope.value}
-                href={
-                  isWorkspace
-                    ? issuesHref(`area=${scope.value}`)
-                    : `/issues?scope=mine&area=${scope.value}`
-                }
+                href={isWorkspace ? workHref() : "/backlog"}
                 className="block min-w-0 border-b border-[var(--border)] px-1 py-2 transition-colors last:border-b-0 hover:bg-[var(--grid-hover)]"
               >
                 <div className="flex items-center justify-between gap-3">
@@ -212,12 +213,119 @@ export function ReportLoadingFallback({
   );
 }
 
+function progressHref(
+  params:
+    | {
+        project?: string | null;
+        sprint?: string | null;
+        release?: string | null;
+      }
+    | undefined,
+  week?: string | null,
+) {
+  const sp = new URLSearchParams();
+  if (params?.project) sp.set("project", params.project);
+  if (params?.sprint) sp.set("sprint", params.sprint);
+  if (params?.release) sp.set("release", params.release);
+  if (week) sp.set("week", week);
+  const query = sp.toString();
+  return query ? `/progress?${query}` : "/progress";
+}
+
+function QaNeedsTestingSection({
+  tasks,
+  t,
+  dateLocale,
+}: {
+  tasks: QaInboxTaskRow[];
+  t: (key: string, values?: Record<string, string | number>) => string;
+  dateLocale: typeof enUS;
+}) {
+  return (
+    <section className="space-y-3">
+      <div>
+        <h2 className="text-[13px] font-semibold text-[var(--ink)]">
+          {t("report.needsTestingTitle")}
+        </h2>
+        <p className="mt-0.5 text-xs text-[var(--muted)]">
+          {t("report.needsTestingHint")}
+        </p>
+      </div>
+      <Card>
+        <CardContent className="pt-4">
+          {tasks.length === 0 ? (
+            <p className="text-sm text-[var(--muted)]">
+              {t("report.needsTestingEmpty")}
+            </p>
+          ) : (
+            tasks.map((task) => (
+              <HoverPrefetchLink
+                key={task.id}
+                href={`/tasks/${task.id}`}
+                className="flex min-w-0 flex-col gap-1.5 border-b border-[var(--border)] py-2.5 transition-colors last:border-b-0 hover:bg-[var(--grid-hover)] sm:flex-row sm:items-start sm:justify-between"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="break-words font-medium text-[var(--ink)]">
+                    <span className="mr-1.5 font-mono text-xs text-[var(--muted)]">
+                      {task.code}
+                    </span>
+                    {visibleTaskTitle(
+                      task.title,
+                      task.backlogItem.title,
+                      t("tasks.entityLabel"),
+                    )}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[var(--muted)]">
+                    {t("tasks.parentBanner")}: {task.backlogItem.code}{" "}
+                    {task.backlogItem.title} · {task.sprint.name} ·{" "}
+                    {task.owner.name} ·{" "}
+                    {formatDistanceToNow(new Date(task.updatedAt), {
+                      addSuffix: true,
+                      locale: dateLocale,
+                    })}
+                  </p>
+                </div>
+                <div className="shrink-0">
+                  <StatusBadge status={task.status} kind="task" />
+                </div>
+              </HoverPrefetchLink>
+            ))
+          )}
+        </CardContent>
+      </Card>
+    </section>
+  );
+}
+
 export function ReportClient({
   report,
   variant = "qa",
+  progressParams,
+  qaEffort,
+  afterHeader,
+  qaInboxTasks = [],
+  taskIdByBacklogItemId = {},
 }: {
   report: QaReportStats;
   variant?: "qa" | "workspace";
+  progressParams?: {
+    project?: string | null;
+    sprint?: string | null;
+    release?: string | null;
+  };
+  afterHeader?: ReactNode;
+  qaInboxTasks?: QaInboxTaskRow[];
+  taskIdByBacklogItemId?: Record<string, string>;
+  qaEffort?: {
+    totalHours: number;
+    taskCount: number;
+    tasks: Array<{
+      taskId: string;
+      code: string;
+      title: string;
+      hours: number;
+    }>;
+  };
 }) {
   const t = useT();
   const { locale } = useLocale();
@@ -226,8 +334,8 @@ export function ReportClient({
   const scopes = localizedIssueScopes(t);
   const empty = report.totals.reported === 0;
   const isWorkspace = variant === "workspace";
-  const issuesHref = (params?: string) =>
-    params ? `/issues?${params}` : "/issues";
+  const workHref = (params?: string) =>
+    params ? `/backlog?${params}` : "/backlog";
   const featured =
     report.totals.waitingVerification > 0
       ? "verify"
@@ -260,6 +368,16 @@ export function ReportClient({
         }
       />
 
+      {afterHeader}
+
+      {!isWorkspace ? (
+        <QaNeedsTestingSection
+          tasks={qaInboxTasks}
+          t={t}
+          dateLocale={dateLocale}
+        />
+      ) : null}
+
       {empty ? (
         <Card>
           <CardHeader>
@@ -291,8 +409,8 @@ export function ReportClient({
                 value={report.totals.waitingVerification}
                 href={
                   isWorkspace
-                    ? issuesHref("status=READY_TO_SHIP")
-                    : "/issues?scope=mine&status=READY_TO_SHIP"
+                    ? workHref("status=READY_TO_SHIP")
+                    : backlogStatusHref("READY_TO_SHIP")
                 }
                 hint={t(
                   isWorkspace
@@ -306,15 +424,15 @@ export function ReportClient({
                 value={report.totals.reopened}
                 href={
                   isWorkspace
-                    ? issuesHref("status=REOPENED")
-                    : "/issues?scope=mine&status=REOPENED"
+                    ? workHref("status=REOPENED")
+                    : backlogStatusHref("REOPENED")
                 }
                 featured={featured === "reopened"}
               />
               <ActionCountTile
                 label={t("report.inPipeline")}
                 value={report.totals.inPipeline}
-                href={isWorkspace ? issuesHref() : "/issues?scope=mine"}
+                href={isWorkspace ? workHref() : "/backlog"}
                 hint={t("report.inPipelineHint")}
                 featured={featured === "pipeline"}
               />
@@ -351,7 +469,11 @@ export function ReportClient({
                 report.attention.map((item) => (
                   <HoverPrefetchLink
                     key={`${item.id}-${item.reason}`}
-                    href={`/issues/${item.id}`}
+                    href={
+                      taskIdByBacklogItemId[item.id]
+                        ? `/tasks/${taskIdByBacklogItemId[item.id]}`
+                        : `/backlog/${item.id}`
+                    }
                     className="flex min-w-0 flex-col gap-1.5 border-b border-[var(--border)] py-2.5 transition-colors last:border-b-0 hover:bg-[var(--grid-hover)] sm:flex-row sm:items-start sm:justify-between"
                   >
                     <div className="min-w-0 flex-1">
@@ -366,7 +488,13 @@ export function ReportClient({
                       </p>
                     </div>
                     <div className="shrink-0">
-                      <StatusBadge status={item.status} />
+                      <PlanningBadge
+                        state={backlogPlanningState({
+                          sprintId: item.sprintId,
+                          sprintCompletedId: item.sprintCompletedId,
+                          taskStatuses: item.taskStatuses ?? [],
+                        })}
+                      />
                     </div>
                   </HoverPrefetchLink>
                 ))
@@ -376,13 +504,65 @@ export function ReportClient({
         </>
       )}
 
+      {qaEffort ? (
+        <section className="space-y-3">
+          <div>
+            <h2 className="text-sm font-semibold text-[var(--ink)]">
+              {t("report.qaEffortTitle")}
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--muted)]">
+              {t("report.qaEffortHint")}
+            </p>
+          </div>
+          <div className="divide-y divide-[var(--border)] border-y border-[var(--border)] sm:grid sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+            <ActionCountTile
+              label={t("report.qaEffortTotal")}
+              value={t("progress.effortHours", { hours: qaEffort.totalHours })}
+              quiet
+            />
+            <ActionCountTile
+              label={t("report.qaEffortTasks")}
+              value={qaEffort.taskCount}
+              quiet
+            />
+          </div>
+          {qaEffort.tasks.length === 0 ? (
+            <p className="text-sm text-[var(--muted)]">
+              {t("report.qaEffortEmpty")}
+            </p>
+          ) : (
+            <Card>
+              <CardContent className="pt-4">
+                {qaEffort.tasks.map((item) => (
+                  <HoverPrefetchLink
+                    key={item.taskId}
+                    href={`/tasks/${item.taskId}`}
+                    className="flex min-w-0 items-start justify-between gap-3 border-b border-[var(--border)] py-2.5 last:border-b-0 hover:bg-[var(--grid-hover)]"
+                  >
+                    <p className="min-w-0 flex-1 break-words font-medium text-[var(--ink)]">
+                      <span className="mr-1.5 font-mono text-xs text-[var(--muted)]">
+                        {item.code}
+                      </span>
+                      {item.title}
+                    </p>
+                    <span className="shrink-0 text-xs tabular-nums text-[var(--muted)]">
+                      {t("progress.effortHours", { hours: item.hours })}
+                    </span>
+                  </HoverPrefetchLink>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+        </section>
+      ) : null}
+
       {isWorkspace ? (
         <ReportStatusScopeBreakdown
           report={report}
           isWorkspace={isWorkspace}
           statuses={statuses}
           scopes={scopes}
-          issuesHref={issuesHref}
+          workHref={workHref}
           t={t}
         />
       ) : null}
@@ -400,7 +580,7 @@ export function ReportClient({
               <ActionCountTile
                 label={t("report.reported")}
                 value={report.totals.reported}
-                href={isWorkspace ? issuesHref() : "/issues?scope=mine"}
+                href={isWorkspace ? workHref() : "/backlog"}
                 quiet
               />
               <ActionCountTile
@@ -495,7 +675,10 @@ export function ReportClient({
                 <div className="flex flex-wrap gap-2">
                   {report.throughput.previousWeek ? (
                     <Link
-                      href={`/progress?week=${report.throughput.previousWeek}`}
+                      href={progressHref(
+                        progressParams,
+                        report.throughput.previousWeek,
+                      )}
                       prefetch
                       className={cn(
                         buttonVariants({ variant: "outline", size: "sm" }),
@@ -506,7 +689,7 @@ export function ReportClient({
                   ) : null}
                   {!report.throughput.isCurrentWeek ? (
                     <Link
-                      href="/progress"
+                      href={progressHref(progressParams)}
                       prefetch
                       className={cn(
                         buttonVariants({ variant: "outline", size: "sm" }),
@@ -517,7 +700,10 @@ export function ReportClient({
                   ) : null}
                   {report.throughput.nextWeek ? (
                     <Link
-                      href={`/progress?week=${report.throughput.nextWeek}`}
+                      href={progressHref(
+                        progressParams,
+                        report.throughput.nextWeek,
+                      )}
                       prefetch
                       className={cn(
                         buttonVariants({ variant: "outline", size: "sm" }),
@@ -574,7 +760,7 @@ export function ReportClient({
               isWorkspace={isWorkspace}
               statuses={statuses}
               scopes={scopes}
-              issuesHref={issuesHref}
+              workHref={workHref}
               t={t}
             />
           ) : null}
@@ -628,7 +814,7 @@ export function ReportClient({
                   report.oldestOpen.map((item) => (
                     <HoverPrefetchLink
                       key={item.id}
-                      href={`/issues/${item.id}`}
+                      href={`/backlog/${item.id}`}
                       className="flex min-w-0 flex-col gap-1.5 border-b border-[var(--border)] py-2.5 transition-colors last:border-b-0 hover:bg-[var(--grid-hover)]"
                     >
                       <div className="flex items-start justify-between gap-3">
@@ -643,7 +829,13 @@ export function ReportClient({
                         </span>
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <StatusBadge status={item.status} />
+                        <PlanningBadge
+                          state={backlogPlanningState({
+                            sprintId: item.sprintId,
+                            sprintCompletedId: item.sprintCompletedId,
+                            taskStatuses: item.taskStatuses ?? [],
+                          })}
+                        />
                         <ScopeBadge scope={item.scope} />
                         <span className="text-xs text-[var(--muted)]">
                           {item.assignee ?? t("common.unassigned")}
@@ -675,7 +867,7 @@ export function ReportClient({
                   report.recentResolved.map((item) => (
                     <HoverPrefetchLink
                       key={`${item.id}-${item.resolvedAt}`}
-                      href={`/issues/${item.id}`}
+                      href={`/backlog/${item.id}`}
                       className="flex min-w-0 flex-col gap-1 border-b border-[var(--border)] py-2.5 transition-colors last:border-b-0 hover:bg-[var(--grid-hover)] sm:flex-row sm:items-start sm:justify-between"
                     >
                       <div className="min-w-0 flex-1">
@@ -698,7 +890,7 @@ export function ReportClient({
                           })}
                         </p>
                       </div>
-                      <StatusBadge status={"RESOLVED" as AppIssueStatus} />
+                      <PlanningBadge state="done" />
                     </HoverPrefetchLink>
                   ))
                 )}

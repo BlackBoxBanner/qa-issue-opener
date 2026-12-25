@@ -102,7 +102,43 @@ async function seedHomeStoreTestCases(actorId: string) {
   return { created, skipped };
 }
 
+/** Keep in sync with src/lib/workspace.ts */
+const DEFAULT_WORKSPACE_ID = "ws_default";
+const DEFAULT_PROJECT_ID = "prj_default";
+const DEFAULT_PROJECT_KEY = "DEFAULT";
+const DEFAULT_WORKSPACE_NAME = "QA Issue Opener";
+const DEFAULT_PROJECT_NAME = "Default";
+
+async function upsertDefaultWorkspaceAndProject() {
+  await prisma.workspace.upsert({
+    where: { id: DEFAULT_WORKSPACE_ID },
+    update: { name: DEFAULT_WORKSPACE_NAME },
+    create: {
+      id: DEFAULT_WORKSPACE_ID,
+      name: DEFAULT_WORKSPACE_NAME,
+    },
+  });
+  await prisma.project.upsert({
+    where: { id: DEFAULT_PROJECT_ID },
+    update: {
+      workspaceId: DEFAULT_WORKSPACE_ID,
+      key: DEFAULT_PROJECT_KEY,
+      name: DEFAULT_PROJECT_NAME,
+    },
+    create: {
+      id: DEFAULT_PROJECT_ID,
+      workspaceId: DEFAULT_WORKSPACE_ID,
+      key: DEFAULT_PROJECT_KEY,
+      name: DEFAULT_PROJECT_NAME,
+      description: "",
+      status: "ACTIVE",
+    },
+  });
+}
+
 async function main() {
+  await upsertDefaultWorkspaceAndProject();
+
   if (isProduction) {
     const username = (process.env.SEED_ADMIN_USERNAME ?? "admin").toLowerCase();
     const name = process.env.SEED_ADMIN_NAME ?? "Admin";
@@ -138,6 +174,7 @@ async function main() {
     { username: "qa", name: "QA", role: "QA", password },
     { username: "dev", name: "Developer", role: "DEVELOPER", password },
     { username: "pm", name: "Product Manager", role: "PM", password },
+    { username: "mgmt", name: "Management", role: "MANAGEMENT", password },
   ];
 
   const created = [];

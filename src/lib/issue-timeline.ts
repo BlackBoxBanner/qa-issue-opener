@@ -243,6 +243,11 @@ export const STATUS_BAR_COLORS: Record<string, string> = {
   RESOLVED: "#2ecd6f",
   CLOSED: "#64748b",
   REOPENED: "#e8384f",
+  TODO: "#87909e",
+  IN_QA: "#fdab3d",
+  FAILED_QA: "#e8384f",
+  DONE: "#2ecd6f",
+  CANCELLED: "#64748b",
 };
 
 export function statusBarColor(status: string): string {
