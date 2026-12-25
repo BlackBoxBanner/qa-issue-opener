@@ -155,7 +155,7 @@ export function BacklogListClient({
     useState("");
   const [pbiOutOfScope, setPbiOutOfScope] = useState("");
   const [pbiPoints, setPbiPoints] = useState("");
-  const [pbiEffortHours, setPbiEffortHours] = useState("");
+  const [pbiEffortMinutes, setPbiEffortMinutes] = useState("");
   const [pbiSeverity, setPbiSeverity] = useState("");
   const [pbiScope, setPbiScope] = useState<AppIssueScope | "">("");
   const [pbiMediaUrls, setPbiMediaUrls] = useState<string[]>([""]);
@@ -243,7 +243,7 @@ export function BacklogListClient({
     setPbiNonFunctionalRequirements("");
     setPbiOutOfScope("");
     setPbiPoints("");
-    setPbiEffortHours("");
+    setPbiEffortMinutes("");
     setPbiSeverity("");
     setPbiScope("");
     setPbiMediaUrls([""]);
@@ -391,7 +391,7 @@ export function BacklogListClient({
     if (pbiTitle.trim().length < 3) return;
     setPending(true);
     setPbiError(null);
-    const hours = pbiEffortHours.trim();
+    const minutes = pbiEffortMinutes.trim();
     try {
       const res = await fetch(`/api/projects/${project.id}/backlog`, {
         method: "POST",
@@ -407,7 +407,9 @@ export function BacklogListClient({
             pbiNonFunctionalRequirements.trim() || undefined,
           outOfScope: pbiOutOfScope.trim() || undefined,
           storyPoints: pbiPoints ? Number(pbiPoints) : undefined,
-          effortEstimateHours: hours ? Number.parseFloat(hours) : undefined,
+          effortEstimateHours: minutes
+            ? Number.parseInt(minutes, 10) / 60
+            : undefined,
           severity: pbiSeverity || undefined,
           scope: pbiScope || undefined,
           mediaUrls: cleanMediaUrls(pbiMediaUrls),
@@ -1224,11 +1226,11 @@ export function BacklogListClient({
                       <Input
                         id="pbi-effort"
                         type="number"
-                        min={0.1}
-                        max={168}
-                        step={0.1}
-                        value={pbiEffortHours}
-                        onChange={(e) => setPbiEffortHours(e.target.value)}
+                        min={1}
+                        max={10080}
+                        step={1}
+                        value={pbiEffortMinutes}
+                        onChange={(e) => setPbiEffortMinutes(e.target.value)}
                       />
                     </div>
                   </div>

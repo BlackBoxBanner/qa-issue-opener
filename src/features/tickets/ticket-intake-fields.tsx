@@ -196,6 +196,7 @@ export function TicketIntakeImpactFields({
 export function TicketIntakeMediaFields({
   state,
   onChange,
+  idPrefix = "",
 }: ImpactFieldsProps) {
   const t = useT();
   return (
@@ -222,9 +223,11 @@ export function TicketIntakeMediaFields({
         hint={t("tickets.intake.multipleLinksHint")}
       />
       <div className="space-y-1.5">
-        <Label htmlFor="ticket-issue-notes">{t("tickets.intake.issueNotes")}</Label>
+        <Label htmlFor={`${idPrefix}ticket-issue-notes`}>
+          {t("tickets.intake.issueNotes")}
+        </Label>
         <Textarea
-          id="ticket-issue-notes"
+          id={`${idPrefix}ticket-issue-notes`}
           value={state.issueNotes}
           onChange={(e) => onChange({ issueNotes: e.target.value })}
           rows={3}

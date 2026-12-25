@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { StatusBadge } from "@/components/status-badge";
 import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { PageLoading } from "@/components/page-loading";
+import { ProjectSubNav } from "@/components/project-sub-nav";
 import {
   EditableGrid,
   EditableGridCell,
@@ -64,6 +65,7 @@ export type TestCaseListItem = {
 };
 
 function buildFilterHref(
+  basePath: string,
   base: Record<string, string | undefined>,
   overrides: Record<string, string | undefined> = {},
 ) {
@@ -73,7 +75,7 @@ function buildFilterHref(
     if (value) params.set(key, value);
   }
   const qs = params.toString();
-  return qs ? `/test-cases?${qs}` : "/test-cases";
+  return qs ? `${basePath}?${qs}` : basePath;
 }
 
 function formatTestedAt(value: string | null, neverLabel: string) {
@@ -160,6 +162,7 @@ export function TestCasesLoadingFallback() {
 }
 
 export function TestCasesListClient({
+  project,
   testCases: initialRows,
   total,
   page,
@@ -192,10 +195,17 @@ export function TestCasesListClient({
     platform?: string;
     q?: string;
   };
+  project?: { id: string; key: string; name: string };
   userRole: AppRole;
 }) {
   const t = useT();
   const router = useRouter();
+  const basePath = project ? `/projects/${project.id}/test-cases` : "/test-cases";
+  const newHref = project
+    ? `/test-cases/new?project=${project.id}&returnTo=${encodeURIComponent(basePath)}`
+    : "/test-cases/new";
+  const detailHref = (id: string) =>
+    project ? `/test-cases/${id}?project=${project.id}` : `/test-cases/${id}`;
   const canManage = canManageTestCases(userRole);
   const [q, setQ] = useState(sp.q ?? "");
   const [prevSpQ, setPrevSpQ] = useState(sp.q);
@@ -229,7 +239,7 @@ export function TestCasesListClient({
   function onSearch(e: FormEvent) {
     e.preventDefault();
     router.push(
-      buildFilterHref(filterBase, {
+      buildFilterHref(basePath, filterBase, {
         q: q.trim() || undefined,
         page: undefined,
       }),
@@ -426,12 +436,13 @@ export function TestCasesListClient({
   return (
     <div className="w-full space-y-5">
       <PageHeader
+        eyebrow={project ? `${project.key} · ${project.name}` : undefined}
         title={t("testCases.title")}
         description={t("testCases.subtitle")}
         actions={
           canManage ? (
             <Link
-              href="/test-cases/new"
+              href={newHref}
               className={cn(buttonVariants(), "w-full shrink-0 sm:w-auto")}
             >
               {t("testCases.newCase")}
@@ -439,6 +450,10 @@ export function TestCasesListClient({
           ) : null
         }
       />
+
+      {project ? (
+        <ProjectSubNav projectId={project.id} active="test_cases" />
+      ) : null}
 
       {!canManage ? (
         <p className="text-sm text-[var(--muted)]">
@@ -464,7 +479,7 @@ export function TestCasesListClient({
               onClick={() => {
                 setQ("");
                 router.push(
-                  buildFilterHref(filterBase, {
+                  buildFilterHref(basePath, filterBase, {
                     q: undefined,
                     page: undefined,
                   }),
@@ -478,7 +493,7 @@ export function TestCasesListClient({
 
         <div className="-mx-1 flex flex-wrap items-center gap-1 px-1">
           <FilterChipLink
-            href={buildFilterHref(filterBase, {
+            href={buildFilterHref(basePath, filterBase, {
               status: undefined,
               page: undefined,
             })}
@@ -489,7 +504,7 @@ export function TestCasesListClient({
           {TEST_CASE_STATUS_VALUES.map((status) => (
             <FilterChipLink
               key={status}
-              href={buildFilterHref(filterBase, { status, page: undefined })}
+              href={buildFilterHref(basePath, filterBase, { status, page: undefined })}
               active={sp.status === status}
             >
               {testCaseStatusLabel(status, t)}
@@ -514,7 +529,7 @@ export function TestCasesListClient({
                 {t("testCases.colPriority")}
               </span>
               <FilterChipLink
-                href={buildFilterHref(filterBase, {
+                href={buildFilterHref(basePath, filterBase, {
                   priority: undefined,
                   page: undefined,
                 })}
@@ -526,7 +541,7 @@ export function TestCasesListClient({
               {TEST_CASE_PRIORITY_VALUES.map((priority) => (
                 <FilterChipLink
                   key={priority}
-                  href={buildFilterHref(filterBase, {
+                  href={buildFilterHref(basePath, filterBase, {
                     priority,
                     page: undefined,
                   })}
@@ -542,7 +557,7 @@ export function TestCasesListClient({
                 {t("testCases.platformLabel")}
               </span>
               <FilterChipLink
-                href={buildFilterHref(filterBase, {
+                href={buildFilterHref(basePath, filterBase, {
                   platform: undefined,
                   page: undefined,
                 })}
@@ -554,7 +569,7 @@ export function TestCasesListClient({
               {TEST_CASE_PLATFORM_VALUES.map((platform) => (
                 <FilterChipLink
                   key={platform}
-                  href={buildFilterHref(filterBase, {
+                  href={buildFilterHref(basePath, filterBase, {
                     platform,
                     page: undefined,
                   })}
@@ -571,7 +586,7 @@ export function TestCasesListClient({
                   {t("testCases.colSuite")}
                 </span>
                 <FilterChipLink
-                  href={buildFilterHref(filterBase, {
+                  href={buildFilterHref(basePath, filterBase, {
                     suite: undefined,
                     page: undefined,
                   })}
@@ -583,7 +598,7 @@ export function TestCasesListClient({
                 {suiteOptions.map((suite) => (
                   <FilterChipLink
                     key={suite}
-                    href={buildFilterHref(filterBase, {
+                    href={buildFilterHref(basePath, filterBase, {
                       suite,
                       page: undefined,
                     })}
@@ -600,7 +615,7 @@ export function TestCasesListClient({
       </div>
 
       {rows.length === 0 ? (
-        <div className="-mx-3 space-y-3 border-y border-[var(--border)] px-[var(--row-px)] py-10 text-center sm:-mx-5 lg:-mx-6">
+        <div className="space-y-3 rounded-[var(--radius-panel)] border border-dashed border-[var(--border-strong)] bg-[var(--surface)]/50 px-6 py-10 text-center">
           <p className="text-[13px] text-[var(--muted)]">
             {hasActiveFilters
               ? t("testCases.emptyFiltered")
@@ -608,7 +623,7 @@ export function TestCasesListClient({
           </p>
           {hasActiveFilters ? (
             <Link
-              href="/test-cases"
+              href={basePath}
               className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
             >
               {t("testCases.clearFilters")}
@@ -635,7 +650,7 @@ export function TestCasesListClient({
                     editOnDoubleClick
                     display={
                       <CaseTitleLink
-                        href={`/test-cases/${row.id}`}
+                        href={detailHref(row.id)}
                         className="text-sm font-medium leading-snug text-[var(--ink)]"
                         title={
                           canManage ? t("testCases.editTitleHint") : undefined
@@ -692,7 +707,7 @@ export function TestCasesListClient({
                   display={
                     <div className="min-w-0">
                       <CaseTitleLink
-                        href={`/test-cases/${row.id}`}
+                        href={detailHref(row.id)}
                         className="block truncate font-medium text-[var(--ink)] hover:underline"
                         title={
                           canManage ? t("testCases.editTitleHint") : undefined
@@ -769,7 +784,7 @@ export function TestCasesListClient({
           <div className="flex gap-2">
             {hasPrev ? (
               <Link
-                href={buildFilterHref(filterBase, { page: String(page - 1) })}
+                href={buildFilterHref(basePath, filterBase, { page: String(page - 1) })}
                 className={cn(
                   buttonVariants({ variant: "outline", size: "sm" }),
                 )}
@@ -779,7 +794,7 @@ export function TestCasesListClient({
             ) : null}
             {hasNext ? (
               <Link
-                href={buildFilterHref(filterBase, { page: String(page + 1) })}
+                href={buildFilterHref(basePath, filterBase, { page: String(page + 1) })}
                 className={cn(
                   buttonVariants({ variant: "outline", size: "sm" }),
                 )}

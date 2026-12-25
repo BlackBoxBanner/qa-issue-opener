@@ -32,6 +32,7 @@ import { Prisma } from "@/generated/prisma/client";
 import {
   getCurrentWorkspace,
   issueInWorkspaceWhere,
+  testCaseInProjectWhere,
   testCaseInWorkspaceWhere,
 } from "@/lib/workspace";
 
@@ -99,13 +100,26 @@ const detailSelect = {
     select: { id: true, name: true, username: true, role: true },
   },
   issue: {
-    select: { id: true, code: true, title: true, status: true },
+    select: {
+      id: true,
+      code: true,
+      title: true,
+      status: true,
+      backlogItem: { select: { projectId: true } },
+    },
   },
   task: {
-    select: { id: true, code: true, title: true, description: true, status: true },
+    select: {
+      id: true,
+      code: true,
+      title: true,
+      description: true,
+      status: true,
+      projectId: true,
+    },
   },
   backlogItem: {
-    select: { id: true, code: true, title: true, kind: true },
+    select: { id: true, code: true, title: true, kind: true, projectId: true },
   },
 } as const;
 
@@ -289,13 +303,18 @@ export async function listTestCases(filters: {
   page?: number;
   taskId?: string;
   backlogItemId?: string;
+  projectId?: string;
 }) {
   const page = Math.max(1, filters.page ?? 1);
   const skip = (page - 1) * PAGE_SIZE;
 
   const workspace = await getCurrentWorkspace();
+  const scopeWhere: Prisma.TestCaseWhereInput = filters.projectId?.trim()
+    ? testCaseInProjectWhere(filters.projectId.trim())
+    : testCaseInWorkspaceWhere(workspace.id);
+  const andConditions: Prisma.TestCaseWhereInput[] = [scopeWhere];
   const where: Prisma.TestCaseWhereInput = {
-    AND: [testCaseInWorkspaceWhere(workspace.id)],
+    AND: andConditions,
   };
   if (
     filters.status &&
@@ -326,11 +345,13 @@ export async function listTestCases(filters: {
   }
   if (filters.q?.trim()) {
     const q = filters.q.trim();
-    where.OR = [
-      { code: { contains: q, mode: "insensitive" } },
-      { title: { contains: q, mode: "insensitive" } },
-      { suite: { contains: q, mode: "insensitive" } },
-    ];
+    andConditions.push({
+      OR: [
+        { code: { contains: q, mode: "insensitive" } },
+        { title: { contains: q, mode: "insensitive" } },
+        { suite: { contains: q, mode: "insensitive" } },
+      ],
+    });
   }
 
   const [rows, total, suites] = await Promise.all([
@@ -343,7 +364,7 @@ export async function listTestCases(filters: {
     }),
     prisma.testCase.count({ where }),
     prisma.testCase.findMany({
-      where: testCaseInWorkspaceWhere(workspace.id),
+      where: scopeWhere,
       select: { suite: true },
       distinct: ["suite"],
       orderBy: { suite: "asc" },
@@ -380,8 +401,15 @@ export async function getTestCaseDetail(user: SessionUser, id: string) {
     throw new ServiceError("Not found", 404);
   }
 
+  const projectId =
+    testCase.backlogItem?.projectId ??
+    testCase.task?.projectId ??
+    testCase.issue?.backlogItem?.projectId ??
+    null;
+
   return {
     ...testCase,
+    projectId,
     testedAt: testCase.testedAt?.toISOString() ?? null,
     createdAt: testCase.createdAt.toISOString(),
     updatedAt: testCase.updatedAt.toISOString(),

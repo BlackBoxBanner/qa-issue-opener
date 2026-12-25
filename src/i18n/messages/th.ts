@@ -256,6 +256,17 @@ const th: Messages = {
     createTitle: "เปิดทิกเก็ต",
     createSubtitle:
       "อธิบายผลลัพธ์ที่ต้องการหรือปัญหาให้ละเอียดพอที่จะรับเรื่องได้",
+    createStepDetailsTitle: "รายละเอียดทิกเก็ต",
+    createStepDetailsHint:
+      "สรุปคำขอหรือปัญหาที่พบ พร้อมระบุบริบทหรือชื่อโมดูลที่เกี่ยวข้อง",
+    createStepImpactHint:
+      "เลือกกลุ่มผู้ได้รับผลกระทบ จำนวน และระดับความรู้สึกของผู้ใช้งาน",
+    createStepMediaHint:
+      "ไม่บังคับ — แนบลิงก์รูปหน้าจอ Wireframe วิดีโอ หรือหมายเหตุเพิ่มเติม",
+    createSidebarTitle: "โปรเจกต์และผู้เกี่ยวข้อง",
+    createSidebarHint:
+      "เลือกโปรเจกต์ที่รับทิกเก็ตนี้ พร้อมระบุผู้ขอและผู้บันทึก",
+    createPeopleLabel: "ผู้เกี่ยวข้อง",
     fieldTitle: "ชื่อ",
     fieldDescription: "รายละเอียด",
     titlePlaceholder: "ควรเกิดอะไรขึ้น หรืออะไรที่เสีย",
@@ -271,12 +282,15 @@ const th: Messages = {
     acknowledgementEffort: "เวลาที่ใช้ตอนรับเรื่อง",
     effortHours: "เวลาทำงาน (ชั่วโมง)",
     effortHoursHint: "เก็บเป็นนาที กรอกเป็นชั่วโมง ทศนิยมหนึ่งตำแหน่งได้",
+    effortMinutes: "{minutes} นาที",
     analysisNotes: "การวิเคราะห์",
     analysisPlaceholder: "พื้นที่ปัญหา โมดูล หรือฟีเจอร์",
     infoRequest: "ขอข้อมูลเพิ่ม",
     infoRequestPlaceholder: "อะไรที่ขาดหรือยังไม่ชัด?",
     requestInfo: "ขอข้อมูลเพิ่ม",
     respondInfo: "ส่งข้อมูลเพิ่ม",
+    respondInfoHint:
+      "อัปเดตรายละเอียดที่ขอเพิ่มเติมด้านบน แล้วส่งกลับเข้าคิวรับเรื่อง",
     respondPlaceholder: "เติมรายละเอียดที่ขาด แล้วส่ง",
     acknowledge: "รับเรื่อง",
     startAcknowledging: "เริ่มรับเรื่อง",
@@ -285,7 +299,19 @@ const th: Messages = {
     acknowledgingInProgress: "{name} กำลังรับเรื่องทิกเก็ตนี้",
     acknowledgingElapsed: "เวลาในเซสชัน",
     acknowledgingSectionTitle: "กำลังรับเรื่อง",
+    acknowledgingReviewTitle: "ตรวจสอบและแก้ไขรายละเอียด",
+    acknowledgingReviewHint:
+      "ตรวจเช็กชื่อ รายละเอียด และผลกระทบก่อนกดรับเรื่องแล้วหรือส่งเข้าแบ็กล็อก",
+    acknowledgingStepLabel: "ขั้นที่ {step}",
+    acknowledgingUnsavedHint:
+      "การแก้ไขที่ยังไม่บันทึกจะถูกบันทึกให้อัตโนมัติเมื่อกดรับเรื่องแล้วหรือส่งเข้าแบ็กล็อก",
+    acknowledgingMediaToggle: "ลิงก์สื่อและหมายเหตุ",
+    acknowledgingMediaCount: "แนบแล้ว {count} รายการ",
+    requestInfoHint:
+      "พักทิกเก็ตนี้และขอรายละเอียดที่ขาดจากผู้เปิดก่อนดำเนินการต่อ",
     triageSectionTitle: "จัดประเภทและส่งเข้าแบ็กล็อก",
+    triageSectionHint:
+      "เลือกว่าจะสร้างเป็น BUG (เหตุการณ์) หรือ PBI (คำขอ) แล้วส่งเข้าแบ็กล็อก",
     acknowledgingEffortAuto:
       "ระบบบันทึกเวลาที่ใช้ตอนรับเรื่องให้อัตโนมัติเมื่อส่งเข้าแบ็กล็อก",
     saveAcknowledgingEdits: "บันทึกการแก้ไข",
@@ -302,7 +328,7 @@ const th: Messages = {
     userStory: "ยูสเซอร์สตอรี่",
     functionalRequirements: "ความต้องการเชิงหน้าที่",
     storyPoints: "สตอรี่พอยต์",
-    effortEstimate: "เวลาทำงานที่ประเมิน (ชั่วโมง)",
+    effortEstimate: "เวลาทำงานที่ประเมิน (นาที)",
     reproductionSteps: "วิธีทำซ้ำ",
     expectedResult: "ผลที่คาด",
     actualResult: "ผลที่เกิด",
@@ -505,9 +531,23 @@ const th: Messages = {
     pbiSectionSpec: "รายละเอียดสเปก",
     pbiSectionEstimate: "การประเมินและขอบเขต",
     pbiSectionOverview: "ภาพรวม",
+    pbiEditHint:
+      "อัปเดตสตอรี่ ข้อกำหนด และการประเมินให้ครบถ้วนเพื่อให้ทีมวางแผน PBI นี้ได้",
+    bugEditHint:
+      "ระบุวิธีทำซ้ำ ผลที่คาดกับผลที่เกิดจริง และสถานะล่าสุดของบั๊ก",
+    bugSectionRepro: "วิธีทำซ้ำและผลลัพธ์",
+    bugSectionStatus: "สถานะและผู้รับผิดชอบ",
     createPbiTitle: "สร้าง PBI ใหม่",
     createPbiSubtitle:
       "ระบุ User Story เกณฑ์การยอมรับ ขอบเขต และการประเมินงาน",
+    createPbiOverviewHint:
+      "ตั้งชื่อรายการ สรุปปัญหาที่แก้ไข และเขียน User Story ถ้ามี",
+    createPbiRequirementsHint:
+      "ไม่บังคับ — เชื่อมกับ Functional Requirement ที่มีอยู่หรือสร้างใหม่ได้ทันที",
+    createPbiSpecHint:
+      "ไม่บังคับ — ระบุข้อกำหนด เกณฑ์การยอมรับ สิ่งที่ไม่รวม และลิงก์อ้างอิง",
+    createPbiEstimateHint:
+      "กำหนดขอบเขต ความรุนแรง พอยต์ เวลาประเมิน และเอปิกก่อนสร้าง",
     newEpicInline: "สร้างเอปิกใหม่",
     summaryTotal: "ทั้งหมด",
     summaryNeedsAction: "ต้องดำเนินการ",
@@ -567,6 +607,8 @@ const th: Messages = {
     create: "สร้างสปรินต์",
     createSingle: "สร้างสปรินต์เดี่ยว",
     editDetails: "แก้ไขรายละเอียดสปรินต์",
+    editDetailsHint:
+      "ปรับชื่อและเป้าหมายสปรินต์ก่อนเริ่มสปรินต์นี้",
     closeConfirmTitle: "ปิด {name}?",
     closeConfirmBody:
       "งานที่เสร็จ {doneCount} รายการจะบันทึกไว้กับสปรินต์นี้ ส่วนงานที่ยังไม่เสร็จ {unfinishedCount} รายการจะย้ายไปที่ {destination}",
@@ -684,13 +726,13 @@ const th: Messages = {
     },
     columnCount: "{count}",
     fieldBacklog: "รายการแบ็กล็อก",
-    fieldDevEffort: "เวลาทำงานของนักพัฒนา (ชั่วโมง)",
-    fieldQaEffort: "เวลาทำงานของ QA (ชั่วโมง)",
+    fieldDevEffort: "เวลาทำงานของนักพัฒนา (นาที)",
+    fieldQaEffort: "เวลาทำงานของ QA (นาที)",
     effortHours: "{hours} ชม.",
     effortEmpty: "ยังไม่บันทึก",
     qaHandoffTitle: "ส่งให้ QA",
     qaHandoffHint:
-      "ย้ายงานนี้ไปสถานะส่ง QA หลังพัฒนาเสร็จ บันทึกเวลาทำงานของนักพัฒนาเป็นชั่วโมงได้",
+      "ย้ายงานนี้ไปสถานะส่ง QA หลังพัฒนาเสร็จ บันทึกเวลาทำงานของนักพัฒนาเป็นนาทีได้",
     handoffToQa: "ส่งให้ QA",
     qaResultTitle: "ผล QA",
     qaResultHint:
@@ -798,10 +840,14 @@ const th: Messages = {
     markShipped: "ทำเครื่องหมายว่าปล่อยแล้ว",
     markCancelled: "ยกเลิกรีลีส",
     assign: "มอบหมาย",
+    assignSelected: "มอบหมายที่เลือก ({count})",
+    selectedCount: "เลือกแล้ว {count} รายการ",
+    clearSelection: "ล้างการเลือก",
+    selectAllItems: "เลือกรายการแบ็กล็อกที่เสร็จทั้งหมด",
     unassign: "นำออก",
     shipConfirmTitle: "ทำเครื่องหมายว่ารีลีสปล่อยแล้ว?",
     shipConfirmBody:
-      "รีลีสที่ปล่อยแล้วจะล็อกการติดตามของงานที่มอบหมายไว้ และนำออกภายหลังไม่ได้",
+      "รีลีสที่ปล่อยแล้วจะล็อกการติดตามของงานที่มอบหมายไว้ และเปลี่ยนสถานะรายการแบ็กล็อกที่เชื่อมอยู่ (ยกเว้นรายการที่ปิดแล้ว) เป็นแก้ไขแล้วอัตโนมัติ",
     cancelConfirmTitle: "ยกเลิกรีลีสนี้?",
     cancelConfirmBody: "รีลีสที่ยกเลิกจะมอบหมายงานใหม่ไม่ได้",
     assignedItems: "รายการแบ็กล็อก ({count})",
@@ -817,6 +863,8 @@ const th: Messages = {
     noCandidateItems: "ไม่มีรายการแบ็กล็อกที่เสร็จแล้วยังไม่ถูกมอบหมาย",
     fieldRelease: "รีลีส",
     noRelease: "ไม่มีรีลีส",
+    editDateHint:
+      "ปรับวันที่เป้าหมายได้ระหว่างที่รีลีสยังอยู่ในสถานะวางแผน",
   },
 
   issues: {
@@ -1188,9 +1236,10 @@ const th: Messages = {
     filterAllReleases: "ทุกรีลีส",
     effortTitle: "เวลาทำงาน",
     effortSubtitle:
-      "ชั่วโมงตอนรับเรื่อง นักพัฒนา และ QA เก็บเป็นนาที แสดงเป็นชั่วโมง",
+      "เวลาตอนรับเรื่อง นักพัฒนา และ QA บันทึกและแสดงเป็นนาที",
     effortTotal: "รวม",
     effortHours: "{hours} ชม.",
+    effortMinutes: "{minutes} นาที",
     effortCount: "{count} รายการ",
     effortEmpty: "ยังไม่มีบันทึกเวลาทำงานในช่วงตัวกรองนี้",
     byRole: "ตามบทบาท",

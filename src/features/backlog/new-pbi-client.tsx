@@ -3,13 +3,11 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
+  AlertCircle,
   Check,
-  FileText,
   Layers,
-  Link2,
   Plus,
   Search,
-  Sparkles,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -17,6 +15,11 @@ import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { MediaUrlsField, cleanMediaUrls } from "@/components/media-urls-field";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  FormCardBody,
+  FormCardHeader,
+  formCardClassName,
+} from "@/components/ui/form-card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/page-header";
@@ -87,7 +90,7 @@ export function NewPbiClient({
   const [scope, setScope] = useState<AppIssueScope | "">("");
   const [severity, setSeverity] = useState("");
   const [storyPoints, setStoryPoints] = useState("");
-  const [effortHours, setEffortHours] = useState("");
+  const [effortMinutes, setEffortMinutes] = useState("");
   const [epicId, setEpicId] = useState("");
 
   const [inlineEpicOpen, setInlineEpicOpen] = useState(false);
@@ -237,7 +240,7 @@ export function NewPbiClient({
     if (title.trim().length < 3) return;
     setPending(true);
     setError(null);
-    const hours = effortHours.trim();
+    const minutes = effortMinutes.trim();
     try {
       const res = await fetch(`/api/projects/${project.id}/backlog`, {
         method: "POST",
@@ -253,7 +256,9 @@ export function NewPbiClient({
             nonFunctionalRequirements.trim() || undefined,
           outOfScope: outOfScope.trim() || undefined,
           storyPoints: storyPoints ? Number(storyPoints) : undefined,
-          effortEstimateHours: hours ? Number.parseFloat(hours) : undefined,
+          effortEstimateHours: minutes
+            ? Number.parseInt(minutes, 10) / 60
+            : undefined,
           severity: severity || undefined,
           scope: scope || undefined,
           mediaUrls: cleanMediaUrls(mediaUrls),
@@ -306,6 +311,17 @@ export function NewPbiClient({
         description={t("backlog.createPbiSubtitle")}
       />
 
+      {error ? (
+        <div
+          role="alert"
+          aria-live="polite"
+          className="flex items-start gap-2 rounded-[var(--radius-panel)] border border-[var(--danger)] bg-[color-mix(in_srgb,var(--danger)_8%,var(--panel))] px-3.5 py-2.5 text-[13px] text-[var(--danger)]"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{error}</span>
+        </div>
+      ) : null}
+
       <form
         onSubmit={onSubmit}
         className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start"
@@ -313,71 +329,73 @@ export function NewPbiClient({
         {/* Main content column */}
         <div className="space-y-5">
           {/* Card 1: Overview */}
-          <section className="space-y-4 rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] p-5">
-            <div className="flex items-center gap-2 border-b border-[var(--border)] pb-3">
-              <Sparkles
-                className="h-4 w-4 text-[var(--primary)]"
-                aria-hidden="true"
-              />
-              <h2 className="text-[13px] font-semibold text-[var(--ink)]">
-                {t("backlog.pbiSectionOverview")}
-              </h2>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="pbi-title" required>
-                {t("backlog.fieldTitle")}
-              </Label>
-              <Input
-                id="pbi-title"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                required
-                minLength={3}
-                maxLength={160}
-                className="text-[14px]"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="pbi-description">
-                {t("backlog.fieldDescription")}
-              </Label>
-              <Textarea
-                id="pbi-description"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                rows={4}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="pbi-story">{t("tickets.userStory")}</Label>
-              <Textarea
-                id="pbi-story"
-                value={userStory}
-                onChange={(e) => setUserStory(e.target.value)}
-                rows={3}
-              />
-            </div>
+          <section className={formCardClassName()}>
+            <FormCardHeader
+              stepLabel={t("tickets.acknowledgingStepLabel", { step: "1" })}
+              title={t("backlog.pbiSectionOverview")}
+              description={t("backlog.createPbiOverviewHint")}
+            />
+            <FormCardBody className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="pbi-title" required>
+                  {t("backlog.fieldTitle")}
+                </Label>
+                <Input
+                  id="pbi-title"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  required
+                  minLength={3}
+                  maxLength={160}
+                  className="text-[14px]"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="pbi-description">
+                  {t("backlog.fieldDescription")}
+                </Label>
+                <Textarea
+                  id="pbi-description"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  rows={4}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="pbi-story">{t("tickets.userStory")}</Label>
+                <Textarea
+                  id="pbi-story"
+                  value={userStory}
+                  onChange={(e) => setUserStory(e.target.value)}
+                  rows={3}
+                />
+              </div>
+            </FormCardBody>
           </section>
 
           {/* Card 2: Connect Functional Requirements */}
-          <section className="space-y-4 rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
-              <div className="flex items-center gap-2">
-                <Link2
-                  className="h-4 w-4 text-[var(--primary)]"
-                  aria-hidden="true"
-                />
-                <h2 className="text-[13px] font-semibold text-[var(--ink)]">
-                  {t("requirements.linkedSectionTitle")}
-                </h2>
-                {selectedReqIds.length > 0 ? (
-                  <span className="rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--primary)]">
-                    {selectedReqIds.length}
+          <section className={formCardClassName()}>
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-5 py-3.5">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex shrink-0 items-center rounded-[var(--radius-chip)] bg-[var(--primary-soft)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--primary)]">
+                    {t("tickets.acknowledgingStepLabel", { step: "2" })}
                   </span>
-                ) : null}
+                  <h2 className="text-[13px] font-semibold text-[var(--ink)]">
+                    {t("requirements.linkedSectionTitle")}
+                  </h2>
+                  {selectedReqIds.length > 0 ? (
+                    <span className="rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--primary)]">
+                      {selectedReqIds.length}
+                    </span>
+                  ) : null}
+                </div>
+                <p className="mt-0.5 text-[12px] text-[var(--muted)]">
+                  {t("backlog.createPbiRequirementsHint")}
+                </p>
               </div>
               <div
-                className="inline-flex items-center gap-0.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] p-0.5"
+                className="inline-flex items-center gap-0.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--panel)] p-0.5"
                 role="tablist"
                 aria-label={t("requirements.linkedSectionTitle")}
               >
@@ -389,7 +407,7 @@ export function NewPbiClient({
                   className={cn(
                     "rounded-[calc(var(--radius-control)-2px)] px-2.5 py-1 text-[12px] font-medium transition-colors",
                     reqMode === "select"
-                      ? "bg-[var(--panel)] text-[var(--primary)] shadow-xs"
+                      ? "bg-[var(--primary-soft)] text-[var(--primary)]"
                       : "text-[var(--muted)] hover:text-[var(--ink)]",
                   )}
                 >
@@ -403,7 +421,7 @@ export function NewPbiClient({
                   className={cn(
                     "inline-flex items-center gap-1 rounded-[calc(var(--radius-control)-2px)] px-2.5 py-1 text-[12px] font-medium transition-colors",
                     reqMode === "create"
-                      ? "bg-[var(--panel)] text-[var(--primary)] shadow-xs"
+                      ? "bg-[var(--primary-soft)] text-[var(--primary)]"
                       : "text-[var(--muted)] hover:text-[var(--ink)]",
                   )}
                 >
@@ -412,6 +430,8 @@ export function NewPbiClient({
                 </button>
               </div>
             </div>
+
+            <FormCardBody className="space-y-4">
 
             {/* Selected FR chips */}
             {selectedReqs.length > 0 ? (
@@ -594,87 +614,87 @@ export function NewPbiClient({
                 {t("requirements.emptyFirst")}
               </p>
             )}
+            </FormCardBody>
           </section>
 
           {/* Card 3: Specification */}
-          <section className="space-y-4 rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] p-5">
-            <div className="flex items-center gap-2 border-b border-[var(--border)] pb-3">
-              <FileText
-                className="h-4 w-4 text-[var(--primary)]"
-                aria-hidden="true"
-              />
-              <h2 className="text-[13px] font-semibold text-[var(--ink)]">
-                {t("backlog.pbiSectionSpec")}
-              </h2>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="pbi-fr">
-                {t("tickets.functionalRequirements")}
-              </Label>
-              <Textarea
-                id="pbi-fr"
-                value={functionalRequirements}
-                onChange={(e) => setFunctionalRequirements(e.target.value)}
-                rows={4}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="pbi-ac">{t("backlog.acceptanceCriteria")}</Label>
-              <Textarea
-                id="pbi-ac"
-                value={acceptanceCriteria}
-                onChange={(e) => setAcceptanceCriteria(e.target.value)}
-                placeholder={t("backlog.acceptanceCriteriaPlaceholder")}
-                rows={4}
-              />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+          <section className={formCardClassName()}>
+            <FormCardHeader
+              stepLabel={t("tickets.acknowledgingStepLabel", { step: "3" })}
+              title={t("backlog.pbiSectionSpec")}
+              description={t("backlog.createPbiSpecHint")}
+            />
+            <FormCardBody className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="pbi-nfr">
-                  {t("backlog.nonFunctionalRequirements")}
+                <Label htmlFor="pbi-fr">
+                  {t("tickets.functionalRequirements")}
                 </Label>
                 <Textarea
-                  id="pbi-nfr"
-                  value={nonFunctionalRequirements}
-                  onChange={(e) =>
-                    setNonFunctionalRequirements(e.target.value)
-                  }
-                  placeholder={t("backlog.nonFunctionalRequirementsPlaceholder")}
-                  rows={3}
+                  id="pbi-fr"
+                  value={functionalRequirements}
+                  onChange={(e) => setFunctionalRequirements(e.target.value)}
+                  rows={4}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="pbi-oos">{t("backlog.outOfScope")}</Label>
+                <Label htmlFor="pbi-ac">
+                  {t("backlog.acceptanceCriteria")}
+                </Label>
                 <Textarea
-                  id="pbi-oos"
-                  value={outOfScope}
-                  onChange={(e) => setOutOfScope(e.target.value)}
-                  placeholder={t("backlog.outOfScopePlaceholder")}
-                  rows={3}
+                  id="pbi-ac"
+                  value={acceptanceCriteria}
+                  onChange={(e) => setAcceptanceCriteria(e.target.value)}
+                  placeholder={t("backlog.acceptanceCriteriaPlaceholder")}
+                  rows={4}
                 />
               </div>
-            </div>
-            <MediaUrlsField
-              urls={mediaUrls}
-              onChange={setMediaUrls}
-              label={t("backlog.designLinks")}
-              showPolicyHints={false}
-            />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="pbi-nfr">
+                    {t("backlog.nonFunctionalRequirements")}
+                  </Label>
+                  <Textarea
+                    id="pbi-nfr"
+                    value={nonFunctionalRequirements}
+                    onChange={(e) =>
+                      setNonFunctionalRequirements(e.target.value)
+                    }
+                    placeholder={t(
+                      "backlog.nonFunctionalRequirementsPlaceholder",
+                    )}
+                    rows={3}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="pbi-oos">{t("backlog.outOfScope")}</Label>
+                  <Textarea
+                    id="pbi-oos"
+                    value={outOfScope}
+                    onChange={(e) => setOutOfScope(e.target.value)}
+                    placeholder={t("backlog.outOfScopePlaceholder")}
+                    rows={3}
+                  />
+                </div>
+              </div>
+              <MediaUrlsField
+                urls={mediaUrls}
+                onChange={setMediaUrls}
+                label={t("backlog.designLinks")}
+                showPolicyHints={false}
+              />
+            </FormCardBody>
           </section>
         </div>
 
         {/* Sticky sidebar column */}
         <aside className="space-y-4 lg:sticky lg:top-4">
-          <section className="space-y-4 rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] p-4">
-            <div className="flex items-center gap-2 border-b border-[var(--border)] pb-2.5">
-              <Layers
-                className="h-4 w-4 text-[var(--primary)]"
-                aria-hidden="true"
-              />
-              <h2 className="text-[12px] font-semibold uppercase tracking-wide text-[var(--muted)]">
-                {t("backlog.pbiSectionEstimate")}
-              </h2>
-            </div>
+          <section className={formCardClassName()}>
+            <FormCardHeader
+              icon={<Layers className="h-3.5 w-3.5" />}
+              title={t("backlog.pbiSectionEstimate")}
+              description={t("backlog.createPbiEstimateHint")}
+            />
+            <FormCardBody className="space-y-4 p-4">
 
             <div className="space-y-1.5">
               <Label htmlFor="pbi-scope">{t("issues.colScope")}</Label>
@@ -753,11 +773,11 @@ export function NewPbiClient({
               <Input
                 id="pbi-effort"
                 type="number"
-                min={0.1}
-                max={168}
-                step={0.1}
-                value={effortHours}
-                onChange={(e) => setEffortHours(e.target.value)}
+                min={1}
+                max={10080}
+                step={1}
+                value={effortMinutes}
+                onChange={(e) => setEffortMinutes(e.target.value)}
               />
             </div>
 
@@ -826,34 +846,29 @@ export function NewPbiClient({
                 </SelectContent>
               </Select>
             </div>
+            </FormCardBody>
+
+            <div className="space-y-2 border-t border-[var(--border)] bg-[var(--surface)] p-4">
+              <dl className="mb-1 flex items-center justify-between text-[12px] text-[var(--muted)]">
+                <dt>{t("requirements.linkedSectionTitle")}</dt>
+                <dd className="font-semibold tabular-nums text-[var(--ink)]">
+                  {selectedReqIds.length}
+                </dd>
+              </dl>
+              <Button type="submit" disabled={pending} className="w-full">
+                {pending ? t("common.creating") : t("backlog.newPbi")}
+              </Button>
+              <HoverPrefetchLink
+                href={backlogHref}
+                className={buttonVariants({
+                  variant: "secondary",
+                  className: "w-full",
+                })}
+              >
+                {t("common.cancel")}
+              </HoverPrefetchLink>
+            </div>
           </section>
-
-          {error ? (
-            <p role="alert" className="text-[13px] text-[var(--danger)]">
-              {error}
-            </p>
-          ) : null}
-
-          <div className="space-y-2 rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--surface)] p-4">
-            <dl className="mb-3 flex items-center justify-between text-[12px] text-[var(--muted)]">
-              <dt>{t("requirements.linkedSectionTitle")}</dt>
-              <dd className="font-semibold tabular-nums text-[var(--ink)]">
-                {selectedReqIds.length}
-              </dd>
-            </dl>
-            <Button type="submit" disabled={pending} className="w-full">
-              {pending ? t("common.creating") : t("backlog.newPbi")}
-            </Button>
-            <HoverPrefetchLink
-              href={backlogHref}
-              className={buttonVariants({
-                variant: "secondary",
-                className: "w-full",
-              })}
-            >
-              {t("common.cancel")}
-            </HoverPrefetchLink>
-          </div>
         </aside>
       </form>
     </div>

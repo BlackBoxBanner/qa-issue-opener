@@ -43,14 +43,14 @@ export type DashboardRecentIssue = {
 };
 
 const STATUS_ACCENT: Record<AppIssueStatus, string> = {
-  OPEN: "#87909e",
-  IN_PROGRESS: "#1d4ed8",
-  DEPLOY_PENDING: "#fdab3d",
-  READY_TO_SHIP: "#579bfc",
-  SENT_BACK_TO_QA: "#f5c542",
-  RESOLVED: "#2ecd6f",
-  CLOSED: "#64748b",
-  REOPENED: "#e8384f",
+  OPEN: "var(--mark-open)",
+  IN_PROGRESS: "var(--mark-progress)",
+  DEPLOY_PENDING: "var(--mark-deploy)",
+  READY_TO_SHIP: "var(--mark-ready)",
+  SENT_BACK_TO_QA: "var(--mark-sent)",
+  RESOLVED: "var(--mark-resolved)",
+  CLOSED: "var(--mark-closed)",
+  REOPENED: "var(--mark-reopened)",
 };
 
 export function DashboardLoadingFallback() {
@@ -168,16 +168,16 @@ export function DashboardClient({
                 {t("dashboard.readyToPullHint")}
               </p>
             </div>
-            <div className="-mx-3 overflow-hidden border border-[var(--border)] sm:-mx-5 lg:-mx-6">
+            <div className="overflow-hidden rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)]">
               {unpulledSprintItems.length === 0 ? (
-                <p className="p-5 text-sm text-[var(--muted)]">
+                <p className="p-4 text-[13px] text-[var(--muted)]">
                   {t("dashboard.readyToPullEmpty")}
                 </p>
               ) : (
                 unpulledSprintItems.map((item) => (
                   <div
                     key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-4 py-3 last:border-b-0 sm:px-5"
+                    className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-4 py-3 last:border-b-0"
                   >
                     <div className="min-w-0">
                       <p className="font-medium text-[var(--ink)]">
@@ -212,9 +212,9 @@ export function DashboardClient({
                 {t("dashboard.myWorkHint")}
               </p>
             </div>
-            <div className="-mx-3 overflow-hidden border border-[var(--border)] sm:-mx-5 lg:-mx-6">
+            <div className="overflow-hidden rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)]">
               {developerMyWorkTasks.length === 0 ? (
-                <p className="p-5 text-sm text-[var(--muted)]">
+                <p className="p-4 text-[13px] text-[var(--muted)]">
                   {t("dashboard.myWorkEmpty")}
                 </p>
               ) : (
@@ -222,7 +222,7 @@ export function DashboardClient({
                   <HoverPrefetchLink
                     key={task.id}
                     href={`/tasks/${task.id}`}
-                    className="flex min-w-0 flex-col gap-2 border-b border-[var(--border)] px-4 py-4 transition-colors last:border-b-0 hover:bg-[var(--grid-hover)] sm:flex-row sm:items-start sm:justify-between sm:px-5"
+                    className="flex min-w-0 flex-col gap-2 border-b border-[var(--border)] px-4 py-3 transition-colors last:border-b-0 hover:bg-[var(--grid-hover)] sm:flex-row sm:items-start sm:justify-between"
                   >
                     <div className="min-w-0 flex-1">
                       <p className="break-words font-medium text-[var(--ink)]">
@@ -286,7 +286,7 @@ export function DashboardClient({
               href="/backlog"
               hint={t("dashboard.unassignedHint")}
               featured={featured === "unassigned"}
-              accentDot="#e8384f"
+              accentDot="var(--mark-reopened)"
             />
             {isQa ? (
               <ActionCountTile
@@ -294,7 +294,7 @@ export function DashboardClient({
                 value={createdByMe}
                 href="/tickets?scope=my"
                 featured={featured === "mine"}
-                accentDot="#2ecd6f"
+                accentDot="var(--mark-resolved)"
               />
             ) : isPm ? (
               <ActionCountTile
@@ -302,7 +302,7 @@ export function DashboardClient({
                 value={total}
                 href="/backlog"
                 hint={t("dashboard.allIssuesHint")}
-                accentDot="#1d4ed8"
+                accentDot="var(--mark-progress)"
               />
             ) : isDeveloper ? (
               <ActionCountTile
@@ -310,7 +310,7 @@ export function DashboardClient({
                 value={developerMyWorkTasks.length + unpulledSprintItems.length}
                 href="/board"
                 hint={t("dashboard.viewBoardHint")}
-                accentDot="#579bfc"
+                accentDot="var(--mark-ready)"
               />
             ) : (
               <ActionCountTile
@@ -319,7 +319,7 @@ export function DashboardClient({
                 href="/backlog"
                 hint={t("dashboard.assignedHint")}
                 featured={featured === "assigned"}
-                accentDot="#579bfc"
+                accentDot="var(--mark-ready)"
               />
             )}
             {!isQa && !isPm && overdueAssignedToMe > 0 ? (
@@ -328,7 +328,7 @@ export function DashboardClient({
                 value={overdueAssignedToMe}
                 href="/backlog"
                 hint={t("dashboard.overdueAssignedHint")}
-                accentDot="#e8384f"
+                accentDot="var(--mark-reopened)"
               />
             ) : null}
             {isPm && overdueWorkspace > 0 ? (
@@ -337,7 +337,7 @@ export function DashboardClient({
                 value={overdueWorkspace}
                 href="/backlog"
                 hint={t("dashboard.overdueWorkspaceHint")}
-                accentDot="#e8384f"
+                accentDot="var(--mark-reopened)"
               />
             ) : null}
             {!isDeveloper
@@ -366,9 +366,9 @@ export function DashboardClient({
               {t("dashboard.activeSprintTasksHint")}
             </p>
           </div>
-          <div className="-mx-3 overflow-hidden border border-[var(--border)] sm:-mx-5 lg:-mx-6">
+          <div className="overflow-hidden rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)]">
             {activeSprintTasks.length === 0 ? (
-              <p className="p-5 text-sm text-[var(--muted)]">
+              <p className="p-4 text-[13px] text-[var(--muted)]">
                 {t("dashboard.activeSprintTasksEmpty")}
               </p>
             ) : (
@@ -376,7 +376,7 @@ export function DashboardClient({
                 <HoverPrefetchLink
                   key={task.id}
                   href={`/tasks/${task.id}`}
-                  className="flex min-w-0 flex-col gap-2 border-b border-[var(--border)] px-4 py-4 transition-colors last:border-b-0 hover:bg-[var(--grid-hover)] sm:flex-row sm:items-start sm:justify-between sm:px-5"
+                  className="flex min-w-0 flex-col gap-2 border-b border-[var(--border)] px-4 py-3 transition-colors last:border-b-0 hover:bg-[var(--grid-hover)] sm:flex-row sm:items-start sm:justify-between"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="break-words font-medium text-[var(--ink)]">
@@ -418,9 +418,9 @@ export function DashboardClient({
               {t("dashboard.recentSubtitle")}
             </p>
           </div>
-          <div className="-mx-3 overflow-hidden border border-[var(--border)] sm:-mx-5 lg:-mx-6">
+          <div className="overflow-hidden rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)]">
             {recent.length === 0 ? (
-              <p className="p-5 text-sm text-[var(--muted)]">
+              <p className="p-4 text-[13px] text-[var(--muted)]">
                 {t("dashboard.emptyQueue")}
               </p>
             ) : (
@@ -428,7 +428,7 @@ export function DashboardClient({
                 <HoverPrefetchLink
                   key={issue.id}
                   href={`/backlog/${issue.id}`}
-                  className="flex min-w-0 flex-col gap-2 border-b border-[var(--border)] px-4 py-4 transition-colors last:border-b-0 hover:bg-[var(--grid-hover)] sm:flex-row sm:items-start sm:justify-between sm:px-5"
+                  className="flex min-w-0 flex-col gap-2 border-b border-[var(--border)] px-4 py-3 transition-colors last:border-b-0 hover:bg-[var(--grid-hover)] sm:flex-row sm:items-start sm:justify-between"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="break-words font-medium text-[var(--ink)]">

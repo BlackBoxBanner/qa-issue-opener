@@ -22,26 +22,26 @@ export function ActionCountTile({
   const body = (
     <div
       className={cn(
-        "flex items-center justify-between gap-3 px-1 py-2 transition-colors",
+        "flex items-center justify-between gap-3 px-3 py-2.5 transition-colors",
         href && "hover:bg-[var(--grid-hover)]",
-        featured && "bg-[var(--hover)]",
-        quiet && "py-1.5",
+        featured && "bg-[var(--primary-soft)]/50",
+        quiet && "py-2",
       )}
     >
       <div className="min-w-0">
-        <p className="flex min-w-0 items-center gap-2 text-[13px] text-[var(--ink)]">
+        <p className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-[var(--ink)]">
           <span
             aria-hidden
-            className="h-1.5 w-1.5 shrink-0 rounded-full"
+            className="h-2 w-2 shrink-0 rounded-full"
             style={{ backgroundColor: accentDot ?? "var(--border-strong)" }}
           />
           <span className="truncate">{label}</span>
         </p>
         {hint ? (
-          <p className="truncate pl-3.5 text-[12px] text-[var(--muted)]">{hint}</p>
+          <p className="truncate pl-4 text-[12px] text-[var(--muted)]">{hint}</p>
         ) : null}
       </div>
-      <p className="shrink-0 text-[13px] font-medium tabular-nums text-[var(--ink)]">
+      <p className="shrink-0 rounded-[var(--radius-chip)] bg-[var(--surface)] px-2 py-0.5 text-[12px] font-semibold tabular-nums text-[var(--ink)]">
         {value}
       </p>
     </div>
@@ -54,7 +54,7 @@ export function ActionCountTile({
   );
 }
 
-/** Compact count list. `columns` is kept so existing callers still compile. */
+/** Clean bordered count list. `columns` is kept so existing callers still compile. */
 export function BorderedGrid({
   children,
   className,
@@ -66,7 +66,7 @@ export function BorderedGrid({
   return (
     <div
       className={cn(
-        "divide-y divide-[var(--border)] border-y border-[var(--border)]",
+        "divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)]",
         className,
       )}
     >

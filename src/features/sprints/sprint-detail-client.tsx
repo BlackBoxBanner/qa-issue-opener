@@ -11,6 +11,12 @@ import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import {
+  FormCardBody,
+  FormCardFooter,
+  FormCardHeader,
+  formCardClassName,
+} from "@/components/ui/form-card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/page-header";
@@ -245,92 +251,109 @@ export function SprintDetailClient({
       ) : null}
 
       {editingMeta && canPlan && sprint.state === "PLANNED" ? (
-        <form
-          onSubmit={onSaveMeta}
-          className="max-w-xl space-y-3 rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--surface)] p-3"
-        >
-          <div className="space-y-1.5">
-            <Label htmlFor="sprint-edit-name">{t("sprints.colName")}</Label>
-            <Input
-              id="sprint-edit-name"
-              value={editName}
-              onChange={(e) => setEditName(e.target.value)}
-              required
-              maxLength={80}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="sprint-edit-goal">{t("sprints.fieldGoal")}</Label>
-            <Input
-              id="sprint-edit-goal"
-              value={editGoal}
-              onChange={(e) => setEditGoal(e.target.value)}
-              maxLength={500}
-            />
-          </div>
-          <Button type="submit" size="sm" disabled={pending}>
-            {pending ? t("common.saving") : t("common.saveChanges")}
-          </Button>
+        <form onSubmit={onSaveMeta} className={formCardClassName("max-w-xl")}>
+          <FormCardHeader
+            title={t("sprints.editDetails")}
+            description={t("sprints.editDetailsHint")}
+          />
+          <FormCardBody className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="sprint-edit-name">{t("sprints.colName")}</Label>
+              <Input
+                id="sprint-edit-name"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                required
+                maxLength={80}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="sprint-edit-goal">{t("sprints.fieldGoal")}</Label>
+              <Input
+                id="sprint-edit-goal"
+                value={editGoal}
+                onChange={(e) => setEditGoal(e.target.value)}
+                maxLength={500}
+              />
+            </div>
+          </FormCardBody>
+          <FormCardFooter>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={pending}
+              onClick={() => setEditingMeta(false)}
+            >
+              {t("common.cancel")}
+            </Button>
+            <Button type="submit" size="sm" disabled={pending}>
+              {pending ? t("common.saving") : t("common.saveChanges")}
+            </Button>
+          </FormCardFooter>
         </form>
       ) : null}
 
       {canPlan && sprint.state !== "CLOSED" ? (
-        <form
-          onSubmit={onClose}
-          className="flex max-w-2xl flex-col gap-3 rounded-[var(--radius-panel)] border border-[var(--border)] p-3"
-        >
-          <p className="text-[13px] font-medium">{t("sprints.closeTitle")}</p>
-          <p className="text-[12px] text-[var(--muted)]">
-            {t("sprints.closeHint")}
-          </p>
-          <div className="space-y-1.5">
-            <Label htmlFor="unfinished">{t("sprints.unfinished")}</Label>
-            <Select
-              value={unfinished}
-              onValueChange={(value) =>
-                setUnfinished(value as "backlog" | "planned_sprint")
-              }
-            >
-              <SelectTrigger id="unfinished">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="backlog">
-                  {t("sprints.unfinishedBacklog")}
-                </SelectItem>
-                <SelectItem
-                  value="planned_sprint"
-                  disabled={plannedSprints.length === 0}
-                >
-                  {t("sprints.unfinishedPlanned")}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          {unfinished === "planned_sprint" ? (
+        <form onSubmit={onClose} className={formCardClassName("max-w-2xl")}>
+          <FormCardHeader
+            title={t("sprints.closeTitle")}
+            description={t("sprints.closeHint")}
+          />
+          <FormCardBody className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="target-sprint">{t("sprints.targetSprint")}</Label>
+              <Label htmlFor="unfinished">{t("sprints.unfinished")}</Label>
               <Select
-                value={targetSprintId}
-                onValueChange={setTargetSprintId}
-                disabled={plannedSprints.length === 0}
+                value={unfinished}
+                onValueChange={(value) =>
+                  setUnfinished(value as "backlog" | "planned_sprint")
+                }
               >
-                <SelectTrigger id="target-sprint">
-                  <SelectValue placeholder={t("sprints.noPlannedSprint")} />
+                <SelectTrigger id="unfinished">
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {plannedSprints.map((row) => (
-                    <SelectItem key={row.id} value={row.id}>
-                      {row.name}
-                    </SelectItem>
-                  ))}
+                  <SelectItem value="backlog">
+                    {t("sprints.unfinishedBacklog")}
+                  </SelectItem>
+                  <SelectItem
+                    value="planned_sprint"
+                    disabled={plannedSprints.length === 0}
+                  >
+                    {t("sprints.unfinishedPlanned")}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
-          ) : null}
-          <Button type="submit" variant="secondary" disabled={pending}>
-            {t("sprints.close")}
-          </Button>
+            {unfinished === "planned_sprint" ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="target-sprint">
+                  {t("sprints.targetSprint")}
+                </Label>
+                <Select
+                  value={targetSprintId}
+                  onValueChange={setTargetSprintId}
+                  disabled={plannedSprints.length === 0}
+                >
+                  <SelectTrigger id="target-sprint">
+                    <SelectValue placeholder={t("sprints.noPlannedSprint")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {plannedSprints.map((row) => (
+                      <SelectItem key={row.id} value={row.id}>
+                        {row.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : null}
+          </FormCardBody>
+          <FormCardFooter>
+            <Button type="submit" variant="secondary" disabled={pending}>
+              {t("sprints.close")}
+            </Button>
+          </FormCardFooter>
         </form>
       ) : null}
 

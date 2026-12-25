@@ -19,4 +19,5 @@ export function revalidateIssueCaches() {
 
 export function revalidateTestCaseCaches() {
   revalidatePath("/test-cases");
+  revalidatePath("/projects/[id]/test-cases", "page");
 }

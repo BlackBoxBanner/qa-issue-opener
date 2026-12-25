@@ -164,7 +164,9 @@ export function NewTestCaseForm({
   return (
     <div className="min-w-0 w-full max-w-none space-y-5">
       <Breadcrumbs
-        items={[{ href: "/test-cases", label: t("testCases.breadcrumb") }]}
+        items={[
+          { href: returnTo || "/test-cases", label: t("testCases.breadcrumb") },
+        ]}
       />
 
       <PageHeader

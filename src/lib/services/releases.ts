@@ -391,26 +391,53 @@ export async function updateRelease(
   const releaseDate = input.releaseDate
     ? parseRequiredDate(input.releaseDate, "Release date")
     : undefined;
+  const isShipping = input.status === "SHIPPED" && existing.status !== "SHIPPED";
 
-  const release = await prisma.release.update({
-    where: { id },
-    data: {
-      ...(input.name !== undefined ? { name: input.name } : {}),
-      ...(releaseDate !== undefined ? { releaseDate } : {}),
-      ...(input.status !== undefined ? { status: input.status } : {}),
-    },
-    include: {
-      project: { select: { id: true, key: true, name: true, status: true } },
-    },
-  });
+  const linkedItemIds = isShipping
+    ? (
+        await prisma.backlogItem.findMany({
+          where: { releaseId: id, status: { not: "CLOSED" } },
+          select: { id: true },
+        })
+      ).map((row) => row.id)
+    : [];
+
+  const [release] = await prisma.$transaction([
+    prisma.release.update({
+      where: { id },
+      data: {
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(releaseDate !== undefined ? { releaseDate } : {}),
+        ...(input.status !== undefined ? { status: input.status } : {}),
+      },
+      include: {
+        project: { select: { id: true, key: true, name: true, status: true } },
+      },
+    }),
+    ...(linkedItemIds.length > 0
+      ? [
+          prisma.backlogItem.updateMany({
+            where: { id: { in: linkedItemIds } },
+            data: { status: "RESOLVED" },
+          }),
+        ]
+      : []),
+  ]);
+
   await recordActivity({
     actorId: user.id,
     action: "release.update",
     targetType: "release",
     targetId: release.id,
-    summary: `Updated release “${release.name}”`,
+    summary:
+      isShipping && linkedItemIds.length > 0
+        ? `Shipped release “${release.name}” and marked ${linkedItemIds.length} backlog item(s) Resolved`
+        : `Updated release “${release.name}”`,
   });
   revalidateReleaseCaches(existing.projectId, release.id);
+  for (const itemId of linkedItemIds) {
+    revalidatePath(`/backlog/${itemId}`);
+  }
   return serializeRelease(release);
 }
 

@@ -44,7 +44,7 @@ export function DetailCard({
       )}
     >
       {title ? (
-        <h2 className="border-b border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+        <h2 className="border-b border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-[12px] font-semibold text-[var(--ink)]">
           {title}
         </h2>
       ) : null}
@@ -61,7 +61,7 @@ export function DetailRow({
   children: ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-2 py-2.5 text-[13px]">
+    <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2 py-2.5 text-[13px]">
       <dt className="text-[12px] font-medium text-[var(--muted)]">{label}</dt>
       <dd className="min-w-0 text-[var(--ink)]">{children}</dd>
     </div>

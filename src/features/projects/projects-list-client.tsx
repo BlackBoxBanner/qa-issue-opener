@@ -311,31 +311,25 @@ export function ProjectsListClient({
                 ) : null}
               </div>
 
-              <div className="space-y-3 border-t border-[var(--border)] pt-3">
-                <dl className="grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-[var(--radius-chip)] bg-[var(--surface)] px-2 py-1.5">
-                    <dt className="text-[10px] font-medium uppercase tracking-wide text-[var(--muted)]">
-                      {t("nav.tickets")}
-                    </dt>
-                    <dd className="text-[14px] font-semibold tabular-nums text-[var(--ink)]">
+              <div className="space-y-2.5 border-t border-[var(--border)] pt-3">
+                <dl className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[var(--muted)]">
+                  <div className="flex items-baseline gap-1">
+                    <dd className="font-semibold tabular-nums text-[var(--ink)]">
                       {project.counts.openTickets}
                     </dd>
+                    <dt>{t("nav.tickets")}</dt>
                   </div>
-                  <div className="rounded-[var(--radius-chip)] bg-[var(--surface)] px-2 py-1.5">
-                    <dt className="text-[10px] font-medium uppercase tracking-wide text-[var(--muted)]">
-                      {t("nav.backlog")}
-                    </dt>
-                    <dd className="text-[14px] font-semibold tabular-nums text-[var(--ink)]">
+                  <div className="flex items-baseline gap-1">
+                    <dd className="font-semibold tabular-nums text-[var(--ink)]">
                       {project.counts.backlogItems}
                     </dd>
+                    <dt>{t("nav.backlog")}</dt>
                   </div>
-                  <div className="rounded-[var(--radius-chip)] bg-[var(--surface)] px-2 py-1.5">
-                    <dt className="text-[10px] font-medium uppercase tracking-wide text-[var(--muted)]">
-                      {t("nav.releases")}
-                    </dt>
-                    <dd className="text-[14px] font-semibold tabular-nums text-[var(--ink)]">
+                  <div className="flex items-baseline gap-1">
+                    <dd className="font-semibold tabular-nums text-[var(--ink)]">
                       {project.counts.releases}
                     </dd>
+                    <dt>{t("nav.releases")}</dt>
                   </div>
                 </dl>
 

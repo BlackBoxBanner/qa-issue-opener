@@ -255,6 +255,17 @@ const en = {
     createTitle: "Open a ticket",
     createSubtitle:
       "Describe the desired outcome or the fault in enough detail to acknowledge.",
+    createStepDetailsTitle: "Ticket details",
+    createStepDetailsHint:
+      "Summarize the request or issue and include any helpful context or module names.",
+    createStepImpactHint:
+      "Select who is affected, how many people or stores, and their current mood.",
+    createStepMediaHint:
+      "Optional. Attach screenshots, wireframes, videos, or extra notes.",
+    createSidebarTitle: "Project & people",
+    createSidebarHint:
+      "Choose which project receives this ticket and who requested or recorded it.",
+    createPeopleLabel: "People",
     fieldTitle: "Title",
     fieldDescription: "Description",
     titlePlaceholder: "What should happen, or what went wrong",
@@ -270,12 +281,15 @@ const en = {
     acknowledgementEffort: "Acknowledgement effort",
     effortHours: "Effort (hours)",
     effortHoursHint: "Recorded in minutes. Enter hours, one decimal allowed.",
+    effortMinutes: "{minutes} min",
     analysisNotes: "Analysis",
     analysisPlaceholder: "Problem area, module, or feature",
     infoRequest: "Information requested",
     infoRequestPlaceholder: "What is missing or unclear?",
     requestInfo: "Request more info",
     respondInfo: "Send more information",
+    respondInfoHint:
+      "Update the ticket description with the missing details requested above, then send it back to the queue.",
     respondPlaceholder: "Add the missing detail, then send.",
     acknowledge: "Acknowledge",
     startAcknowledging: "Start acknowledging",
@@ -284,7 +298,19 @@ const en = {
     acknowledgingInProgress: "{name} is acknowledging this ticket.",
     acknowledgingElapsed: "Time in session",
     acknowledgingSectionTitle: "Acknowledging",
+    acknowledgingReviewTitle: "Review & refine details",
+    acknowledgingReviewHint:
+      "Verify the title, description, and impact intake before acknowledging or sending to backlog.",
+    acknowledgingStepLabel: "Step {step}",
+    acknowledgingUnsavedHint:
+      "Unsaved edits above are saved automatically when you mark acknowledged or send to backlog.",
+    acknowledgingMediaToggle: "Media links & notes",
+    acknowledgingMediaCount: "{count} attached",
+    requestInfoHint:
+      "Pause this ticket and ask the opener for missing details before moving forward.",
     triageSectionTitle: "Classify and send to backlog",
+    triageSectionHint:
+      "Choose whether this becomes a BUG (incident) or a PBI (request), then send it to the backlog.",
     acknowledgingEffortAuto:
       "Acknowledgement effort is recorded automatically when you send to backlog.",
     saveAcknowledgingEdits: "Save changes",
@@ -301,7 +327,7 @@ const en = {
     userStory: "User story",
     functionalRequirements: "Functional requirements",
     storyPoints: "Story points",
-    effortEstimate: "Effort estimate (hours)",
+    effortEstimate: "Effort estimate (minutes)",
     reproductionSteps: "Reproduction",
     expectedResult: "Expected",
     actualResult: "Actual",
@@ -504,9 +530,23 @@ const en = {
     pbiSectionSpec: "Specification",
     pbiSectionEstimate: "Estimation & scope",
     pbiSectionOverview: "Overview",
+    pbiEditHint:
+      "Keep the story, requirements, and estimates up to date so the team can plan this PBI.",
+    bugEditHint:
+      "Document how to reproduce the fault, expected vs. actual behavior, and current status.",
+    bugSectionRepro: "Reproduction & results",
+    bugSectionStatus: "Status & assignment",
     createPbiTitle: "Create PBI",
     createPbiSubtitle:
       "Capture the user story, acceptance criteria, scope, and estimates.",
+    createPbiOverviewHint:
+      "Name the backlog item, summarize what it solves, and optionally write a user story.",
+    createPbiRequirementsHint:
+      "Optional. Link existing functional requirements or create a new one inline.",
+    createPbiSpecHint:
+      "Optional. Define functional details, acceptance criteria, non-functional notes, and links.",
+    createPbiEstimateHint:
+      "Set scope, severity, story points, effort estimate, and epic before creating.",
     newEpicInline: "New epic",
     summaryTotal: "Total",
     summaryNeedsAction: "Needs action",
@@ -567,6 +607,8 @@ const en = {
     create: "Create sprint",
     createSingle: "Create single sprint",
     editDetails: "Edit sprint details",
+    editDetailsHint:
+      "Update the sprint name and goal before starting this sprint.",
     closeConfirmTitle: "Close {name}?",
     closeConfirmBody:
       "{doneCount} completed item(s) will stay recorded on this sprint; {unfinishedCount} unfinished item(s) will move to {destination}.",
@@ -687,13 +729,13 @@ const en = {
     },
     columnCount: "{count}",
     fieldBacklog: "Backlog item",
-    fieldDevEffort: "Developer effort (hours)",
-    fieldQaEffort: "QA effort (hours)",
+    fieldDevEffort: "Developer effort (minutes)",
+    fieldQaEffort: "QA effort (minutes)",
     effortHours: "{hours} h",
     effortEmpty: "Not recorded",
     qaHandoffTitle: "Hand off to QA",
     qaHandoffHint:
-      "Move this task to In QA after development. Optional developer effort is stored in hours.",
+      "Move this task to In QA after development. Optional developer effort is stored in minutes.",
     handoffToQa: "Hand off to QA",
     qaResultTitle: "QA result",
     qaResultHint:
@@ -802,10 +844,14 @@ const en = {
     markShipped: "Mark shipped",
     markCancelled: "Cancel release",
     assign: "Assign",
+    assignSelected: "Assign selected ({count})",
+    selectedCount: "{count} selected",
+    clearSelection: "Clear",
+    selectAllItems: "Select all completed backlog items",
     unassign: "Unassign",
     shipConfirmTitle: "Mark release as shipped?",
     shipConfirmBody:
-      "Shipped releases lock traceability for assigned work and cannot be unassigned later.",
+      "Shipped releases lock traceability for assigned work and automatically mark linked backlog items (except closed ones) as Resolved.",
     cancelConfirmTitle: "Cancel this release?",
     cancelConfirmBody:
       "Cancelled releases cannot accept new work.",
@@ -823,6 +869,8 @@ const en = {
     noCandidateItems: "No unassigned completed backlog items.",
     fieldRelease: "Release",
     noRelease: "No release",
+    editDateHint:
+      "Target ship date can be adjusted while this release is still planned.",
   },
 
   issues: {
@@ -1200,9 +1248,10 @@ const en = {
     filterAllReleases: "All releases",
     effortTitle: "Effort",
     effortSubtitle:
-      "Acknowledgement, developer, and QA hours. Stored as minutes, shown in hours.",
+      "Acknowledgement, developer, and QA effort recorded and shown in minutes.",
     effortTotal: "Total",
     effortHours: "{hours} h",
+    effortMinutes: "{minutes} min",
     effortCount: "{count} records",
     effortEmpty: "No effort recorded for this filter.",
     byRole: "By role",

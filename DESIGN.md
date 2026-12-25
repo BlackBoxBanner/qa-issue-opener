@@ -67,7 +67,7 @@ Buttons, fields, selects, menus, dialogs, and tooltips share `--control-h` and t
 
 ## Layout
 
-Desktop rail stays expanded so Thai labels remain readable. Sections are Work, Account, and Admin. Below `md`, navigation is a drawer and the top bar carries the menu. Utilities (theme, language, notifications) live in the top bar. Breadcrumbs on issue detail, test-case detail, and create flows.
+Desktop rail stays expanded so Thai labels remain readable. Sections are Work, Active Project (when inside a project), Account, and Admin. The left sidebar is the single primary navigation source on desktop—avoid duplicating the same project links in a second horizontal tab bar above every page. Horizontal underline tabs (`var(--primary)` active border) are reserved for view switches and filters inside a page. Below `md`, navigation is a drawer (with the close button inline with the brand header), and the top bar carries the menu button and active project context. Utilities (theme, language, notifications) live in the top bar. Breadcrumbs use crisp chevron separators on detail and create flows.
 
 ## Do not
 

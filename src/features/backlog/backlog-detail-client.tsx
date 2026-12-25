@@ -17,6 +17,12 @@ import {
   DetailLayout,
   DetailRow,
 } from "@/components/ui/detail-layout";
+import {
+  FormCardBody,
+  FormCardFooter,
+  FormCardHeader,
+  formCardClassName,
+} from "@/components/ui/form-card";
 import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,17 +42,22 @@ import {
   statusLabel,
   taskStatusLabel,
 } from "@/i18n/labels";
-import type { AppIssueScope, AppIssueStatus, AppRole } from "@/lib/types";
+import {
+  ISSUE_STATUS_VALUES,
+  type AppIssueScope,
+  type AppIssueStatus,
+  type AppRole,
+} from "@/lib/types";
 import { STORY_POINT_VALUES } from "@/lib/backlog-rank";
 import { backlogPlanningState } from "@/lib/backlog-progress";
 import type { TicketUserOption } from "@/lib/services/ticket-users";
 import {
   canAssignBug,
+  canChangeBacklogStatus,
   canCreateBacklogTask,
   canEditBugFields,
   canEditPbiRequirements,
   canManageEpics,
-  statusOptionsFor,
 } from "@/lib/permissions";
 import {
   defaultTaskStatus,
@@ -94,6 +105,7 @@ export function BacklogDetailClient({
   const canPbi = canEditPbiRequirements(userRole) && item.kind === "PBI";
   const canBug = canEditBugFields(userRole) && item.kind === "BUG";
   const canAssign = canAssignBug(userRole) && item.kind === "BUG";
+  const canChangeStatus = canChangeBacklogStatus(userRole);
   const canEpic = canManageEpics(userRole);
   const planning = backlogPlanningState({
     sprintId: item.sprintId,
@@ -121,8 +133,8 @@ export function BacklogDetailClient({
   const [storyPoints, setStoryPoints] = useState(
     item.storyPoints != null ? String(item.storyPoints) : "",
   );
-  const [effortEstimateHours, setEffortEstimateHours] = useState(
-    item.effortEstimateHours != null ? String(item.effortEstimateHours) : "",
+  const [effortEstimateMinutes, setEffortEstimateMinutes] = useState(
+    item.effortEstimate != null ? String(item.effortEstimate) : "",
   );
   const [epicId, setEpicId] = useState(item.epicId ?? "");
   const [reproductionSteps, setReproductionSteps] = useState(
@@ -185,9 +197,19 @@ export function BacklogDetailClient({
     return true;
   }
 
+  async function onChangeStatus(next: AppIssueStatus) {
+    if (next === item.status) return;
+    const prev = bugStatus;
+    setBugStatus(next);
+    const ok = await patch({ status: next }, "toasts.backlogUpdated");
+    if (!ok) {
+      setBugStatus(prev);
+    }
+  }
+
   async function onSavePbi(e: FormEvent) {
     e.preventDefault();
-    const hours = effortEstimateHours.trim();
+    const minutes = effortEstimateMinutes.trim();
     await patch(
       {
         title,
@@ -200,7 +222,8 @@ export function BacklogDetailClient({
         scope: pbiScope === "" ? undefined : pbiScope,
         mediaUrls: cleanMediaUrls(mediaUrls),
         storyPoints: storyPoints === "" ? null : Number(storyPoints),
-        effortEstimateHours: hours === "" ? null : Number.parseFloat(hours),
+        effortEstimateHours:
+          minutes === "" ? null : Number.parseInt(minutes, 10) / 60,
         epicId: epicId === "" ? null : epicId,
         severity: severity === "" ? null : severity,
       },
@@ -342,7 +365,31 @@ export function BacklogDetailClient({
               <PlanningBadge state={planning} />
             </DetailRow>
             <DetailRow label={t("backlog.colStatus")}>
-              <StatusBadge status={item.status} kind="issue" />
+              {canChangeStatus ? (
+                <Select
+                  value={bugStatus}
+                  disabled={pending}
+                  onValueChange={(value) =>
+                    void onChangeStatus(value as AppIssueStatus)
+                  }
+                >
+                  <SelectTrigger
+                    aria-label={t("backlog.colStatus")}
+                    className="h-8 text-[12px]"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ISSUE_STATUS_VALUES.map((s) => (
+                      <SelectItem key={s} value={s}>
+                        {statusLabel(s, t)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <StatusBadge status={item.status} kind="issue" />
+              )}
             </DetailRow>
             <DetailRow label={t("tickets.project")}>
               <HoverPrefetchLink
@@ -395,9 +442,9 @@ export function BacklogDetailClient({
                 {item.storyPoints}
               </DetailRow>
             ) : null}
-            {item.kind === "PBI" && item.effortEstimateHours != null ? (
+            {item.kind === "PBI" && item.effortEstimate != null ? (
               <DetailRow label={t("tickets.effortEstimate")}>
-                {item.effortEstimateHours}h
+                {t("tickets.effortMinutes", { minutes: item.effortEstimate })}
               </DetailRow>
             ) : null}
             {item.scope ? (
@@ -529,7 +576,13 @@ export function BacklogDetailClient({
                     <td className="px-3 py-2">{task.createdAt.slice(0, 10)}</td>
                     <td className="px-3 py-2">{task.startDate ?? "—"}</td>
                     <td className="px-3 py-2">{task.endDate ?? "—"}</td>
-                    <td className="px-3 py-2">{task.effortMinutes ?? "—"}</td>
+                    <td className="px-3 py-2">
+                      {task.effortMinutes != null
+                        ? t("tasks.effortMinutes", {
+                            minutes: task.effortMinutes,
+                          })
+                        : "—"}
+                    </td>
                     <td className="px-3 py-2">
                       <StatusBadge status={task.status} kind="task" />
                     </td>
@@ -541,67 +594,67 @@ export function BacklogDetailClient({
         )}
 
         {canCreateTask && !myActiveTask ? (
-          <form
-            onSubmit={onCreateTask}
-            className="max-w-3xl space-y-3 rounded-[var(--radius-panel)] border border-[var(--border)] p-4"
-          >
-            <h3 className="text-[13px] font-semibold">
-              {t("backlog.createTask")}
-            </h3>
-            <p className="text-[12px] text-[var(--muted)]">
-              {t("backlog.createTaskHint")}
-            </p>
-            <div className="space-y-1.5">
-              <Label htmlFor="task-title">{t("tasks.colTitle")}</Label>
-              <Input
-                id="task-title"
-                value={taskTitle}
-                onChange={(e) => setTaskTitle(e.target.value)}
-                maxLength={160}
-                placeholder={
-                  defaultTaskTitle(taskKindForRole(userRole), userRole) ||
-                  t("backlog.taskTitlePlaceholder")
-                }
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="task-details">{t("tasks.colDetails")}</Label>
-              <Textarea
-                id="task-details"
-                value={taskDetails}
-                onChange={(e) => setTaskDetails(e.target.value)}
-                rows={5}
-              />
-            </div>
-            <MediaUrlsField
-              urls={taskLinks}
-              onChange={setTaskLinks}
-              label={t("tasks.colLinks")}
-              showPolicyHints={false}
+          <form onSubmit={onCreateTask} className={formCardClassName("max-w-3xl")}>
+            <FormCardHeader
+              icon={<ClipboardList className="h-3.5 w-3.5" />}
+              title={t("backlog.createTask")}
+              description={t("backlog.createTaskHint")}
             />
-            <div className="space-y-1.5">
-              <Label htmlFor="task-status">
-                {t("backlog.taskStartStatus")}
-              </Label>
-              <Select
-                value={taskStatus}
-                onValueChange={(value) => setTaskStatus(value as TaskStatus)}
-              >
-                <SelectTrigger id="task-status">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {TASK_STATUS_VALUES.map((status) => (
-                    <SelectItem key={status} value={status}>
-                      {taskStatusLabel(status, t)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <Button type="submit" disabled={pending}>
-              {pending ? t("common.saving") : t("backlog.createTask")}
-            </Button>
+            <FormCardBody className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="task-title">{t("tasks.colTitle")}</Label>
+                <Input
+                  id="task-title"
+                  value={taskTitle}
+                  onChange={(e) => setTaskTitle(e.target.value)}
+                  maxLength={160}
+                  placeholder={
+                    defaultTaskTitle(taskKindForRole(userRole), userRole) ||
+                    t("backlog.taskTitlePlaceholder")
+                  }
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="task-details">{t("tasks.colDetails")}</Label>
+                <Textarea
+                  id="task-details"
+                  value={taskDetails}
+                  onChange={(e) => setTaskDetails(e.target.value)}
+                  rows={5}
+                />
+              </div>
+              <MediaUrlsField
+                urls={taskLinks}
+                onChange={setTaskLinks}
+                label={t("tasks.colLinks")}
+                showPolicyHints={false}
+              />
+              <div className="max-w-xs space-y-1.5">
+                <Label htmlFor="task-status">
+                  {t("backlog.taskStartStatus")}
+                </Label>
+                <Select
+                  value={taskStatus}
+                  onValueChange={(value) => setTaskStatus(value as TaskStatus)}
+                >
+                  <SelectTrigger id="task-status">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TASK_STATUS_VALUES.map((status) => (
+                      <SelectItem key={status} value={status}>
+                        {taskStatusLabel(status, t)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </FormCardBody>
+            <FormCardFooter>
+              <Button type="submit" disabled={pending}>
+                {pending ? t("common.saving") : t("backlog.createTask")}
+              </Button>
+            </FormCardFooter>
           </form>
         ) : null}
 
@@ -631,203 +684,236 @@ export function BacklogDetailClient({
       </div>
 
       {canPbi ? (
-        <form
-          onSubmit={onSavePbi}
-          className="space-y-4 rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] p-5"
-        >
-          <div className="space-y-1.5">
-            <Label htmlFor="title" required>
-              {t("backlog.fieldTitle")}
-            </Label>
-            <Input
-              id="title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              required
-              minLength={3}
-              maxLength={160}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="description">{t("backlog.fieldDescription")}</Label>
-            <Textarea
-              id="description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              rows={4}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="userStory">{t("tickets.userStory")}</Label>
-            <Textarea
-              id="userStory"
-              value={userStory}
-              onChange={(e) => setUserStory(e.target.value)}
-              rows={4}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="functionalRequirements">
-              {t("tickets.functionalRequirements")}
-            </Label>
-            <Textarea
-              id="functionalRequirements"
-              value={functionalRequirements}
-              onChange={(e) => setFunctionalRequirements(e.target.value)}
-              rows={5}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="acceptanceCriteria">
-              {t("backlog.acceptanceCriteria")}
-            </Label>
-            <Textarea
-              id="acceptanceCriteria"
-              value={acceptanceCriteria}
-              onChange={(e) => setAcceptanceCriteria(e.target.value)}
-              placeholder={t("backlog.acceptanceCriteriaPlaceholder")}
-              rows={4}
-            />
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="nonFunctionalRequirements">
-                {t("backlog.nonFunctionalRequirements")}
-              </Label>
-              <Textarea
-                id="nonFunctionalRequirements"
-                value={nonFunctionalRequirements}
-                onChange={(e) => setNonFunctionalRequirements(e.target.value)}
-                placeholder={t("backlog.nonFunctionalRequirementsPlaceholder")}
-                rows={3}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="outOfScope">{t("backlog.outOfScope")}</Label>
-              <Textarea
-                id="outOfScope"
-                value={outOfScope}
-                onChange={(e) => setOutOfScope(e.target.value)}
-                placeholder={t("backlog.outOfScopePlaceholder")}
-                rows={3}
-              />
-            </div>
-          </div>
-          <MediaUrlsField
-            urls={mediaUrls}
-            onChange={setMediaUrls}
-            label={t("backlog.designLinks")}
-            showPolicyHints={false}
+        <form onSubmit={onSavePbi} className={formCardClassName()}>
+          <FormCardHeader
+            icon={<FileText className="h-3.5 w-3.5" />}
+            title={t("backlog.requirementTitle")}
+            description={t("backlog.pbiEditHint")}
           />
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="space-y-1.5">
-              <Label>{t("issues.colScope")}</Label>
-              <Select
-                value={pbiScope || NONE}
-                onValueChange={(value) =>
-                  setPbiScope(
-                    value === NONE ? "" : (value as AppIssueScope),
-                  )
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={t("backlog.noScope")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NONE}>{t("backlog.noScope")}</SelectItem>
-                  {localizedIssueScopes(t).map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+          <FormCardBody>
+            <div className="space-y-4">
+              <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                {t("backlog.pbiSectionOverview")}
+              </h3>
+              <div className="space-y-1.5">
+                <Label htmlFor="title" required>
+                  {t("backlog.fieldTitle")}
+                </Label>
+                <Input
+                  id="title"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  required
+                  minLength={3}
+                  maxLength={160}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="description">
+                  {t("backlog.fieldDescription")}
+                </Label>
+                <Textarea
+                  id="description"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  rows={4}
+                />
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label>{t("tickets.storyPoints")}</Label>
-              <Select
-                value={storyPoints || NONE}
-                onValueChange={(value) =>
-                  setStoryPoints(value === NONE ? "" : value)
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={t("tickets.noStoryPoints")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NONE}>
-                    {t("tickets.noStoryPoints")}
-                  </SelectItem>
-                  {STORY_POINT_VALUES.map((value) => (
-                    <SelectItem key={value} value={String(value)}>
-                      {value}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="effort">{t("tickets.effortEstimate")}</Label>
-              <Input
-                id="effort"
-                type="number"
-                min={0.1}
-                max={168}
-                step={0.1}
-                value={effortEstimateHours}
-                onChange={(e) => setEffortEstimateHours(e.target.value)}
+
+            <div className="space-y-4 border-t border-[var(--border)] pt-5">
+              <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                {t("backlog.pbiSectionSpec")}
+              </h3>
+              <div className="space-y-1.5">
+                <Label htmlFor="userStory">{t("tickets.userStory")}</Label>
+                <Textarea
+                  id="userStory"
+                  value={userStory}
+                  onChange={(e) => setUserStory(e.target.value)}
+                  rows={4}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="functionalRequirements">
+                  {t("tickets.functionalRequirements")}
+                </Label>
+                <Textarea
+                  id="functionalRequirements"
+                  value={functionalRequirements}
+                  onChange={(e) => setFunctionalRequirements(e.target.value)}
+                  rows={5}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="acceptanceCriteria">
+                  {t("backlog.acceptanceCriteria")}
+                </Label>
+                <Textarea
+                  id="acceptanceCriteria"
+                  value={acceptanceCriteria}
+                  onChange={(e) => setAcceptanceCriteria(e.target.value)}
+                  placeholder={t("backlog.acceptanceCriteriaPlaceholder")}
+                  rows={4}
+                />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="nonFunctionalRequirements">
+                    {t("backlog.nonFunctionalRequirements")}
+                  </Label>
+                  <Textarea
+                    id="nonFunctionalRequirements"
+                    value={nonFunctionalRequirements}
+                    onChange={(e) =>
+                      setNonFunctionalRequirements(e.target.value)
+                    }
+                    placeholder={t(
+                      "backlog.nonFunctionalRequirementsPlaceholder",
+                    )}
+                    rows={3}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="outOfScope">{t("backlog.outOfScope")}</Label>
+                  <Textarea
+                    id="outOfScope"
+                    value={outOfScope}
+                    onChange={(e) => setOutOfScope(e.target.value)}
+                    placeholder={t("backlog.outOfScopePlaceholder")}
+                    rows={3}
+                  />
+                </div>
+              </div>
+              <MediaUrlsField
+                urls={mediaUrls}
+                onChange={setMediaUrls}
+                label={t("backlog.designLinks")}
+                showPolicyHints={false}
               />
             </div>
-            <div className="space-y-1.5">
-              <Label>{t("tickets.severity")}</Label>
-              <Select
-                value={severity || NONE}
-                onValueChange={(value) =>
-                  setSeverity(value === NONE ? "" : value)
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={t("issues.severityUnset")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NONE}>
-                    {t("issues.severityUnset")}
-                  </SelectItem>
-                  {WORK_SEVERITY_VALUES.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {t(`severity.${value}_label`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            {canEpic ? (
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label>{t("backlog.epic")}</Label>
-                <Select
-                  value={epicId || NONE}
-                  onValueChange={(value) =>
-                    setEpicId(value === NONE ? "" : value)
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder={t("backlog.noEpic")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE}>{t("backlog.noEpic")}</SelectItem>
-                    {epics.map((epic) => (
-                      <SelectItem key={epic.id} value={epic.id}>
-                        {epic.title}
+
+            <div className="space-y-4 border-t border-[var(--border)] pt-5">
+              <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                {t("backlog.pbiSectionEstimate")}
+              </h3>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="space-y-1.5">
+                  <Label>{t("issues.colScope")}</Label>
+                  <Select
+                    value={pbiScope || NONE}
+                    onValueChange={(value) =>
+                      setPbiScope(
+                        value === NONE ? "" : (value as AppIssueScope),
+                      )
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder={t("backlog.noScope")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NONE}>
+                        {t("backlog.noScope")}
                       </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                      {localizedIssueScopes(t).map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>{t("tickets.storyPoints")}</Label>
+                  <Select
+                    value={storyPoints || NONE}
+                    onValueChange={(value) =>
+                      setStoryPoints(value === NONE ? "" : value)
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder={t("tickets.noStoryPoints")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NONE}>
+                        {t("tickets.noStoryPoints")}
+                      </SelectItem>
+                      {STORY_POINT_VALUES.map((value) => (
+                        <SelectItem key={value} value={String(value)}>
+                          {value}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="effort">{t("tickets.effortEstimate")}</Label>
+                  <Input
+                    id="effort"
+                    type="number"
+                    min={1}
+                    max={10080}
+                    step={1}
+                    value={effortEstimateMinutes}
+                    onChange={(e) => setEffortEstimateMinutes(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>{t("tickets.severity")}</Label>
+                  <Select
+                    value={severity || NONE}
+                    onValueChange={(value) =>
+                      setSeverity(value === NONE ? "" : value)
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder={t("issues.severityUnset")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NONE}>
+                        {t("issues.severityUnset")}
+                      </SelectItem>
+                      {WORK_SEVERITY_VALUES.map((value) => (
+                        <SelectItem key={value} value={value}>
+                          {t(`severity.${value}_label`)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {canEpic ? (
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label>{t("backlog.epic")}</Label>
+                    <Select
+                      value={epicId || NONE}
+                      onValueChange={(value) =>
+                        setEpicId(value === NONE ? "" : value)
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder={t("backlog.noEpic")} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={NONE}>
+                          {t("backlog.noEpic")}
+                        </SelectItem>
+                        {epics.map((epic) => (
+                          <SelectItem key={epic.id} value={epic.id}>
+                            {epic.title}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ) : null}
               </div>
-            ) : null}
-          </div>
-          <Button type="submit" disabled={pending}>
-            {pending ? t("common.saving") : t("backlog.savePbi")}
-          </Button>
+            </div>
+          </FormCardBody>
+          <FormCardFooter>
+            <Button type="submit" disabled={pending}>
+              {pending ? t("common.saving") : t("backlog.savePbi")}
+            </Button>
+          </FormCardFooter>
         </form>
       ) : item.kind === "PBI" ? (
         <section className="max-w-3xl space-y-4">
@@ -933,8 +1019,8 @@ export function BacklogDetailClient({
             <div>
               <dt>{t("tickets.effortEstimate")}</dt>
               <dd className="mt-0.5 font-medium text-[var(--ink)]">
-                {item.effortEstimateHours != null
-                  ? `${item.effortEstimateHours}h`
+                {item.effortEstimate != null
+                  ? t("tickets.effortMinutes", { minutes: item.effortEstimate })
                   : "—"}
               </dd>
             </div>
@@ -943,165 +1029,184 @@ export function BacklogDetailClient({
       ) : null}
 
       {canBug ? (
-        <form
-          onSubmit={onSaveBug}
-          className="space-y-4 rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] p-5"
-        >
-          <div className="space-y-1.5">
-            <Label htmlFor="bug-title" required>
-              {t("backlog.fieldTitle")}
-            </Label>
-            <Input
-              id="bug-title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              required
-              minLength={3}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="bug-desc">{t("backlog.fieldDescription")}</Label>
-            <Textarea
-              id="bug-desc"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              rows={3}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="repro">{t("tickets.reproductionSteps")}</Label>
-            <Textarea
-              id="repro"
-              value={reproductionSteps}
-              onChange={(e) => setReproductionSteps(e.target.value)}
-              rows={4}
-            />
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="expected">{t("tickets.expectedResult")}</Label>
-              <Textarea
-                id="expected"
-                value={expectedResult}
-                onChange={(e) => setExpectedResult(e.target.value)}
-                rows={3}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="actual">{t("tickets.actualResult")}</Label>
-              <Textarea
-                id="actual"
-                value={actualResult}
-                onChange={(e) => setActualResult(e.target.value)}
-                rows={3}
-              />
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="findings">{t("tickets.findings")}</Label>
-            <Textarea
-              id="findings"
-              value={findings}
-              onChange={(e) => setFindings(e.target.value)}
-              rows={3}
-            />
-          </div>
-          <MediaUrlsField urls={mediaUrls} onChange={setMediaUrls} />
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label>{t("issues.colScope")}</Label>
-              <Select
-                value={scope}
-                onValueChange={(value) => setScope(value as typeof scope)}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {localizedIssueScopes(t).map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>{t("tickets.severity")}</Label>
-              <Select
-                value={severity || NONE}
-                onValueChange={(value) =>
-                  setSeverity(value === NONE ? "" : value)
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NONE}>
-                    {t("issues.severityUnset")}
-                  </SelectItem>
-                  {WORK_SEVERITY_VALUES.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {t(`severity.${value}_label`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>{t("backlog.bugStatus")}</Label>
-              <Select
-                value={bugStatus}
-                onValueChange={(v) => setBugStatus(v as AppIssueStatus)}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {[
-                    item.status,
-                    ...statusOptionsFor(
-                      userRole,
-                      item.status,
-                      item.createdBy.id,
-                      userId,
-                    ),
-                  ]
-                    .filter((s, idx, arr) => s && arr.indexOf(s) === idx)
-                    .map((s) => (
-                      <SelectItem key={s} value={s}>
-                        {statusLabel(s, t)}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
-            </div>
-            {canAssign && users.length > 0 ? (
+        <form onSubmit={onSaveBug} className={formCardClassName()}>
+          <FormCardHeader
+            icon={<FileText className="h-3.5 w-3.5" />}
+            title={t("backlog.requirementTitle")}
+            description={t("backlog.bugEditHint")}
+          />
+          <FormCardBody>
+            <div className="space-y-4">
+              <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                {t("backlog.pbiSectionOverview")}
+              </h3>
               <div className="space-y-1.5">
-                <Label>{t("backlog.bugAssignee")}</Label>
-                <Select
-                  value={bugAssigneeId || NONE}
-                  onValueChange={(v) => setBugAssigneeId(v === NONE ? "" : v)}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE}>—</SelectItem>
-                    {users.map((u) => (
-                      <SelectItem key={u.id} value={u.id}>
-                        {u.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Label htmlFor="bug-title" required>
+                  {t("backlog.fieldTitle")}
+                </Label>
+                <Input
+                  id="bug-title"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  required
+                  minLength={3}
+                />
               </div>
-            ) : null}
-          </div>
-          <Button type="submit" disabled={pending}>
-            {pending ? t("common.saving") : t("backlog.saveBug")}
-          </Button>
+              <div className="space-y-1.5">
+                <Label htmlFor="bug-desc">
+                  {t("backlog.fieldDescription")}
+                </Label>
+                <Textarea
+                  id="bug-desc"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  rows={3}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-4 border-t border-[var(--border)] pt-5">
+              <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                {t("backlog.bugSectionRepro")}
+              </h3>
+              <div className="space-y-1.5">
+                <Label htmlFor="repro">{t("tickets.reproductionSteps")}</Label>
+                <Textarea
+                  id="repro"
+                  value={reproductionSteps}
+                  onChange={(e) => setReproductionSteps(e.target.value)}
+                  rows={4}
+                />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="expected">
+                    {t("tickets.expectedResult")}
+                  </Label>
+                  <Textarea
+                    id="expected"
+                    value={expectedResult}
+                    onChange={(e) => setExpectedResult(e.target.value)}
+                    rows={3}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="actual">{t("tickets.actualResult")}</Label>
+                  <Textarea
+                    id="actual"
+                    value={actualResult}
+                    onChange={(e) => setActualResult(e.target.value)}
+                    rows={3}
+                  />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="findings">{t("tickets.findings")}</Label>
+                <Textarea
+                  id="findings"
+                  value={findings}
+                  onChange={(e) => setFindings(e.target.value)}
+                  rows={3}
+                />
+              </div>
+              <MediaUrlsField urls={mediaUrls} onChange={setMediaUrls} />
+            </div>
+
+            <div className="space-y-4 border-t border-[var(--border)] pt-5">
+              <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                {t("backlog.bugSectionStatus")}
+              </h3>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label>{t("issues.colScope")}</Label>
+                  <Select
+                    value={scope}
+                    onValueChange={(value) => setScope(value as typeof scope)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {localizedIssueScopes(t).map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>{t("tickets.severity")}</Label>
+                  <Select
+                    value={severity || NONE}
+                    onValueChange={(value) =>
+                      setSeverity(value === NONE ? "" : value)
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NONE}>
+                        {t("issues.severityUnset")}
+                      </SelectItem>
+                      {WORK_SEVERITY_VALUES.map((value) => (
+                        <SelectItem key={value} value={value}>
+                          {t(`severity.${value}_label`)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>{t("backlog.bugStatus")}</Label>
+                  <Select
+                    value={bugStatus}
+                    onValueChange={(v) => setBugStatus(v as AppIssueStatus)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ISSUE_STATUS_VALUES.map((s) => (
+                        <SelectItem key={s} value={s}>
+                          {statusLabel(s, t)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {canAssign && users.length > 0 ? (
+                  <div className="space-y-1.5">
+                    <Label>{t("backlog.bugAssignee")}</Label>
+                    <Select
+                      value={bugAssigneeId || NONE}
+                      onValueChange={(v) =>
+                        setBugAssigneeId(v === NONE ? "" : v)
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={NONE}>—</SelectItem>
+                        {users.map((u) => (
+                          <SelectItem key={u.id} value={u.id}>
+                            {u.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </FormCardBody>
+          <FormCardFooter>
+            <Button type="submit" disabled={pending}>
+              {pending ? t("common.saving") : t("backlog.saveBug")}
+            </Button>
+          </FormCardFooter>
         </form>
       ) : item.kind === "BUG" ? (
         <section className="max-w-3xl space-y-3 text-[13px]">

@@ -135,10 +135,10 @@ export function ReleaseListClient({
             key={item.key}
             href={hrefFor(project.id, item.key)}
             className={cn(
-              "border-b-2 px-2.5 py-1.5 text-[13px] transition-colors",
+              "border-b-2 px-2.5 py-2 text-[13px] transition-colors",
               statusFilter === item.key
-                ? "border-[var(--ink)] font-medium text-[var(--ink)]"
-                : "border-transparent text-[var(--muted)] hover:text-[var(--ink)]",
+                ? "border-[var(--primary)] font-medium text-[var(--primary)]"
+                : "border-transparent text-[var(--muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]",
             )}
           >
             {item.label}

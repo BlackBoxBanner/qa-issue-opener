@@ -115,15 +115,6 @@ function buildProjectNavItems(
         pathname === "/backlog" ||
         pathname.startsWith("/backlog/"),
     });
-    items.push({
-      href: `/projects/${project.id}/requirements`,
-      labelKey: "nav.requirements",
-      icon: FileText,
-      section: "project",
-      match: (pathname) =>
-        pathname === `/projects/${project.id}/requirements` ||
-        pathname === "/requirements",
-    });
   }
   if (canSee("sprints")) {
     items.push({
@@ -157,14 +148,27 @@ function buildProjectNavItems(
         pathname.startsWith("/releases/"),
     });
   }
+  if (canSee("backlog")) {
+    items.push({
+      href: `/projects/${project.id}/requirements`,
+      labelKey: "nav.requirements",
+      icon: FileText,
+      section: "project",
+      match: (pathname) =>
+        pathname === `/projects/${project.id}/requirements` ||
+        pathname === "/requirements",
+    });
+  }
   if (canSee("test_cases")) {
     items.push({
-      href: "/test-cases",
+      href: `/projects/${project.id}/test-cases`,
       labelKey: "nav.testCases",
       icon: ClipboardList,
       section: "project",
       match: (pathname) =>
-        pathname === "/test-cases" || pathname.startsWith("/test-cases/"),
+        pathname === `/projects/${project.id}/test-cases` ||
+        pathname === "/test-cases" ||
+        pathname.startsWith("/test-cases/"),
     });
   }
   if (canSee("progress")) {
@@ -233,7 +237,8 @@ const links: NavItem[] = [
         !pathname.includes("/requirements") &&
         !pathname.includes("/sprints") &&
         !pathname.includes("/releases") &&
-        !pathname.includes("/board")),
+        !pathname.includes("/board") &&
+        !pathname.includes("/test-cases")),
   },
   {
     href: "/requirements",
@@ -407,17 +412,23 @@ function SideNav({
             {isProjectGroup ? (
               <div
                 className={cn(
-                  "px-2.5 pb-1.5",
-                  groupIndex > 0 ? "pt-4" : "pt-1.5",
+                  "mx-1 mb-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--panel)] px-2.5 py-2",
+                  groupIndex > 0 ? "mt-3" : "mt-1",
                 )}
               >
-                <p
-                  id={headingId}
-                  className="truncate text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--primary)]"
-                >
-                  {activeProject.key} · {activeProject.name}
-                </p>
-                <p className="truncate text-[11px] text-[var(--muted)]">
+                <div className="flex items-center gap-1.5">
+                  <span className="inline-flex shrink-0 items-center rounded-[var(--radius-chip)] bg-[var(--primary-soft)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--primary)]">
+                    {activeProject.key}
+                  </span>
+                  <p
+                    id={headingId}
+                    className="truncate text-[12px] font-semibold text-[var(--ink)]"
+                    title={activeProject.name}
+                  >
+                    {activeProject.name}
+                  </p>
+                </div>
+                <p className="mt-0.5 truncate text-[11px] text-[var(--muted)]">
                   {activeProject.customRoleName ||
                     roleLabel(activeProject.effectiveRole, t)}
                 </p>
@@ -443,7 +454,7 @@ function SideNav({
                   className={cn(
                     "group relative flex min-h-8 items-center gap-2.5 rounded-[var(--radius-control)] px-2.5 py-1.5 text-[13px] transition-colors duration-150",
                     active
-                      ? "bg-[var(--primary-soft)] font-medium text-[var(--primary)]"
+                      ? "bg-[var(--primary-soft)] font-medium text-[var(--primary)] before:absolute before:top-1.5 before:bottom-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-[var(--primary)]"
                       : "text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--ink)]",
                   )}
                   aria-current={active ? "page" : undefined}
@@ -511,6 +522,7 @@ function SidebarChrome({
   orgName,
   orgNameSlot,
   onNavigate,
+  onClose,
   homeHref,
 }: {
   nav: NavItem[];
@@ -520,20 +532,33 @@ function SidebarChrome({
   orgName: string;
   orgNameSlot?: ReactNode;
   onNavigate?: () => void;
+  onClose?: () => void;
   homeHref: string;
 }) {
   const t = useT();
   return (
     <>
-      <div className="mb-1 px-1">
+      <div className="mb-2 flex items-center justify-between gap-2 px-1">
         <PendingNavLink
           href={homeHref}
           onClick={onNavigate}
-          className="flex min-w-0 items-center gap-2 rounded-[var(--radius-control)] px-1 py-1 font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--hover)]"
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-control)] px-1 py-1 font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--hover)]"
         >
           <WorkspaceMark />
           <span className="truncate text-[13px]">{orgNameSlot ?? orgName}</span>
         </PendingNavLink>
+        {onClose ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 shrink-0"
+            onClick={onClose}
+            aria-label={t("nav.closeMenu")}
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        ) : null}
       </div>
       <div className="flex-1 overflow-y-auto px-1">
         <SideNav
@@ -595,7 +620,19 @@ export function AppShell({
       const base = links.filter(
         (link) => !link.roles || link.roles.includes("ADMIN"),
       );
-      if (!activeProject) return base;
+      const compactWorkHrefs = new Set([
+        "/dashboard",
+        "/projects",
+        "/work-log",
+        "/progress",
+        "/test-cases",
+      ]);
+      if (!activeProject) {
+        return base.filter(
+          (link) =>
+            link.section !== "work" || compactWorkHrefs.has(link.href),
+        );
+      }
       const projectItems = buildProjectNavItems(activeProject, true);
       const workItems = base.filter(
         (link) =>
@@ -721,9 +758,22 @@ export function AppShell({
             >
               <WorkspaceMark />
               <span className="truncate text-[13px]">
-                {orgNameSlot ?? orgName}
+                {activeProject ? activeProject.name : (orgNameSlot ?? orgName)}
               </span>
             </PendingNavLink>
+            {activeProject ? (
+              <PendingNavLink
+                href={`/projects/${activeProject.id}`}
+                className="hidden min-w-0 items-center gap-2 rounded-[var(--radius-control)] px-2 py-1 text-[13px] transition-colors hover:bg-[var(--hover)] md:inline-flex"
+              >
+                <span className="inline-flex shrink-0 items-center rounded-[var(--radius-chip)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--muted)]">
+                  {activeProject.key}
+                </span>
+                <span className="truncate font-medium text-[var(--ink)]">
+                  {activeProject.name}
+                </span>
+              </PendingNavLink>
+            ) : null}
             <div className="ml-auto flex items-center gap-0.5">
               <AppearanceToggles />
               <NotificationBell />
@@ -773,19 +823,10 @@ export function AppShell({
             )}
           >
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="mb-2 ml-auto h-8 w-8 shrink-0"
-                onClick={() => closeDrawer(true)}
-                aria-label={t("nav.closeMenu")}
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </Button>
               <SidebarChrome
                 {...sidebarProps}
                 onNavigate={() => setOpen(false)}
+                onClose={() => closeDrawer(true)}
               />
             </div>
           </aside>

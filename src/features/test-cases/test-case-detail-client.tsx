@@ -40,6 +40,7 @@ import {
 
 type Detail = {
   id: string;
+  projectId?: string | null;
   code: string;
   feature: string | null;
   page: string | null;
@@ -191,15 +192,23 @@ export function TestCaseDetailClient({
       return;
     }
     toast.success(t("toasts.testCaseDeleted"));
-    router.push("/test-cases");
+    router.push(
+      initial.projectId
+        ? `/projects/${initial.projectId}/test-cases`
+        : "/test-cases",
+    );
     router.refresh();
   }
+
+  const listHref = initial.projectId
+    ? `/projects/${initial.projectId}/test-cases`
+    : "/test-cases";
 
   return (
     <div className="space-y-4">
       <Breadcrumbs
         items={[
-          { href: "/test-cases", label: t("testCases.breadcrumb") },
+          { href: listHref, label: t("testCases.breadcrumb") },
           { label: initial.code },
         ]}
       />

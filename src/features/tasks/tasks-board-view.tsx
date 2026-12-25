@@ -349,10 +349,10 @@ export function TasksBoardView({
                 view: tab.key,
               })}
               className={cn(
-                "border-b-2 px-2.5 py-1.5 text-[13px] transition-colors",
+                "border-b-2 px-2.5 py-2 text-[13px] transition-colors",
                 view === tab.key
-                  ? "border-[var(--ink)] font-medium text-[var(--ink)]"
-                  : "border-transparent text-[var(--muted)] hover:text-[var(--ink)]",
+                  ? "border-[var(--primary)] font-medium text-[var(--primary)]"
+                  : "border-transparent text-[var(--muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]",
               )}
             >
               {tab.label}
@@ -372,10 +372,10 @@ export function TasksBoardView({
                 view,
               })}
               className={cn(
-                "rounded-[var(--radius-chip)] border px-2 py-0.5 text-[12px]",
+                "rounded-[var(--radius-chip)] border px-2.5 py-0.5 text-[12px] transition-colors",
                 kindFilter === item.key
-                  ? "border-[var(--ink)] bg-[var(--surface)] font-medium text-[var(--ink)]"
-                  : "border-[var(--border)] text-[var(--muted)] hover:text-[var(--ink)]",
+                  ? "border-[var(--primary)] bg-[var(--primary-soft)] font-medium text-[var(--primary)]"
+                  : "border-[var(--border)] text-[var(--muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]",
               )}
             >
               {item.label}

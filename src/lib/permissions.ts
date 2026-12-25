@@ -318,6 +318,16 @@ export function canEditBugFields(role: AppRole): boolean {
   return BACKLOG_BUG_EDIT_ROLES.has(role);
 }
 
+/** PM, QA, DEVELOPER, and ADMIN may change backlog item status (PBI and BUG). */
+export function canChangeBacklogStatus(role: AppRole): boolean {
+  return (
+    role === "PM" ||
+    role === "QA" ||
+    role === "DEVELOPER" ||
+    role === "ADMIN"
+  );
+}
+
 /** Any authenticated role may view sprints. */
 export function canViewSprints(_role: AppRole): boolean {
   void _role;

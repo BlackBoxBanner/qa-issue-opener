@@ -3,6 +3,7 @@
 import {
   CalendarRange,
   ChevronRight,
+  ClipboardList,
   Columns3,
   FileBarChart2,
   FileText,
@@ -23,6 +24,7 @@ export type ProjectSubNavActive =
   | "sprints"
   | "board"
   | "releases"
+  | "test_cases"
   | "progress";
 
 type TabDef = {
@@ -94,6 +96,12 @@ export function ProjectSubNav({
       labelKey: "nav.requirements",
       icon: FileText,
     },
+    {
+      key: "test_cases",
+      href: `/projects/${projectId}/test-cases`,
+      labelKey: "nav.testCases",
+      icon: ClipboardList,
+    },
     ...(showProgress
       ? [
           {
@@ -110,7 +118,7 @@ export function ProjectSubNav({
     <nav
       aria-label={t("projects.navLabel")}
       className={cn(
-        "-mx-1 flex items-center gap-0.5 overflow-x-auto border-b border-[var(--border)] px-1",
+        "-mx-1 flex items-center gap-0.5 overflow-x-auto border-b border-[var(--border)] px-1 md:hidden",
         className,
       )}
     >

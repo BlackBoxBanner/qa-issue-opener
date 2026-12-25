@@ -91,3 +91,21 @@ export function testCaseInWorkspaceWhere(workspaceId: string) {
     ],
   };
 }
+
+/**
+ * Scope test cases to a specific project via their linked BacklogItem, Task,
+ * or legacy Issue -> BacklogItem.
+ */
+export function testCaseInProjectWhere(projectId: string) {
+  return {
+    OR: [
+      { backlogItem: { is: { projectId } } },
+      { task: { is: { projectId } } },
+      {
+        issue: {
+          is: { backlogItem: { is: { projectId } } },
+        },
+      },
+    ],
+  };
+}

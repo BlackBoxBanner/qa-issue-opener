@@ -100,12 +100,12 @@ export default function LoginPage() {
       </header>
 
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-8">
-        <div className="rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] p-6 shadow-[var(--shadow-overlay)]">
+        <div className="rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] p-6">
           <div className="space-y-1">
-            <h1 className="text-[15px] font-semibold text-[var(--ink)]">
+            <h1 className="text-[18px] font-semibold tracking-[-0.015em] text-[var(--ink)]">
               {t("login.title")}
             </h1>
-            <p className="text-[13px] text-[var(--muted)]">
+            <p className="text-[13px] leading-snug text-[var(--muted)]">
               {t("login.description")}
             </p>
           </div>

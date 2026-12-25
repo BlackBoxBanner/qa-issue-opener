@@ -16,6 +16,12 @@ import {
   DetailLayout,
   DetailRow,
 } from "@/components/ui/detail-layout";
+import {
+  FormCardBody,
+  FormCardFooter,
+  FormCardHeader,
+  formCardClassName,
+} from "@/components/ui/form-card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/page-header";
@@ -533,14 +539,22 @@ export function TaskDetailClient({
               {task.endDate ?? "—"}
             </DetailRow>
             <DetailRow label={t("tasks.developerEffortLabel")}>
-              {task.developerEffortHours != null
-                ? `${task.developerEffortHours}h`
-                : t("tasks.effortEmpty")}
+              {task.developerEffort != null
+                ? t("tasks.effortMinutes", { minutes: task.developerEffort })
+                : task.developerEffortHours != null
+                  ? t("tasks.effortMinutes", {
+                      minutes: Math.round(task.developerEffortHours * 60),
+                    })
+                  : t("tasks.effortEmpty")}
             </DetailRow>
             <DetailRow label={t("tasks.qaEffortLabel")}>
-              {task.qaEffortHours != null
-                ? `${task.qaEffortHours}h`
-                : t("tasks.effortEmpty")}
+              {task.qaEffort != null
+                ? t("tasks.effortMinutes", { minutes: task.qaEffort })
+                : task.qaEffortHours != null
+                  ? t("tasks.effortMinutes", {
+                      minutes: Math.round(task.qaEffortHours * 60),
+                    })
+                  : t("tasks.effortEmpty")}
             </DetailRow>
           </DetailCard>
         }
@@ -548,41 +562,38 @@ export function TaskDetailClient({
           <>
 
       {canEdit && isEditing ? (
-        <form
-          onSubmit={onSaveFields}
-          className="max-w-3xl space-y-3 rounded-[var(--radius-panel)] border border-[var(--border)] p-4"
-        >
-          <div className="space-y-1.5">
-            <Label htmlFor="task-title">{t("tasks.colTitle")}</Label>
-            <Input
-              id="task-title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              maxLength={160}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="task-details">{t("tasks.colDetails")}</Label>
-            <Textarea
-              id="task-details"
-              value={details}
-              onChange={(e) => setDetails(e.target.value)}
-              rows={6}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="task-links">{t("tasks.colLinks")}</Label>
-            <Textarea
-              id="task-links"
-              value={relatedLinks}
-              onChange={(e) => setRelatedLinks(e.target.value)}
-              rows={2}
-            />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={pending}>
-              {pending ? t("common.saving") : t("tasks.saveTask")}
-            </Button>
+        <form onSubmit={onSaveFields} className={formCardClassName("max-w-3xl")}>
+          <FormCardHeader title={t("tasks.editTask")} />
+          <FormCardBody className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="task-title">{t("tasks.colTitle")}</Label>
+              <Input
+                id="task-title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                maxLength={160}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="task-details">{t("tasks.colDetails")}</Label>
+              <Textarea
+                id="task-details"
+                value={details}
+                onChange={(e) => setDetails(e.target.value)}
+                rows={6}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="task-links">{t("tasks.colLinks")}</Label>
+              <Textarea
+                id="task-links"
+                value={relatedLinks}
+                onChange={(e) => setRelatedLinks(e.target.value)}
+                rows={2}
+              />
+            </div>
+          </FormCardBody>
+          <FormCardFooter>
             <Button
               type="button"
               variant="secondary"
@@ -591,7 +602,10 @@ export function TaskDetailClient({
             >
               {t("common.cancel")}
             </Button>
-          </div>
+            <Button type="submit" disabled={pending}>
+              {pending ? t("common.saving") : t("tasks.saveTask")}
+            </Button>
+          </FormCardFooter>
         </form>
       ) : hasCustomDetails || hasLinks ? (
         <section className="max-w-3xl space-y-2 text-[13px]">
@@ -638,26 +652,28 @@ export function TaskDetailClient({
       ) : null}
 
       {showComplete ? (
-        <section className="space-y-3 rounded-[var(--radius-panel)] border border-[var(--border)] p-4">
-          <h2 className="text-sm font-semibold">
-            {isBugBackToOwner
-              ? t("tasks.sendToBugOwnerTitle")
-              : isPbiHandoff
-                ? t("tasks.createQaTaskTitle")
-                : t("tasks.completeTitle")}
-          </h2>
-          <p className="text-xs text-[var(--muted)]">
-            {isBugBackToOwner
-              ? t("tasks.sendToBugOwnerHint", {
-                  name:
-                    task.backlogItem.createdBy?.name ??
-                    t("common.unassigned"),
-                })
-              : isPbiHandoff
-                ? t("tasks.createQaTaskHint")
-                : t("tasks.completeHint")}
-          </p>
-          <form onSubmit={onComplete} className="space-y-3">
+        <form onSubmit={onComplete} className={formCardClassName("max-w-3xl")}>
+          <FormCardHeader
+            title={
+              isBugBackToOwner
+                ? t("tasks.sendToBugOwnerTitle")
+                : isPbiHandoff
+                  ? t("tasks.createQaTaskTitle")
+                  : t("tasks.completeTitle")
+            }
+            description={
+              isBugBackToOwner
+                ? t("tasks.sendToBugOwnerHint", {
+                    name:
+                      task.backlogItem.createdBy?.name ??
+                      t("common.unassigned"),
+                  })
+                : isPbiHandoff
+                  ? t("tasks.createQaTaskHint")
+                  : t("tasks.completeHint")
+            }
+          />
+          <FormCardBody className="space-y-4">
             <div className="max-w-xs space-y-1.5">
               <Label htmlFor="dev-effort" required>
                 {t("tasks.colEffort")}
@@ -672,6 +688,8 @@ export function TaskDetailClient({
                 required
               />
             </div>
+          </FormCardBody>
+          <FormCardFooter>
             <Button type="submit" disabled={pending}>
               {isBugBackToOwner
                 ? t("tasks.sendToBugOwnerButton", {
@@ -683,55 +701,60 @@ export function TaskDetailClient({
                   ? t("tasks.createQaTaskButton")
                   : t("tasks.markDone")}
             </Button>
-          </form>
-        </section>
+          </FormCardFooter>
+        </form>
       ) : null}
 
       {showResult ? (
-        <section className="space-y-3 rounded-[var(--radius-panel)] border border-[var(--border)] p-4">
-          <h2 className="text-sm font-semibold">{t("tasks.qaResultTitle")}</h2>
-          <p className="text-xs text-[var(--muted)]">
-            {t("tasks.qaResultHint")}
-          </p>
-          {missingQaTestCases ? (
-            <p
-              role="status"
-              className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--ink)]"
-            >
-              {t("tasks.qaTestCaseRequired")}
-            </p>
-          ) : null}
-          <div className="max-w-xs space-y-1.5">
-            <Label htmlFor="qa-effort" required>
-              {t("tasks.colEffort")}
-            </Label>
-            <Input
-              id="qa-effort"
-              type="number"
-              min="1"
-              step="1"
-              value={qaEffortMinutes}
-              onChange={(e) => setQaEffortMinutes(e.target.value)}
-              required
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="qa-note">{t("tasks.qaNote")}</Label>
-            <Textarea
-              id="qa-note"
-              value={qaNote}
-              onChange={(e) => setQaNote(e.target.value)}
-              rows={2}
-            />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              disabled={pending || missingQaTestCases}
-              onClick={() => void onQaResult("pass")}
-            >
-              {t("tasks.qaPass")}
-            </Button>
+        <section className={formCardClassName("max-w-3xl")}>
+          <FormCardHeader
+            title={t("tasks.qaResultTitle")}
+            description={t("tasks.qaResultHint")}
+          />
+          <FormCardBody className="space-y-4">
+            {missingQaTestCases ? (
+              <p
+                role="status"
+                className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--ink)]"
+              >
+                {t("tasks.qaTestCaseRequired")}
+              </p>
+            ) : null}
+            <div className="max-w-xs space-y-1.5">
+              <Label htmlFor="qa-effort" required>
+                {t("tasks.colEffort")}
+              </Label>
+              <Input
+                id="qa-effort"
+                type="number"
+                min="1"
+                step="1"
+                value={qaEffortMinutes}
+                onChange={(e) => setQaEffortMinutes(e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="qa-note">{t("tasks.qaNote")}</Label>
+              <Textarea
+                id="qa-note"
+                value={qaNote}
+                onChange={(e) => setQaNote(e.target.value)}
+                rows={2}
+              />
+            </div>
+          </FormCardBody>
+          <FormCardFooter>
+            {task.kind === "QA" && task.backlogItem.kind === "PBI" ? (
+              <HoverPrefetchLink
+                href={`/issues/new?project=${task.projectId}`}
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "default" }),
+                )}
+              >
+                {t("tasks.createBugFromTest")}
+              </HoverPrefetchLink>
+            ) : null}
             <Button
               type="button"
               variant="secondary"
@@ -749,17 +772,14 @@ export function TaskDetailClient({
                 ? t("tasks.resendToDev")
                 : t("tasks.qaFail")}
             </Button>
-            {task.kind === "QA" && task.backlogItem.kind === "PBI" ? (
-              <HoverPrefetchLink
-                href={`/issues/new?project=${task.projectId}`}
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "default" }),
-                )}
-              >
-                {t("tasks.createBugFromTest")}
-              </HoverPrefetchLink>
-            ) : null}
-          </div>
+            <Button
+              type="button"
+              disabled={pending || missingQaTestCases}
+              onClick={() => void onQaResult("pass")}
+            >
+              {t("tasks.qaPass")}
+            </Button>
+          </FormCardFooter>
           <ConfirmDialog
             open={qaFailConfirmOpen}
             title={t("tasks.qaFailConfirmTitle")}
@@ -775,18 +795,20 @@ export function TaskDetailClient({
       ) : null}
 
       {showRePull ? (
-        <section className="space-y-3 rounded-[var(--radius-panel)] border border-[var(--border)] p-4">
-          <h2 className="text-sm font-semibold">{t("tasks.qaFailedTitle")}</h2>
-          <p className="text-xs text-[var(--muted)]">
-            {t("tasks.qaFailedHint")}
-          </p>
-          <Button
-            type="button"
-            disabled={pending}
-            onClick={() => void onRePull()}
-          >
-            {t("tasks.rePull")}
-          </Button>
+        <section className={formCardClassName("max-w-3xl")}>
+          <FormCardHeader
+            title={t("tasks.qaFailedTitle")}
+            description={t("tasks.qaFailedHint")}
+          />
+          <FormCardFooter>
+            <Button
+              type="button"
+              disabled={pending}
+              onClick={() => void onRePull()}
+            >
+              {t("tasks.rePull")}
+            </Button>
+          </FormCardFooter>
         </section>
       ) : null}
 

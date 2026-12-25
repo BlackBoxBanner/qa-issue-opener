@@ -23,12 +23,12 @@ import { parseReportingEffortMinutes } from "@/lib/ticket-workflow";
 import {
   canAssignBug,
   canAssignSprintItems,
+  canChangeBacklogStatus,
   canCreateBacklogItem,
   canEditBugFields,
   canEditPbiRequirements,
   canManageEpics,
   canReorderBacklog,
-  canTransitionTo,
   type SessionUser,
 } from "@/lib/permissions";
 import {
@@ -46,7 +46,7 @@ import {
 } from "@/lib/ticket-workflow";
 import { backlogListWhere, backlogSearchWhere } from "@/lib/backlog-list-where";
 import { parseStatusFilterParam } from "@/lib/issue-list-filters";
-import { formatIssueStatusLabel, type AppIssueStatus } from "@/lib/types";
+import { formatIssueStatusLabel } from "@/lib/types";
 import { resolveBacklogItemId } from "@/lib/resolve-issue-id";
 import { getCurrentWorkspace } from "@/lib/workspace";
 import { revalidatePath } from "next/cache";
@@ -568,19 +568,11 @@ export async function updateBacklogItem(
     );
   }
   if (wantsStatus) {
-    if (existing.kind !== "BUG") {
-      throw new ServiceError("Status workflow applies to BUG items", 400);
-    }
-    if (
-      !canTransitionTo(
-        user.role,
-        existing.status as AppIssueStatus,
-        input.status as AppIssueStatus,
-        existing.createdById,
-        user.id,
-      )
-    ) {
-      throw new ServiceError("You cannot move this BUG to that status", 403);
+    if (!canChangeBacklogStatus(user.role)) {
+      throw new ServiceError(
+        "Only PM, QA, developer, and admin can change backlog status",
+        403,
+      );
     }
   }
   if (wantsAssignee) {

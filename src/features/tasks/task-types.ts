@@ -164,6 +164,8 @@ export type TaskDetail = BoardTask & {
   completedAt: string | null;
   createdAt: string;
   effortMinutes: number | null;
+  developerEffort?: number | null;
+  qaEffort?: number | null;
   developerEffortHours: number | null;
   qaEffortHours: number | null;
   description: string;

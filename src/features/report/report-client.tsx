@@ -317,12 +317,14 @@ export function ReportClient({
   qaInboxTasks?: QaInboxTaskRow[];
   taskIdByBacklogItemId?: Record<string, string>;
   qaEffort?: {
+    totalMinutes: number;
     totalHours: number;
     taskCount: number;
     tasks: Array<{
       taskId: string;
       code: string;
       title: string;
+      minutes: number;
       hours: number;
     }>;
   };
@@ -518,7 +520,9 @@ export function ReportClient({
           <div className="divide-y divide-[var(--border)] border-y border-[var(--border)] sm:grid sm:grid-cols-2 sm:divide-x sm:divide-y-0">
             <ActionCountTile
               label={t("report.qaEffortTotal")}
-              value={t("progress.effortHours", { hours: qaEffort.totalHours })}
+              value={t("progress.effortMinutes", {
+                minutes: qaEffort.totalMinutes,
+              })}
               quiet
             />
             <ActionCountTile
@@ -547,7 +551,7 @@ export function ReportClient({
                       {item.title}
                     </p>
                     <span className="shrink-0 text-xs tabular-nums text-[var(--muted)]">
-                      {t("progress.effortHours", { hours: item.hours })}
+                      {t("progress.effortMinutes", { minutes: item.minutes })}
                     </span>
                   </HoverPrefetchLink>
                 ))}

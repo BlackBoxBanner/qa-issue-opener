@@ -70,8 +70,8 @@ export function IssuesViewSwitcher({
               "-mb-px border-b-2 px-2.5 pt-1 pb-2 text-[13px] outline-none transition-colors duration-150",
               "focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]/25",
               active
-                ? "border-[var(--ink)] font-medium text-[var(--ink)]"
-                : "border-transparent text-[var(--muted)] hover:text-[var(--ink)]",
+                ? "border-[var(--primary)] font-medium text-[var(--primary)]"
+                : "border-transparent text-[var(--muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]",
             )}
             aria-current={active ? "page" : undefined}
             onClick={(e) => {

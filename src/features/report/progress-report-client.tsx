@@ -172,15 +172,17 @@ export function EffortTables({ effort }: { effort: EffortAggregate }) {
           <div className="divide-y divide-[var(--border)] border-y border-[var(--border)] sm:grid sm:grid-cols-4 sm:divide-x sm:divide-y-0">
             <ActionCountTile
               label={t("progress.effortTotal")}
-              value={t("progress.effortHours", { hours: effort.totalHours })}
+              value={t("progress.effortMinutes", {
+                minutes: effort.totalMinutes,
+              })}
               quiet
             />
             {EFFORT_STAGE_VALUES.map((stage) => (
               <ActionCountTile
                 key={stage}
                 label={t(STAGE_KEY[stage])}
-                value={t("progress.effortHours", {
-                  hours: effort.byStage[stage].hours,
+                value={t("progress.effortMinutes", {
+                  minutes: effort.byStage[stage].minutes,
                 })}
                 hint={t("progress.effortCount", {
                   count: effort.byStage[stage].count,
@@ -199,7 +201,9 @@ export function EffortTables({ effort }: { effort: EffortAggregate }) {
                   <ActionCountTile
                     key={role}
                     label={roleLabel(role as AppRole, t)}
-                    value={t("progress.effortHours", { hours: bucket.hours })}
+                    value={t("progress.effortMinutes", {
+                      minutes: bucket.minutes,
+                    })}
                     hint={t("progress.effortCount", { count: bucket.count })}
                     quiet
                   />
@@ -263,7 +267,9 @@ export function TicketIntakeMetricsPanel({
           label={t("progress.intakeMetrics.avgAckEffort")}
           value={
             metrics.avgAckEffortHours != null
-              ? `${metrics.avgAckEffortHours}h`
+              ? t("progress.effortMinutes", {
+                  minutes: Math.round(metrics.avgAckEffortHours * 60),
+                })
               : "—"
           }
           quiet
