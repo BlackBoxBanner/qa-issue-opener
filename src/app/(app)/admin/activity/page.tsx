@@ -1,8 +1,5 @@
 import { Suspense } from "react";
-import {
-  activityRetentionCutoff,
-  pruneExpiredActivity,
-} from "@/lib/activity-log";
+import { activityRetentionCutoff } from "@/lib/activity-log";
 import { prisma } from "@/lib/db";
 import { PageLoading } from "@/components/page-loading";
 import { AdminActivityClient } from "@/features/admin/activity-client";
@@ -16,7 +13,6 @@ export default function AdminActivityPage() {
 }
 
 async function AdminActivityContent() {
-  await pruneExpiredActivity();
   const since = activityRetentionCutoff();
 
   const [users, rows] = await Promise.all([

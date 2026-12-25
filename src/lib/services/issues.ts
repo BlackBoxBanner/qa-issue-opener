@@ -219,14 +219,13 @@ export async function getIssueStats(user: SessionUser) {
   const workspace = await getCurrentWorkspace();
   const scoped = backlogWorkspaceWhere(workspace.id);
 
-  const [byStatus, total, assignedToMe, createdByMe, openUnassigned, recent] =
+  const [byStatus, assignedToMe, createdByMe, openUnassigned, recent] =
     await Promise.all([
       prisma.backlogItem.groupBy({
         by: ["status"],
         where: scoped,
         _count: { _all: true },
       }),
-      prisma.backlogItem.count({ where: scoped }),
       user.role === "DEVELOPER" || user.role === "ADMIN"
         ? prisma.backlogItem.count({
             where: { assigneeId: user.id, ...scoped },
@@ -244,12 +243,22 @@ export async function getIssueStats(user: SessionUser) {
         where: scoped,
         take: 8,
         orderBy: { updatedAt: "desc" },
-        include: {
+        select: {
+          id: true,
+          code: true,
+          title: true,
+          status: true,
+          scope: true,
+          severity: true,
+          createdAt: true,
+          updatedAt: true,
           createdBy: { select: { name: true } },
           assignee: { select: { name: true } },
         },
       }),
     ]);
+
+  const total = byStatus.reduce((sum, row) => sum + row._count._all, 0);
 
   return {
     total,

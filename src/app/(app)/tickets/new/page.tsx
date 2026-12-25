@@ -4,7 +4,7 @@ import { NewTicketForm } from "@/features/tickets/new-ticket-form";
 import { PageLoading } from "@/components/page-loading";
 import { listProjects } from "@/lib/services/projects";
 import { listActiveUsersForTicket } from "@/lib/services/ticket-users";
-import { getDefaultProject } from "@/lib/workspace";
+import { DEFAULT_PROJECT_ID, DEFAULT_PROJECT_KEY } from "@/lib/workspace";
 
 export default function NewTicketPage({
   searchParams,
@@ -23,14 +23,13 @@ async function NewTicketContent({
 }: {
   searchParams: Promise<{ project?: string }>;
 }) {
-  const session = await auth();
-  const userId = session!.user.id;
-  const sp = await searchParams;
-  const [projects, defaultProject, users] = await Promise.all([
+  const [session, sp, projects, users] = await Promise.all([
+    auth(),
+    searchParams,
     listProjects(),
-    getDefaultProject(),
     listActiveUsersForTicket(),
   ]);
+  const userId = session!.user.id;
   const active = projects
     .filter((project) => project.status === "ACTIVE")
     .map((project) => ({
@@ -42,11 +41,15 @@ async function NewTicketContent({
   const requestedProjectId = sp.project
     ? active.find((p) => p.id === sp.project)?.id
     : undefined;
+  const defaultProject =
+    active.find((p) => p.id === DEFAULT_PROJECT_ID) ??
+    active.find((p) => p.key === DEFAULT_PROJECT_KEY) ??
+    active[0];
 
   return (
     <NewTicketForm
       projects={active}
-      defaultProjectId={requestedProjectId ?? defaultProject.id}
+      defaultProjectId={requestedProjectId ?? defaultProject?.id ?? ""}
       users={users}
       currentUserId={userId}
     />

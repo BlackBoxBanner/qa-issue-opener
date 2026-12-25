@@ -223,6 +223,7 @@ model ActivityLog {
 
   @@index([actorId, createdAt])
   @@index([createdAt])
+  @@index([targetType, targetId, createdAt])
 }
 
 model ApiKey {
@@ -360,6 +361,7 @@ model IssueStatusHistory {
   changedBy User  @relation(fields: [changedById], references: [id])
 
   @@index([issueId])
+  @@index([issueId, createdAt])
 }
 
 model Message {
@@ -513,6 +515,7 @@ model Ticket {
   notifications  Notification[]
 
   @@index([projectId, status])
+  @@index([projectId, updatedAt])
   @@index([openedById])
   @@index([requestById])
   @@index([status])
@@ -571,6 +574,7 @@ model BacklogItem {
   notifications   Notification[]
 
   @@index([projectId, rank])
+  @@index([projectId, sprintId, rank])
   @@index([projectId, kind])
   @@index([sprintId])
   @@index([sprintCompletedId])
@@ -580,6 +584,9 @@ model BacklogItem {
   @@index([assigneeId])
   @@index([status])
   @@index([severity])
+  @@index([updatedAt])
+  @@index([createdAt])
+  @@index([status, updatedAt])
 }
 
 model FunctionalRequirement {
@@ -652,6 +659,7 @@ model Sprint {
   @@unique([projectId, number])
   @@index([projectId])
   @@index([projectId, state])
+  @@index([state])
   @@index([startDate])
 }
 
@@ -693,8 +701,10 @@ model Task {
   @@unique([projectId, code])
   @@index([backlogItemId])
   @@index([sprintId, status])
+  @@index([sprintId, updatedAt])
   @@index([projectId, status])
   @@index([ownerId])
+  @@index([ownerId, status, updatedAt])
   @@index([sourceTaskId])
   @@index([status])
   @@index([releaseId])
@@ -724,6 +734,7 @@ model TaskWorkLog {
   @@index([backlogItemId, createdAt])
   @@index([projectId, createdAt])
   @@index([actorId, createdAt])
+  @@index([createdAt])
 }
 
 model Release {

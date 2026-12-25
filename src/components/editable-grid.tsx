@@ -66,7 +66,6 @@ export function EditableGrid({
   const [focus, setFocusState] = useState<CellPos | null>(null);
   const [editing, setEditing] = useState<CellPos | null>(null);
   const editableRef = useRef<Map<string, boolean>>(new Map());
-  const [, bump] = useState(0);
 
   const isEditable = useCallback((row: number, col: number) => {
     return editableRef.current.get(posKey({ row, col })) === true;
@@ -75,10 +74,8 @@ export function EditableGrid({
   const registerEditable = useCallback(
     (row: number, col: number, editable: boolean) => {
       const key = posKey({ row, col });
-      const prev = editableRef.current.get(key);
-      if (prev === editable) return;
+      if (editableRef.current.get(key) === editable) return;
       editableRef.current.set(key, editable);
-      bump((n) => n + 1);
     },
     [],
   );

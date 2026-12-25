@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { enUS, th } from "date-fns/locale";
 import { toast } from "sonner";
@@ -94,16 +94,27 @@ export function AdminActivityClient({
   const [items, setItems] = useState(initialItems);
   const [nextCursor, setNextCursor] = useState(initialNextCursor);
   const [pending, startTransition] = useTransition();
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => abortRef.current?.abort();
+  }, []);
 
   const load = useCallback(
     (nextUserId: string, cursor?: string | null, append = false) => {
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
       startTransition(async () => {
         try {
           const params = new URLSearchParams();
           if (nextUserId !== ALL_USERS) params.set("userId", nextUserId);
           if (cursor) params.set("cursor", cursor);
-          const res = await fetch(`/api/admin/activity?${params.toString()}`);
+          const res = await fetch(`/api/admin/activity?${params.toString()}`, {
+            signal: controller.signal,
+          });
           const data = await res.json().catch(() => ({}));
+          if (controller.signal.aborted) return;
           if (!res.ok) {
             toast.error(
               mapApiError(data.error, t) || t("admin.activityLoadFailed"),
@@ -114,7 +125,10 @@ export function AdminActivityClient({
             append ? [...prev, ...(data.items as ActivityItem[])] : data.items,
           );
           setNextCursor(data.nextCursor ?? null);
-        } catch {
+        } catch (error) {
+          if (error instanceof DOMException && error.name === "AbortError") {
+            return;
+          }
           toast.error(t("admin.activityLoadFailed"));
         }
       });

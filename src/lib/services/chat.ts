@@ -106,7 +106,12 @@ export async function resolveIssueThread(
 ): Promise<ChatThread> {
   const backlogId = await resolveBacklogItemId(idOrCode);
   if (backlogId) {
-    return resolveBacklogThread(backlogId);
+    const item = await assertWorkspaceBacklogItem(backlogId);
+    return {
+      kind: "backlog_item",
+      backlogItemId: item.id,
+      issueId: item.issueId,
+    };
   }
   const issueId = await resolveIssueId(idOrCode);
   if (!issueId) {

@@ -6,7 +6,7 @@ import {
 } from "@/lib/bangkok-calendar";
 import { prisma } from "@/lib/db";
 import { parseOptionalCalendarDate } from "@/lib/issue-dates";
-import { createNotification } from "@/lib/notifications";
+import { notifyUsers } from "@/lib/notifications";
 import {
   canAssignSprintItems,
   canPlanSprint,
@@ -708,15 +708,34 @@ export async function closeSprint(
     .map((patch) => patch.id);
 
   await prisma.$transaction(async (tx) => {
+    const groups = new Map<
+      string,
+      { sprintId: string | null; sprintCompletedId: string | null; ids: string[] }
+    >();
     for (const patch of patches) {
-      await tx.backlogItem.update({
-        where: { id: patch.id },
-        data: {
+      const key = `${patch.sprintId ?? ""}|${patch.sprintCompletedId ?? ""}`;
+      let group = groups.get(key);
+      if (!group) {
+        group = {
           sprintId: patch.sprintId,
           sprintCompletedId: patch.sprintCompletedId,
-        },
-      });
+          ids: [],
+        };
+        groups.set(key, group);
+      }
+      group.ids.push(patch.id);
     }
+    await Promise.all(
+      [...groups.values()].map((group) =>
+        tx.backlogItem.updateMany({
+          where: { id: { in: group.ids } },
+          data: {
+            sprintId: group.sprintId,
+            sprintCompletedId: group.sprintCompletedId,
+          },
+        }),
+      ),
+    );
     if (unfinishedIds.length > 0) {
       await tx.task.updateMany({
         where: {
@@ -785,19 +804,19 @@ export async function assignBacklogItems(
     where: { id: { in: uniqueIds } },
     data: { sprintId: sprint.id },
   });
-  for (const item of items) {
-    if (item.sprintId === sprint.id) continue;
-    const recipients = new Set<string>();
-    if (item.assigneeId && item.assigneeId !== user.id) {
-      recipients.add(item.assigneeId);
-    }
-    if (item.createdById !== user.id) {
-      recipients.add(item.createdById);
-    }
-    for (const recipientId of recipients) {
+  await Promise.all(
+    items.map(async (item) => {
+      if (item.sprintId === sprint.id) return;
+      const recipients = new Set<string>();
+      if (item.assigneeId && item.assigneeId !== user.id) {
+        recipients.add(item.assigneeId);
+      }
+      if (item.createdById !== user.id) {
+        recipients.add(item.createdById);
+      }
+      if (recipients.size === 0) return;
       try {
-        await createNotification({
-          userId: recipientId,
+        await notifyUsers([...recipients], {
           backlogItemId: item.id,
           type: "SPRINT_ASSIGNED",
           title: "Assigned to sprint",
@@ -806,8 +825,8 @@ export async function assignBacklogItems(
       } catch (err) {
         console.error("[sprint.assign] notification failed", err);
       }
-    }
-  }
+    }),
+  );
   await recordActivity({
     actorId: user.id,
     action: "sprint.assign",

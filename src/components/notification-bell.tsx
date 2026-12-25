@@ -26,6 +26,7 @@ type NotificationItem = {
 };
 
 const POLL_MS = 60_000;
+const VISIBILITY_COOLDOWN_MS = 10_000;
 
 export function NotificationBell() {
   const { t, locale } = useLocale();
@@ -35,9 +36,19 @@ export function NotificationBell() {
   const [unread, setUnread] = useState(0);
 
   const mountedRef = useRef(true);
+  const openRef = useRef(false);
   const activeAbortRef = useRef<AbortController | null>(null);
+  const lastSummaryRef = useRef<{
+    unreadCount: number;
+    latestId: string | null;
+  } | null>(null);
+  const lastFetchAtRef = useRef(0);
 
-  const load = useCallback(async () => {
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
+
+  const loadFull = useCallback(async () => {
     activeAbortRef.current?.abort();
     const controller = new AbortController();
     activeAbortRef.current = controller;
@@ -48,6 +59,11 @@ export function NotificationBell() {
       if (!res.ok) return;
       const data = await res.json();
       if (!mountedRef.current || controller.signal.aborted) return;
+      lastFetchAtRef.current = Date.now();
+      lastSummaryRef.current = {
+        unreadCount: data.unreadCount,
+        latestId: data.notifications?.[0]?.id ?? null,
+      };
       setItems(data.notifications);
       setUnread(data.unreadCount);
     } catch (error) {
@@ -55,6 +71,46 @@ export function NotificationBell() {
       // Silently ignore transient polling failures
     }
   }, []);
+
+  const loadSummary = useCallback(async () => {
+    if (openRef.current) {
+      await loadFull();
+      return;
+    }
+    activeAbortRef.current?.abort();
+    const controller = new AbortController();
+    activeAbortRef.current = controller;
+    try {
+      const res = await fetch("/api/notifications?summary=1", {
+        signal: controller.signal,
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        unreadCount: number;
+        latestId: string | null;
+      };
+      if (!mountedRef.current || controller.signal.aborted) return;
+      lastFetchAtRef.current = Date.now();
+      const prev = lastSummaryRef.current;
+      if (
+        prev &&
+        prev.unreadCount === data.unreadCount &&
+        prev.latestId === data.latestId
+      ) {
+        return;
+      }
+      lastSummaryRef.current = {
+        unreadCount: data.unreadCount,
+        latestId: data.latestId,
+      };
+      setUnread(data.unreadCount);
+    } catch (error) {
+      if ((error as { name?: string })?.name === "AbortError") return;
+      // Silently ignore transient polling failures
+    }
+  }, [loadFull]);
+
+  const load = loadFull;
 
   useEffect(() => {
     mountedRef.current = true;
@@ -65,7 +121,7 @@ export function NotificationBell() {
     const tick = () => {
       if (cancelled) return;
       if (typeof document !== "undefined" && document.hidden) return;
-      void load();
+      void loadSummary();
     };
 
     if (typeof window.requestIdleCallback === "function") {
@@ -77,7 +133,9 @@ export function NotificationBell() {
     const intervalId = window.setInterval(tick, POLL_MS);
 
     const onVisibility = () => {
-      if (!document.hidden) void load();
+      if (document.hidden) return;
+      if (Date.now() - lastFetchAtRef.current < VISIBILITY_COOLDOWN_MS) return;
+      void loadSummary();
     };
     document.addEventListener("visibilitychange", onVisibility);
 
@@ -95,7 +153,7 @@ export function NotificationBell() {
       window.clearInterval(intervalId);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [load]);
+  }, [loadSummary]);
 
   async function markAllRead() {
     if (unread === 0) return;

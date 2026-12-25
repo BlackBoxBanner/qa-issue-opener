@@ -42,10 +42,16 @@ export async function verifyApiKeyToken(
 
   if (!apiKey) return null;
 
-  await prisma.apiKey.update({
-    where: { id: apiKey.id },
-    data: { lastUsedAt: new Date() },
-  });
+  const now = new Date();
+  const fiveMinutesAgo = now.getTime() - 5 * 60 * 1000;
+  if (!apiKey.lastUsedAt || apiKey.lastUsedAt.getTime() < fiveMinutesAgo) {
+    void prisma.apiKey
+      .update({
+        where: { id: apiKey.id },
+        data: { lastUsedAt: now },
+      })
+      .catch(() => {});
+  }
 
   return {
     id: apiKey.user.id,

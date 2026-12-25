@@ -10,7 +10,7 @@ import {
   resolvedBacklogWhere,
   type QaReportStats,
 } from "@/lib/qa-report-aggregates";
-import { getCurrentWorkspace } from "@/lib/workspace";
+import { fetchCurrentWorkspace } from "@/lib/workspace";
 
 export type { QaReportStats } from "@/lib/qa-report-aggregates";
 
@@ -91,7 +91,7 @@ export function parseWeekParam(
 }
 
 async function reportWhere(createdById?: string) {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await fetchCurrentWorkspace();
   return createdById
     ? backlogReportMineWhere(workspace.id, createdById)
     : backlogReportWorkspaceWhere(workspace.id);
@@ -198,7 +198,7 @@ async function fetchWorkspaceWeekThroughput(weekStart: Date) {
   const nextMonday = addWeeks(weekStart, 1);
   const range = { gte: weekStart, lt: nextMonday };
 
-  const workspace = await getCurrentWorkspace();
+  const workspace = await fetchCurrentWorkspace();
   const where = backlogReportWorkspaceWhere(workspace.id);
 
   const [createdThisWeek, resolvedThisWeek, earliestItem, earliestResolve] =
@@ -262,8 +262,10 @@ export function getWorkspaceProgressStats(weekStart: Date) {
   const key = weekKey(weekStart);
   return unstable_cache(
     async () => {
-      const report = await fetchReportStats();
-      const week = await fetchWorkspaceWeekThroughput(weekStart);
+      const [report, week] = await Promise.all([
+        fetchReportStats(),
+        fetchWorkspaceWeekThroughput(weekStart),
+      ]);
       return {
         ...report,
         throughput: {

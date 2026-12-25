@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -15,11 +16,7 @@ import {
   normalizeLocale,
   type AppLocale,
 } from "@/i18n/locales";
-import en from "@/i18n/messages/en";
-import th from "@/i18n/messages/th";
-import { translate, type MessageParams, type TranslateFn } from "@/i18n/t";
-
-const catalogs = { en, th } as const;
+import { translate, type MessageTree, type TranslateFn } from "@/i18n/t";
 
 type LocaleContextValue = {
   locale: AppLocale;
@@ -28,6 +25,13 @@ type LocaleContextValue = {
 };
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
+
+async function loadLocaleCatalog(locale: AppLocale): Promise<MessageTree> {
+  if (locale === "th") {
+    return (await import("@/i18n/messages/th")).default as MessageTree;
+  }
+  return (await import("@/i18n/messages/en")).default as MessageTree;
+}
 
 export function applyLocale(locale: AppLocale) {
   const next = normalizeLocale(locale);
@@ -53,22 +57,40 @@ export function applyLocale(locale: AppLocale) {
 export function LocaleProvider({
   children,
   initialLocale,
+  initialMessages,
 }: {
   children: ReactNode;
   initialLocale?: AppLocale;
+  initialMessages: MessageTree;
 }) {
-  const [locale, setLocaleState] = useState<AppLocale>(() =>
-    normalizeLocale(initialLocale ?? DEFAULT_LOCALE),
-  );
+  const normalizedInitial = normalizeLocale(initialLocale ?? DEFAULT_LOCALE);
+  const [locale, setLocaleState] = useState<AppLocale>(normalizedInitial);
+  const [messages, setMessages] = useState<MessageTree>(initialMessages);
+  const catalogCacheRef = useRef<Partial<Record<AppLocale, MessageTree>>>({
+    [normalizedInitial]: initialMessages,
+  });
+  const latestRequestedRef = useRef<AppLocale>(normalizedInitial);
 
   const setLocale = useCallback((next: AppLocale) => {
     const applied = applyLocale(next);
-    setLocaleState(applied);
+    latestRequestedRef.current = applied;
+    const cached = catalogCacheRef.current[applied];
+    if (cached) {
+      setMessages(cached);
+      setLocaleState(applied);
+      return;
+    }
+    void loadLocaleCatalog(applied).then((loaded) => {
+      catalogCacheRef.current[applied] = loaded;
+      if (latestRequestedRef.current !== applied) return;
+      setMessages(loaded);
+      setLocaleState(applied);
+    });
   }, []);
 
   const t = useCallback<TranslateFn>(
-    (key, params) => translate(catalogs[locale], key, params),
-    [locale],
+    (key, params) => translate(messages, key, params),
+    [messages],
   );
 
   const value = useMemo(
@@ -91,8 +113,4 @@ export function useLocale() {
 
 export function useT() {
   return useLocale().t;
-}
-
-export function tStatic(locale: AppLocale, key: string, params?: MessageParams) {
-  return translate(catalogs[normalizeLocale(locale)], key, params);
 }

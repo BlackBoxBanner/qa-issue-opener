@@ -1,3 +1,5 @@
+import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/db";
 
 /** Stable ids used by the Phase 1 migration and seed (single-workspace v1). */
@@ -33,18 +35,36 @@ export function workspaceDisplayName(
   return trimmed || workspace.name;
 }
 
-export async function getCurrentWorkspace() {
+/** Per-request memoized lookup — safe inside other `unstable_cache` callbacks. */
+export const fetchCurrentWorkspace = cache(async function fetchCurrentWorkspace(): Promise<WorkspaceRow> {
   const workspaces = await prisma.workspace.findMany({
     orderBy: { createdAt: "asc" },
     take: 1,
+    select: { id: true, name: true },
   });
   return selectCurrentWorkspace(workspaces);
-}
+});
 
-export async function getDefaultProject() {
-  const workspace = await getCurrentWorkspace();
+/** Single-workspace v1 — cached across requests. */
+export const getCurrentWorkspace = unstable_cache(
+  fetchCurrentWorkspace,
+  ["current-workspace"],
+  { revalidate: 300, tags: ["workspace"] },
+);
+
+const defaultProjectSelect = {
+  id: true,
+  workspaceId: true,
+  key: true,
+  name: true,
+  status: true,
+} as const;
+
+async function fetchDefaultProject() {
+  const workspace = await fetchCurrentWorkspace();
   const byId = await prisma.project.findUnique({
     where: { id: DEFAULT_PROJECT_ID },
+    select: defaultProjectSelect,
   });
   if (byId && byId.workspaceId === workspace.id) {
     return byId;
@@ -53,12 +73,20 @@ export async function getDefaultProject() {
     where: {
       workspaceId_key: { workspaceId: workspace.id, key: DEFAULT_PROJECT_KEY },
     },
+    select: defaultProjectSelect,
   });
   if (!byKey) {
     throw new Error("Default project is not seeded. Run npm run db:seed.");
   }
   return byKey;
 }
+
+/** Default project for single-workspace v1 — cached across requests. */
+export const getDefaultProject = unstable_cache(
+  fetchDefaultProject,
+  ["default-project"],
+  { revalidate: 300, tags: ["workspace", "projects"] },
+);
 
 /** Nested Prisma filter: entity.project.workspaceId (PMS-WS-003). */
 export function workspaceProjectWhere(workspaceId: string) {

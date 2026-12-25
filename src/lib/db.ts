@@ -3,7 +3,7 @@ import { PrismaClient } from "@/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 /** Bump when Prisma schema fields/models change so warm `next dev` clients reload. */
-const PRISMA_CLIENT_REV = 40;
+const PRISMA_CLIENT_REV = 41;
 
 const globalForDb = globalThis as unknown as {
   prisma: PrismaClient | undefined;
@@ -36,14 +36,19 @@ function shouldUseSsl(connectionString: string): boolean {
 
 function createPool() {
   const connectionString = process.env.DATABASE_URL!;
+  const defaultMax = process.env.VERCEL ? 2 : 10;
+  const parsedMax = Number(process.env.PG_POOL_MAX);
+  const max =
+    Number.isFinite(parsedMax) && parsedMax > 0
+      ? Math.floor(parsedMax)
+      : defaultMax;
   return new Pool({
     connectionString,
     // Do not put sslmode in DATABASE_URL or this ssl object is ignored by node-pg.
     ...(shouldUseSsl(connectionString)
       ? { ssl: { rejectUnauthorized: false } }
       : {}),
-    // One connection per serverless isolate — avoids connection storms on Vercel.
-    max: 1,
+    max,
     idleTimeoutMillis: 20_000,
     connectionTimeoutMillis: 10_000,
   });

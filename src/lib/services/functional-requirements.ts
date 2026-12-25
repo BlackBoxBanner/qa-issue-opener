@@ -141,10 +141,20 @@ export async function createFunctionalRequirement(
   await assertCanManageFr(user, projectId);
   const project = await getProject(projectId);
   assertProjectAcceptsWrites(project);
+  const userIds = [
+    ...new Set([input.requestById, input.recordById].filter(Boolean) as string[]),
+  ];
   await Promise.all([
     assertPbiInProject(input.backlogItemId, project.id),
-    assertUserExists(input.requestById),
-    assertUserExists(input.recordById),
+    userIds.length > 0
+      ? prisma.user
+          .count({ where: { id: { in: userIds } } })
+          .then((found) => {
+            if (found !== userIds.length) {
+              throw new ServiceError("Selected user not found", 400);
+            }
+          })
+      : Promise.resolve(),
   ]);
 
   try {

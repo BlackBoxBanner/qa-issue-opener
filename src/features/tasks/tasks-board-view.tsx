@@ -517,11 +517,23 @@ export function TasksBoardView({
                           canDrag
                             ? (e) => {
                                 allowDrop(e);
-                                setDragOver(status);
+                                setDragOver((prev) =>
+                                  prev === status ? prev : status,
+                                );
                               }
                             : undefined
                         }
-                        onDragLeave={() => setDragOver(null)}
+                        onDragLeave={(e) => {
+                          if (
+                            !e.currentTarget.contains(
+                              e.relatedTarget as Node | null,
+                            )
+                          ) {
+                            setDragOver((prev) =>
+                              prev === status ? null : prev,
+                            );
+                          }
+                        }}
                         onDrop={
                           canDrag ? (e) => onDropColumn(e, status) : undefined
                         }

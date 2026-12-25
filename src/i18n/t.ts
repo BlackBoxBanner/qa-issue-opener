@@ -1,6 +1,6 @@
 export type MessageParams = Record<string, string | number>;
 
-type MessageTree = { [key: string]: string | MessageTree };
+export type MessageTree = { [key: string]: string | MessageTree };
 
 function getByPath(tree: MessageTree, path: string): string | undefined {
   const parts = path.split(".");

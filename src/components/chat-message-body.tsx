@@ -122,8 +122,11 @@ function LinkEmbed({ url, mine }: { url: string; mine: boolean }) {
           <img
             src={`https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`}
             alt={t("issues.youtubePreviewAlt")}
+            width={480}
+            height={360}
             className="h-full w-full object-cover"
             loading="lazy"
+            decoding="async"
           />
           <span className="absolute inset-0 flex items-center justify-center">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-black">

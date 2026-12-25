@@ -17,7 +17,7 @@ import {
   createBugBacklogFieldError,
 } from "@/lib/create-issue-validation";
 import { getIssueCreateSettings } from "@/lib/app-settings";
-import { createNotification } from "@/lib/notifications";
+import { createNotification, notifyUsers } from "@/lib/notifications";
 import { revalidateIssueCaches } from "@/lib/revalidate-issues";
 import { parseReportingEffortMinutes } from "@/lib/ticket-workflow";
 import {
@@ -742,9 +742,8 @@ export async function updateBacklogItem(
             : input.status === "SENT_BACK_TO_QA"
               ? "Sent back to QA"
               : "Issue status updated";
-    for (const recipientId of recipients) {
-      await createNotification({
-        userId: recipientId,
+    if (recipients.size > 0) {
+      await notifyUsers([...recipients], {
         backlogItemId: id,
         type:
           input.status === "REOPENED"

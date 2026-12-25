@@ -9,6 +9,7 @@ import {
 } from "@/components/theme-sync";
 import { LOCALE_BOOTSTRAP_SCRIPT, LocaleBootstrap } from "@/i18n/locale-sync";
 import { LOCALE_COOKIE_NAME, normalizeLocale } from "@/i18n/locales";
+import type { MessageTree } from "@/i18n/t";
 import "./globals.css";
 
 const inter = Inter({
@@ -45,6 +46,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const initialLocale = normalizeLocale(
     cookieStore.get(LOCALE_COOKIE_NAME)?.value,
   );
+  const initialMessages = (
+    initialLocale === "th"
+      ? (await import("@/i18n/messages/th")).default
+      : (await import("@/i18n/messages/en")).default
+  ) as MessageTree;
 
   return (
     <html
@@ -60,7 +66,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="min-h-full flex flex-col font-sans">
-        <Providers initialLocale={initialLocale}>
+        <Providers
+          initialLocale={initialLocale}
+          initialMessages={initialMessages}
+        >
           <ThemeBootstrap />
           <LocaleBootstrap />
           {children}

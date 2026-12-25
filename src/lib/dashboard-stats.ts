@@ -16,7 +16,7 @@ import {
   type DeveloperMyWorkTaskRow,
   type UnpulledSprintItemRow,
 } from "@/lib/services/effort-reports";
-import { getCurrentWorkspace } from "@/lib/workspace";
+import { fetchCurrentWorkspace } from "@/lib/workspace";
 
 export type DashboardStats = {
   statusCounts: Record<string, number>;
@@ -49,13 +49,12 @@ async function fetchDashboardStats(
   role: string,
 ): Promise<DashboardStats> {
   const today = bangkokTodayDate();
-  const workspace = await getCurrentWorkspace();
+  const workspace = await fetchCurrentWorkspace();
   const scoped = backlogWorkspaceWhere(workspace.id);
   const overdueBase = overdueBacklogWhere(workspace.id, today);
 
   const [
     byStatus,
-    total,
     assignedToMe,
     createdByMe,
     openUnassigned,
@@ -71,7 +70,6 @@ async function fetchDashboardStats(
       where: scoped,
       _count: { _all: true },
     }),
-    prisma.backlogItem.count({ where: scoped }),
     role === "DEVELOPER" || role === "ADMIN"
       ? prisma.backlogItem.count({ where: { assigneeId: userId, ...scoped } })
       : Promise.resolve(0),
@@ -117,6 +115,8 @@ async function fetchDashboardStats(
       ? listDeveloperMyWorkTasks(userId)
       : Promise.resolve([]),
   ]);
+
+  const total = byStatus.reduce((sum, row) => sum + row._count._all, 0);
 
   return {
     statusCounts: fillStatusCounts(byStatus),

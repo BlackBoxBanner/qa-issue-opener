@@ -30,14 +30,8 @@ async function findBacklogLink(raw: string): Promise<{
     });
   }
 
-  const byId = await prisma.backlogItem.findUnique({
-    where: { id: raw },
-    select: { id: true, issueId: true },
-  });
-  if (byId) return byId;
-
-  return prisma.backlogItem.findUnique({
-    where: { issueId: raw },
+  return prisma.backlogItem.findFirst({
+    where: { OR: [{ id: raw }, { issueId: raw }] },
     select: { id: true, issueId: true },
   });
 }

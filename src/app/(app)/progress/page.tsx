@@ -43,23 +43,26 @@ async function ProgressContent({
 }: {
   searchParams: SearchParams;
 }) {
-  const session = await auth();
+  const [session, sp] = await Promise.all([auth(), searchParams]);
   const user = session!.user;
   if (!canViewProgress(user.role as AppRole)) {
     redirect(homePathForRole(user.role));
   }
 
-  const sp = await searchParams;
   const weekStart = parseWeekParam(sp.week);
-  const [report, effortContext] = await Promise.all([
+  const [report, effortContext, prefetchedIntake] = await Promise.all([
     getWorkspaceProgressStats(weekStart),
     loadProgressEffortContext({
       projectId: sp.project,
       sprintId: sp.sprint,
       releaseId: sp.release,
     }),
+    sp.project ? getTicketIntakeMetrics(sp.project) : Promise.resolve(null),
   ]);
-  const intakeMetrics = await getTicketIntakeMetrics(effortContext.project.id);
+  const intakeMetrics =
+    prefetchedIntake && sp.project === effortContext.project.id
+      ? prefetchedIntake
+      : await getTicketIntakeMetrics(effortContext.project.id);
 
   return (
     <ReportClient

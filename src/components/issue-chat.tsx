@@ -58,6 +58,11 @@ export function IssueChat({
   const [loadingOlder, setLoadingOlder] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
+  const hasMoreRef = useRef(hasMore);
+
+  useEffect(() => {
+    hasMoreRef.current = hasMore;
+  }, [hasMore]);
 
   useEffect(() => {
     if (!stickToBottom.current) return;
@@ -69,9 +74,11 @@ export function IssueChat({
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
+    let inFlight = false;
 
     async function pullLatest() {
-      if (document.visibilityState !== "visible") return;
+      if (inFlight || document.visibilityState !== "visible") return;
+      inFlight = true;
       try {
         const res = await fetch(`${messagesPath}?limit=50`, {
           signal: controller.signal,
@@ -80,13 +87,21 @@ export function IssueChat({
         const data = await res.json();
         if (cancelled) return;
         const incoming: Message[] = data.messages ?? [];
-        setMessages((prev) => mergeMessages(prev, incoming));
-        if (!hasMore) {
-          setHasMore(Boolean(data.hasMore));
+        if (incoming.length > 0) {
+          setMessages((prev) => {
+            const seen = new Set(prev.map((m) => m.id));
+            if (incoming.every((m) => seen.has(m.id))) return prev;
+            return mergeMessages(prev, incoming);
+          });
+        }
+        if (!hasMoreRef.current && data.hasMore) {
+          setHasMore(true);
         }
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError")
           return;
+      } finally {
+        inFlight = false;
       }
     }
 
@@ -104,7 +119,7 @@ export function IssueChat({
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [messagesPath, hasMore]);
+  }, [messagesPath]);
 
   async function refreshMessages() {
     setRefreshing(true);

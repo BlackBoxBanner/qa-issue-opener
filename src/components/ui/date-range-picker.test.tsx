@@ -3,9 +3,14 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { LocaleProvider } from "@/i18n/locale-provider";
+import en from "@/i18n/messages/en";
 
 function renderWithLocale(node: ReactNode) {
-  return render(<LocaleProvider initialLocale="en">{node}</LocaleProvider>);
+  return render(
+    <LocaleProvider initialLocale="en" initialMessages={en}>
+      {node}
+    </LocaleProvider>,
+  );
 }
 
 afterEach(() => {

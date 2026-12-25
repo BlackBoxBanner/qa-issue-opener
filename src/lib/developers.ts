@@ -19,5 +19,5 @@ async function fetchActiveDevelopers(): Promise<ActiveDeveloper[]> {
 export const getActiveDevelopers = unstable_cache(
   fetchActiveDevelopers,
   ["active-developers"],
-  { revalidate: 60 },
+  { revalidate: 60, tags: ["users"] },
 );

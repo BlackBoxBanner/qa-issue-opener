@@ -76,6 +76,9 @@ export function activityRetentionCutoff(now = new Date()): Date {
   );
 }
 
+const PRUNE_INTERVAL_MS = 60 * 60 * 1000;
+let lastPrunedAt = 0;
+
 /** Deletes rows older than the retention window. Best-effort; never throws. */
 export async function pruneExpiredActivity(): Promise<void> {
   try {
@@ -101,6 +104,11 @@ export async function recordActivity(
         targetId: input.targetId ?? null,
       },
     });
+    const now = Date.now();
+    if (now - lastPrunedAt >= PRUNE_INTERVAL_MS) {
+      lastPrunedAt = now;
+      void pruneExpiredActivity();
+    }
   } catch (err) {
     console.error("[activity-log]", err);
   }

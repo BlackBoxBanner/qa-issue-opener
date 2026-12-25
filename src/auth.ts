@@ -27,8 +27,11 @@ declare module "@auth/core/jwt" {
     id: string;
     role: AppRole;
     username: string;
+    checkedAt?: number;
   }
 }
+
+const JWT_REVERIFY_TTL_MS = 5 * 60 * 1000;
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
@@ -72,18 +75,25 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   callbacks: {
     ...authConfig.callbacks,
     async jwt({ token, user, trigger, session }) {
+      const now = Date.now();
       if (user) {
         token.id = user.id!;
         token.role = user.role as AppRole;
         token.username = user.username as string;
+        token.checkedAt = now;
         if (user.name) token.name = user.name;
       }
       if (trigger === "update" && session && typeof session.name === "string") {
         token.name = session.name;
       }
 
-      // After a DB reset, JWT may still hold a deleted user id. Re-bind by username.
-      if (token.username) {
+      // Periodically re-bind by username (e.g. after DB reset or role change)
+      // instead of hitting PostgreSQL on every single auth() call.
+      const needsReverify =
+        !token.id ||
+        !token.checkedAt ||
+        now - token.checkedAt > JWT_REVERIFY_TTL_MS;
+      if (token.username && needsReverify) {
         try {
           const dbUser = await prisma.user.findUnique({
             where: { username: String(token.username).toLowerCase() },
@@ -94,6 +104,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             token.role = dbUser.role as AppRole;
             if (dbUser.name) token.name = dbUser.name;
           }
+          token.checkedAt = now;
         } catch {
           /* ignore — middleware/edge must stay resilient */
         }

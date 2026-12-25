@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { recordActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/db";
+import { revalidateSettingsCaches } from "@/lib/revalidate-issues";
 import { requireRole } from "@/lib/session";
 import { settingSchema } from "@/lib/validators";
 
@@ -37,6 +38,8 @@ export async function PUT(req: Request) {
       },
     });
 
+    revalidateSettingsCaches();
+
     await recordActivity({
       actorId: admin.id,
       action: "settings.update",
@@ -65,6 +68,8 @@ export async function DELETE(req: Request) {
     } catch {
       return NextResponse.json({ error: "Setting not found" }, { status: 404 });
     }
+
+    revalidateSettingsCaches();
 
     await recordActivity({
       actorId: admin.id,

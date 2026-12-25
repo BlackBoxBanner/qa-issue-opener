@@ -6,7 +6,11 @@ export async function GET() {
   try {
     const user = await requireSession();
     const stats = await getIssueStats(user);
-    return NextResponse.json(stats);
+    return NextResponse.json(stats, {
+      headers: {
+        "Cache-Control": "private, max-age=15, stale-while-revalidate=30",
+      },
+    });
   } catch (error) {
     if (error instanceof Response) return error;
     return NextResponse.json({ error: "Failed to load stats" }, { status: 500 });

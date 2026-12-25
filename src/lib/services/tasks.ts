@@ -16,7 +16,7 @@ import {
 } from "@/lib/create-task";
 import { prisma } from "@/lib/db";
 import { parseOptionalCalendarDate } from "@/lib/issue-dates";
-import { createNotification } from "@/lib/notifications";
+import { createNotification, notifyUsers } from "@/lib/notifications";
 import {
   canCreateBacklogTask,
   canDeleteTask,
@@ -1030,9 +1030,8 @@ export async function changeTaskStatus(
         }
       }
     }
-    for (const userId of notifyIds) {
-      await createNotification({
-        userId,
+    if (notifyIds.size > 0) {
+      await notifyUsers([...notifyIds], {
         taskId: task.id,
         type: status === "DONE" ? "TASK_QA_PASSED" : "TASK_QA_FAILED",
         title: status === "DONE" ? "QA passed" : "QA failed",
@@ -1202,9 +1201,8 @@ export async function recordTaskQaResult(
       }
     }
   }
-  for (const userId of notifyIds) {
-    await createNotification({
-      userId,
+  if (notifyIds.size > 0) {
+    await notifyUsers([...notifyIds], {
       taskId: task.id,
       type: input.result === "pass" ? "TASK_QA_PASSED" : "TASK_QA_FAILED",
       title: input.result === "pass" ? "QA passed" : "QA failed",

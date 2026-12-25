@@ -3,7 +3,10 @@ import bcrypt from "bcryptjs";
 import { Prisma } from "@/generated/prisma/client";
 import { recordActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/db";
-import { revalidateIssueCaches } from "@/lib/revalidate-issues";
+import {
+  revalidateIssueCaches,
+  revalidateUserCaches,
+} from "@/lib/revalidate-issues";
 import { requireRole } from "@/lib/session";
 import { userUpdateSchema } from "@/lib/validators";
 
@@ -68,6 +71,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
       summary: `Updated ${parts.join(", ") || "account"} for ${user.name} (@${user.username})`,
     });
 
+    revalidateUserCaches();
     return NextResponse.json({ user });
   } catch (error) {
     if (error instanceof Response) return error;
@@ -250,6 +254,7 @@ export async function DELETE(_req: Request, ctx: Ctx) {
     });
 
     revalidateIssueCaches();
+    revalidateUserCaches();
     return NextResponse.json({ ok: true, deleted: true });
   } catch (error) {
     if (error instanceof Response) return error;

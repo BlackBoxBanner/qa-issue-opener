@@ -14,7 +14,6 @@ import {
 import { ACTIVE_TASK_STATUSES } from "@/lib/pull-task";
 import {
   DEVELOPER_MY_WORK_STATUSES,
-  isUnpulledSprintItem,
   QA_INBOX_STATUS,
 } from "@/lib/task-work-queues";
 import { ServiceError } from "@/lib/services/errors";
@@ -28,7 +27,7 @@ import {
   type TicketIntakeMetrics,
 } from "@/lib/ticket-intake-metrics";
 import type { AppRole } from "@/lib/types";
-import { getCurrentWorkspace, getDefaultProject } from "@/lib/workspace";
+import { fetchCurrentWorkspace, getDefaultProject } from "@/lib/workspace";
 
 export type ReportFilterOption = {
   id: string;
@@ -99,7 +98,7 @@ async function loadEffortRows(projectId?: string): Promise<{
   tasks: EffortTaskRow[];
   backlogItems: EffortBacklogRow[];
 }> {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await fetchCurrentWorkspace();
   const projectScope = {
     project: {
       workspaceId: workspace.id,
@@ -218,7 +217,7 @@ export async function getEffortAggregate(
 export async function getSprintReportStats(
   sprintId: string,
 ): Promise<SprintReportView> {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await fetchCurrentWorkspace();
   const sprint = await prisma.sprint.findFirst({
     where: { id: sprintId, project: { workspaceId: workspace.id } },
   });
@@ -286,7 +285,7 @@ export async function getQaTaskEffort(
     return { ...qa, tasks: [] };
   }
 
-  const workspace = await getCurrentWorkspace();
+  const workspace = await fetchCurrentWorkspace();
   const tasks = await prisma.task.findMany({
     where: {
       id: { in: qa.tasks.map((row) => row.taskId) },
@@ -312,7 +311,7 @@ export async function getQaTaskEffort(
 export async function listActiveSprintTasksForUser(
   userId: string,
 ): Promise<ActiveSprintTaskRow[]> {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await fetchCurrentWorkspace();
   const tasks = await prisma.task.findMany({
     where: {
       ownerId: userId,
@@ -344,7 +343,7 @@ export async function listActiveSprintTasksForUser(
 }
 
 export async function listQaInboxTasks(limit = 20): Promise<QaInboxTaskRow[]> {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await fetchCurrentWorkspace();
   const tasks = await prisma.task.findMany({
     where: {
       sprint: { state: "ACTIVE" },
@@ -385,7 +384,7 @@ export async function listDeveloperMyWorkTasks(
   userId: string,
   limit = 20,
 ): Promise<DeveloperMyWorkTaskRow[]> {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await fetchCurrentWorkspace();
   const tasks = await prisma.task.findMany({
     where: {
       ownerId: userId,
@@ -421,7 +420,7 @@ export async function listDeveloperMyWorkTasks(
 export async function listUnpulledActiveSprintItems(
   limit = 30,
 ): Promise<UnpulledSprintItemRow[]> {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await fetchCurrentWorkspace();
   const activeSprints = await prisma.sprint.findMany({
     where: {
       state: "ACTIVE",
@@ -434,35 +433,33 @@ export async function listUnpulledActiveSprintItems(
   const sprintIds = activeSprints.map((s) => s.id);
   const sprintById = new Map(activeSprints.map((s) => [s.id, s]));
 
-  const [items, activeTasks] = await Promise.all([
-    prisma.backlogItem.findMany({
-      where: { sprintId: { in: sprintIds } },
-      select: {
-        id: true,
-        projectId: true,
-        kind: true,
-        code: true,
-        title: true,
-        severity: true,
-        sprintId: true,
+  const items = await prisma.backlogItem.findMany({
+    where: {
+      sprintId: { in: sprintIds },
+      tasks: {
+        none: {
+          sprintId: { in: sprintIds },
+          status: { in: [...ACTIVE_TASK_STATUSES] },
+          kind: "DEV",
+        },
       },
-      orderBy: [{ rank: "asc" }, { code: "asc" }],
-    }),
-    prisma.task.findMany({
-      where: {
-        sprintId: { in: sprintIds },
-        status: { in: [...ACTIVE_TASK_STATUSES] },
-        kind: "DEV",
-      },
-      select: { backlogItemId: true },
-    }),
-  ]);
+    },
+    select: {
+      id: true,
+      projectId: true,
+      kind: true,
+      code: true,
+      title: true,
+      severity: true,
+      sprintId: true,
+    },
+    orderBy: [{ rank: "asc" }, { code: "asc" }],
+    take: limit,
+  });
 
-  const activeItemIds = new Set(activeTasks.map((t) => t.backlogItemId));
   const rows: UnpulledSprintItemRow[] = [];
   for (const item of items) {
-    if (!item.sprintId || !isUnpulledSprintItem(item.id, activeItemIds))
-      continue;
+    if (!item.sprintId) continue;
     const sprint = sprintById.get(item.sprintId);
     if (!sprint) continue;
     rows.push({
@@ -482,7 +479,7 @@ export async function listUnpulledActiveSprintItems(
 export async function getTicketIntakeMetrics(
   projectId?: string,
 ): Promise<TicketIntakeMetrics> {
-  const workspace = await getCurrentWorkspace();
+  const workspace = await fetchCurrentWorkspace();
   const rows = await prisma.ticket.findMany({
     where: {
       project: {
@@ -507,8 +504,7 @@ export async function loadProgressEffortContext(input: {
   from?: Date;
   to?: Date;
 }) {
-  const fallback = await getDefaultProject();
-  let project = fallback;
+  let project;
   if (input.projectId) {
     try {
       project = await getProject(input.projectId);
@@ -516,7 +512,10 @@ export async function loadProgressEffortContext(input: {
       if (!(error instanceof ServiceError) || error.status !== 404) {
         throw error;
       }
+      project = await getDefaultProject();
     }
+  } else {
+    project = await getDefaultProject();
   }
 
   const [projects, sprints, releases] = await Promise.all([

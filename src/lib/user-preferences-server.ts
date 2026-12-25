@@ -1,9 +1,15 @@
+import { cache } from "react";
+import { revalidateTag, unstable_cache } from "next/cache";
 import { prisma } from "@/lib/db";
 import {
   DEFAULT_USER_PREFERENCES,
   normalizePreferences,
   type UserPreferences,
 } from "@/lib/user-preferences";
+
+function userPrefsTag(userId: string) {
+  return `user-prefs:${userId}`;
+}
 
 export async function getUserPreferences(
   userId: string,
@@ -12,7 +18,7 @@ export async function getUserPreferences(
   return preferences;
 }
 
-export async function getUserPreferenceState(userId: string): Promise<{
+async function fetchUserPreferenceState(userId: string): Promise<{
   preferences: UserPreferences;
   persisted: boolean;
 }> {
@@ -31,14 +37,30 @@ export async function getUserPreferenceState(userId: string): Promise<{
   };
 }
 
+export const getUserPreferenceState = cache(async function getUserPreferenceState(
+  userId: string,
+): Promise<{
+  preferences: UserPreferences;
+  persisted: boolean;
+}> {
+  return unstable_cache(
+    () => fetchUserPreferenceState(userId),
+    ["user-prefs", userId],
+    { revalidate: 60, tags: [userPrefsTag(userId)] },
+  )();
+});
+
 export async function upsertUserPreferences(
   userId: string,
   data: Partial<UserPreferences>,
 ): Promise<UserPreferences> {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { id: true },
-  });
+  const [user, currentState] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true },
+    }),
+    fetchUserPreferenceState(userId),
+  ]);
   if (!user) {
     throw new Response(
       JSON.stringify({
@@ -48,7 +70,7 @@ export async function upsertUserPreferences(
     );
   }
 
-  const current = await getUserPreferences(userId);
+  const current = currentState.preferences;
   const next = normalizePreferences({
     theme: data.theme ?? current.theme,
     density: data.density ?? current.density,
@@ -66,5 +88,6 @@ export async function upsertUserPreferences(
     update: { ...next },
   });
 
+  revalidateTag(userPrefsTag(userId), "max");
   return normalizePreferences(row);
 }

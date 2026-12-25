@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { recordActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/db";
+import { revalidateUserCaches } from "@/lib/revalidate-issues";
 import { requireRole } from "@/lib/session";
 import { userCreateSchema } from "@/lib/validators";
 
@@ -69,6 +70,7 @@ export async function POST(req: Request) {
       summary: `Created user ${user.name} (@${user.username}) as ${user.role}`,
     });
 
+    revalidateUserCaches();
     return NextResponse.json({ user }, { status: 201 });
   } catch (error) {
     if (error instanceof Response) return error;

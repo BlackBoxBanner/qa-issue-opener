@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "@/i18n/locale-provider";
+import en from "@/i18n/messages/en";
 import { SettingsClient } from "@/features/settings/settings-client";
 import { DEFAULT_USER_PREFERENCES, type UserPreferences } from "@/lib/user-preferences";
 
@@ -52,7 +53,7 @@ function renderSettings(prefs?: Partial<UserPreferences>, tab?: string) {
     ...prefs,
   };
   return render(
-    <LocaleProvider initialLocale="en">
+    <LocaleProvider initialLocale="en" initialMessages={en}>
       <SettingsClient user={baseUser} preferences={merged} />
     </LocaleProvider>,
   );

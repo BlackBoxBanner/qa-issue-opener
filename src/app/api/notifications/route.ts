@@ -7,9 +7,29 @@ const markReadSchema = z.object({
   ids: z.array(z.string().min(1)).max(200).optional(),
 });
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
     const user = await requireSession();
+    const summaryOnly = new URL(req.url).searchParams.get("summary") === "1";
+
+    if (summaryOnly) {
+      const [latest, unreadCount] = await Promise.all([
+        prisma.notification.findFirst({
+          where: { userId: user.id },
+          orderBy: { createdAt: "desc" },
+          select: { id: true, createdAt: true },
+        }),
+        prisma.notification.count({
+          where: { userId: user.id, read: false },
+        }),
+      ]);
+      return NextResponse.json({
+        unreadCount,
+        latestId: latest?.id ?? null,
+        latestCreatedAt: latest?.createdAt.toISOString() ?? null,
+      });
+    }
+
     const [notifications, unreadCount] = await Promise.all([
       prisma.notification.findMany({
         where: { userId: user.id },

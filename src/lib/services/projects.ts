@@ -8,10 +8,17 @@ import {
   type ProjectRole,
   type ProjectSection,
 } from "@/lib/project-access";
-import { revalidateIssueCaches } from "@/lib/revalidate-issues";
+import {
+  revalidateIssueCaches,
+  revalidateProjectNavCaches,
+} from "@/lib/revalidate-issues";
 import { ServiceError } from "@/lib/services/errors";
-import { getCurrentWorkspace } from "@/lib/workspace";
-import { revalidatePath } from "next/cache";
+import {
+  fetchCurrentWorkspace,
+  getCurrentWorkspace,
+} from "@/lib/workspace";
+import { cache } from "react";
+import { revalidatePath, unstable_cache } from "next/cache";
 
 export { canManageProjects };
 
@@ -49,54 +56,60 @@ function requireProjectManager(user: SessionUser) {
 }
 
 /** Lightweight project + access entries for the sidebar navigation. */
-export async function listUserProjectNavs(
+export const listUserProjectNavs = cache(async function listUserProjectNavs(
   user: Pick<SessionUser, "id" | "role">,
 ): Promise<ProjectNavEntry[]> {
-  const workspace = await getCurrentWorkspace();
-  const isAdmin = isWorkspaceAdmin(user.role);
-  const rows = await prisma.project.findMany({
-    where: {
-      workspaceId: workspace.id,
-      ...(isAdmin ? {} : { members: { some: { userId: user.id } } }),
-    },
-    orderBy: [{ status: "asc" }, { name: "asc" }],
-    select: {
-      id: true,
-      key: true,
-      name: true,
-      status: true,
-      members: {
-        where: { userId: user.id },
-        take: 1,
-        select: {
-          role: true,
-          customRoleName: true,
-          visibleSections: true,
+  return unstable_cache(
+    async () => {
+      const workspace = await fetchCurrentWorkspace();
+      const isAdmin = isWorkspaceAdmin(user.role);
+      const rows = await prisma.project.findMany({
+        where: {
+          workspaceId: workspace.id,
+          ...(isAdmin ? {} : { members: { some: { userId: user.id } } }),
         },
-      },
-    },
-  });
+        orderBy: [{ status: "asc" }, { name: "asc" }],
+        select: {
+          id: true,
+          key: true,
+          name: true,
+          status: true,
+          members: {
+            where: { userId: user.id },
+            take: 1,
+            select: {
+              role: true,
+              customRoleName: true,
+              visibleSections: true,
+            },
+          },
+        },
+      });
 
-  const result: ProjectNavEntry[] = [];
-  for (const row of rows) {
-    const access = resolveProjectAccessFromMembership({
-      userRole: user.role,
-      projectId: row.id,
-      membership: row.members[0] ?? null,
-    });
-    if (!access) continue;
-    result.push({
-      id: row.id,
-      key: row.key,
-      name: row.name,
-      status: row.status as ProjectStatus,
-      effectiveRole: access.effectiveRole,
-      customRoleName: access.customRoleName,
-      visibleSections: access.visibleSections,
-    });
-  }
-  return result;
-}
+      const result: ProjectNavEntry[] = [];
+      for (const row of rows) {
+        const access = resolveProjectAccessFromMembership({
+          userRole: user.role,
+          projectId: row.id,
+          membership: row.members[0] ?? null,
+        });
+        if (!access) continue;
+        result.push({
+          id: row.id,
+          key: row.key,
+          name: row.name,
+          status: row.status as ProjectStatus,
+          effectiveRole: access.effectiveRole,
+          customRoleName: access.customRoleName,
+          visibleSections: access.visibleSections,
+        });
+      }
+      return result;
+    },
+    ["user-project-navs", user.id, user.role],
+    { revalidate: 60, tags: ["project-navs", "projects"] },
+  )();
+});
 
 /** Projects visible to the given user (ADMIN sees all; others see assigned only). */
 export async function listProjectsForUser(user: Pick<SessionUser, "id" | "role">) {
@@ -303,6 +316,7 @@ export async function createProject(
     summary: `Created project ${project.key} “${project.name}”`,
   });
   revalidateIssueCaches();
+  revalidateProjectNavCaches();
   revalidatePath(`/projects/${project.id}`);
   return project;
 }
@@ -356,6 +370,7 @@ export async function updateProject(
         : `Updated project ${project.key} “${project.name}”`,
   });
   revalidateIssueCaches();
+  revalidateProjectNavCaches();
   revalidatePath(`/projects/${project.id}`);
   return project;
 }
@@ -378,6 +393,7 @@ export async function archiveProject(user: SessionUser, projectId: string) {
     summary: `Archived project ${updated.key} “${updated.name}”`,
   });
   revalidateIssueCaches();
+  revalidateProjectNavCaches();
   revalidatePath(`/projects/${updated.id}`);
   return updated;
 }
@@ -495,33 +511,35 @@ export async function setProjectMembers(
         ...(uniqueIds.length > 0 ? { userId: { notIn: uniqueIds } } : {}),
       },
     });
-    for (const item of byUserId.values()) {
-      const customRoleName = (item.customRoleName ?? "").trim().slice(0, 40);
-      const visibleSections = normalizeVisibleSections(
-        item.visibleSections,
-        item.role,
-      );
-      await tx.projectMember.upsert({
-        where: {
-          projectId_userId: {
+    await Promise.all(
+      [...byUserId.values()].map((item) => {
+        const customRoleName = (item.customRoleName ?? "").trim().slice(0, 40);
+        const visibleSections = normalizeVisibleSections(
+          item.visibleSections,
+          item.role,
+        );
+        return tx.projectMember.upsert({
+          where: {
+            projectId_userId: {
+              projectId: project.id,
+              userId: item.userId,
+            },
+          },
+          create: {
             projectId: project.id,
             userId: item.userId,
+            role: item.role,
+            customRoleName,
+            visibleSections,
           },
-        },
-        create: {
-          projectId: project.id,
-          userId: item.userId,
-          role: item.role,
-          customRoleName,
-          visibleSections,
-        },
-        update: {
-          role: item.role,
-          customRoleName,
-          visibleSections,
-        },
-      });
-    }
+          update: {
+            role: item.role,
+            customRoleName,
+            visibleSections,
+          },
+        });
+      }),
+    );
   });
 
   await recordActivity({
@@ -531,6 +549,7 @@ export async function setProjectMembers(
     targetId: project.id,
     summary: `Updated team members for ${project.key} (${uniqueIds.length} member(s))`,
   });
+  revalidateProjectNavCaches();
   revalidatePath(`/projects/${project.id}`);
   return listProjectMembers(project.id);
 }

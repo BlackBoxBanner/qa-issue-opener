@@ -1,8 +1,5 @@
 import { NextResponse } from "next/server";
-import {
-  activityRetentionCutoff,
-  pruneExpiredActivity,
-} from "@/lib/activity-log";
+import { activityRetentionCutoff } from "@/lib/activity-log";
 import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/session";
 
@@ -11,7 +8,6 @@ const PAGE_SIZE = 50;
 export async function GET(req: Request) {
   try {
     await requireRole(["ADMIN"]);
-    await pruneExpiredActivity();
 
     const url = new URL(req.url);
     const userId = url.searchParams.get("userId")?.trim() || undefined;

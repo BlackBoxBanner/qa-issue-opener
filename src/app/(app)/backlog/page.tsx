@@ -13,7 +13,6 @@ export default async function BacklogIndexPage({
 }: {
   searchParams: SearchParams;
 }) {
-  const project = await getDefaultProject();
-  const sp = await searchParams;
+  const [project, sp] = await Promise.all([getDefaultProject(), searchParams]);
   redirect(`/projects/${project.id}/backlog${backlogListSearchString(sp)}`);
 }
