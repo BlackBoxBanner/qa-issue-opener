@@ -599,6 +599,10 @@ const en = {
     auditEmpty: "No edits recorded yet.",
     chatTitle: "Backlog chat",
     chatSubtitle: "New replies appear here automatically.",
+    copyAgentPrompt: "Copy full prompt",
+    copyAgentPromptCopied: "Copied",
+    copyAgentPromptAria:
+      "Copy full AI agent prompt including specification, tasks, status log, and conversation",
     tasksTitle: "Tasks",
     tasksHint:
       "QA, developers, or PM can create one or more tasks on this backlog item — assigned or unassigned for planning. The parent stays the requirement.",

@@ -14,6 +14,7 @@ import {
 import { formatDistanceToNow } from "date-fns";
 import { enUS, th } from "date-fns/locale";
 import { toast } from "sonner";
+import { CopyBacklogPromptButton } from "@/components/copy-backlog-prompt-button";
 import { ProjectContextSync } from "@/components/layout/active-project-context";
 import { MediaUrlsField, cleanMediaUrls } from "@/components/media-urls-field";
 import { PlanningBadge } from "@/components/planning-badge";
@@ -73,6 +74,7 @@ import type { TicketUserOption } from "@/lib/services/ticket-users";
 import {
   canAssignBug,
   canChangeBacklogStatus,
+  canCopyAgentPrompt,
   canCreateBacklogTask,
   canEditBugFields,
   canEditPbiRequirements,
@@ -431,6 +433,11 @@ export function BacklogDetailClient({
               </HoverPrefetchLink>
             ) : null}
           </span>
+        }
+        actions={
+          canCopyAgentPrompt(userRole) ? (
+            <CopyBacklogPromptButton itemId={item.id} />
+          ) : undefined
         }
       />
 

@@ -10,7 +10,7 @@ import {
   type IssueAgentPromptInput,
 } from "@/lib/issue-agent-prompt";
 
-async function copyToClipboard(text: string) {
+export async function copyToClipboard(text: string) {
   if (navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(text);
     return;
