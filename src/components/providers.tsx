@@ -15,7 +15,7 @@ export function Providers({
   initialMessages: MessageTree;
 }) {
   return (
-    <SessionProvider>
+    <SessionProvider refetchOnWindowFocus={false} refetchInterval={0}>
       <LocaleProvider
         initialLocale={initialLocale}
         initialMessages={initialMessages}

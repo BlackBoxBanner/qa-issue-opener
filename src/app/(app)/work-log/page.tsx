@@ -10,6 +10,7 @@ type SearchParams = Promise<{
   project?: string;
   actor?: string;
   role?: string;
+  page?: string;
 }>;
 
 export default function WorkLogPage({
@@ -37,6 +38,7 @@ async function WorkLogContent({
   const projectId = sp.project?.trim() || "";
   const actorId = sp.actor?.trim() || "";
   const role = sp.role?.trim() || "";
+  const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
 
   const report = await getWorkLogReport(user.id, {
     from: from || undefined,
@@ -44,6 +46,7 @@ async function WorkLogContent({
     projectId: projectId || undefined,
     actorId: actorId || undefined,
     role: role || undefined,
+    page,
   });
 
   return (

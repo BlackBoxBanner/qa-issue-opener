@@ -10,7 +10,7 @@ import { redirect } from "next/navigation";
 import { canViewProjectSection } from "@/lib/project-access";
 import {
   getProjectAccess,
-  listProjectsForUser,
+  listUserProjectNavs,
 } from "@/lib/services/projects";
 import { listProjectReleases } from "@/lib/services/releases";
 import type { AppRole } from "@/lib/types";
@@ -61,7 +61,7 @@ async function ReleasesContent({
   try {
     [result, allProjects] = await Promise.all([
       listProjectReleases(id, { status }),
-      listProjectsForUser({ id: user.id, role: user.role as AppRole }),
+      listUserProjectNavs({ id: user.id, role: user.role as AppRole }),
     ]);
   } catch (error) {
     if (error instanceof ServiceError && error.status === 404) {

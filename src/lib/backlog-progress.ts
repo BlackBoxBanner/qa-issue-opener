@@ -4,6 +4,7 @@ import { ACTIVE_TASK_STATUSES } from "@/lib/pull-task";
 
 export const BACKLOG_PLANNING_VALUES = [
   "unplanned",
+  "ready",
   "in_sprint",
   "done",
 ] as const;
@@ -25,7 +26,7 @@ export function isIssueNeedsAction(status?: string | null): boolean {
 export function sprintScopedTaskStatuses(
   itemSprintId: string | null | undefined,
   sprintCompletedId: string | null | undefined,
-  tasks: ReadonlyArray<{ sprintId: string; status: string }>,
+  tasks: ReadonlyArray<{ sprintId: string | null; status: string }>,
 ): string[] {
   const targetSprintId = itemSprintId ?? sprintCompletedId ?? null;
   if (!targetSprintId) return [];
@@ -42,10 +43,17 @@ export function isParentWorkDone(taskStatuses: readonly string[]): boolean {
   return hasDone && !hasActive;
 }
 
+export function countPlannedTasks(
+  tasks: ReadonlyArray<{ status: string }>,
+): number {
+  return tasks.filter((task) => task.status !== "CANCELLED").length;
+}
+
 export function backlogPlanningState(input: {
   sprintId: string | null;
   sprintCompletedId?: string | null;
   taskStatuses: readonly string[];
+  totalTaskCount?: number;
   status?: string | null;
 }): BacklogPlanningState {
   const hasActiveTask = input.taskStatuses.some((status) =>
@@ -59,5 +67,6 @@ export function backlogPlanningState(input: {
     return "done";
   }
   if (input.sprintId) return "in_sprint";
+  if ((input.totalTaskCount ?? input.taskStatuses.length) > 0) return "ready";
   return "unplanned";
 }

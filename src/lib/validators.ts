@@ -558,9 +558,15 @@ export const taskCreateSchema = z.object({
   relatedLinks: z.array(httpUrl).max(20).optional(),
   startDate: calendarDateField,
   kind: z.enum(["DEV", "QA", "PM"]).optional(),
+  ownerId: z.string().trim().min(1).nullable().optional(),
+  allowMultiple: z.boolean().optional(),
   status: z
     .enum(["TODO", "IN_PROGRESS", "IN_QA", "FAILED_QA", "DONE", "CANCELLED"])
     .optional(),
+});
+
+export const taskBatchCreateSchema = z.object({
+  tasks: z.array(taskCreateSchema).min(1).max(20),
 });
 
 export const taskUpdateSchema = z.object({
@@ -571,6 +577,7 @@ export const taskUpdateSchema = z.object({
   endDate: calendarDateField,
   effortMinutes: z.number().int().positive().max(10_080).optional(),
   developerEffortHours: z.number().positive().max(168).optional(),
+  ownerId: z.string().trim().min(1).nullable().optional(),
 });
 
 export const taskCompleteSchema = z.object({

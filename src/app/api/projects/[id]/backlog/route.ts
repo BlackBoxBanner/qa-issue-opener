@@ -30,10 +30,16 @@ export async function GET(req: Request, ctx: Ctx) {
     );
     const result = await listProjectBacklog(id, {
       kind,
+      planning: searchParams.get("planning") ?? undefined,
       epicId,
+      release: searchParams.get("release") ?? undefined,
       page,
       status: searchParams.get("status") ?? undefined,
+      severity: searchParams.get("severity") ?? undefined,
+      assignee: searchParams.get("assignee") ?? undefined,
+      scope: searchParams.get("scope") ?? undefined,
       q: searchParams.get("q") ?? undefined,
+      sort: searchParams.get("sort") ?? undefined,
     });
     return NextResponse.json(result);
   } catch (error) {

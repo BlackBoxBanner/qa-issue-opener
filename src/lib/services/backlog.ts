@@ -1,6 +1,9 @@
 import { recordActivity } from "@/lib/activity-log";
 import { allocateIssueCode } from "@/lib/allocate-issue-code";
-import { sprintScopedTaskStatuses } from "@/lib/backlog-progress";
+import {
+  countPlannedTasks,
+  sprintScopedTaskStatuses,
+} from "@/lib/backlog-progress";
 import { formatCalendarDateString } from "@/lib/bangkok-calendar";
 import {
   BacklogRankError,
@@ -44,8 +47,25 @@ import {
   effortHoursToMinutes,
   effortMinutesToHours,
 } from "@/lib/ticket-workflow";
-import { backlogListWhere, backlogSearchWhere } from "@/lib/backlog-list-where";
-import { parseStatusFilterParam } from "@/lib/issue-list-filters";
+import {
+  backlogListOrderBy,
+  backlogListWhere,
+  backlogSearchWhere,
+  parseBacklogIdFilterParam,
+  parseBacklogScopeFilterParam,
+  parseBacklogSeverityFilterParam,
+} from "@/lib/backlog-list-where";
+import {
+  compareBacklogItems,
+  parseBacklogPlanningFilter,
+  parseBacklogSort,
+  type BacklogPlanningFilter,
+  type BacklogSort,
+} from "@/lib/backlog-views";
+import {
+  parseAssigneeFilterParam,
+  parseStatusFilterParam,
+} from "@/lib/issue-list-filters";
 import { formatIssueStatusLabel } from "@/lib/types";
 import { resolveBacklogItemId } from "@/lib/resolve-issue-id";
 import { getCurrentWorkspace } from "@/lib/workspace";
@@ -184,40 +204,126 @@ export async function listProjectBacklog(
   projectId: string,
   filters: {
     kind?: "PBI" | "BUG";
+    planning?: BacklogPlanningFilter | string;
     epicId?: string;
+    release?: string;
     page?: number;
     status?: string;
+    severity?: string;
+    assignee?: string;
+    scope?: string;
     q?: string;
+    sort?: BacklogSort | string;
   },
 ) {
   const project = await getProject(projectId);
   const page = Math.max(1, filters.page ?? 1);
   const skip = (page - 1) * PAGE_SIZE;
   const statuses = parseStatusFilterParam(filters.status);
+  const severities = parseBacklogSeverityFilterParam(filters.severity);
+  const assigneeIds = parseAssigneeFilterParam(filters.assignee);
+  const scopes = parseBacklogScopeFilterParam(filters.scope);
+  const epicIds = parseBacklogIdFilterParam(filters.epicId);
+  const releaseIds = parseBacklogIdFilterParam(filters.release);
+  const planning = parseBacklogPlanningFilter(filters.planning);
+  const sort = parseBacklogSort(filters.sort);
 
   const where = backlogListWhere({
     projectId: project.id,
     kind: filters.kind,
-    epicId: filters.epicId,
+    planning,
+    epicIds,
+    releaseIds,
     statuses,
+    severities,
+    assigneeIds,
+    scopes,
     q: filters.q,
   });
 
-  const [items, total, epics] = await Promise.all([
-    prisma.backlogItem.findMany({
-      where,
-      include: backlogListInclude,
-      orderBy: [{ rank: "asc" }, { code: "asc" }],
-      take: PAGE_SIZE,
-      skip,
-    }),
-    prisma.backlogItem.count({ where }),
-    prisma.epic.findMany({
-      where: { projectId: project.id },
-      orderBy: [{ status: "asc" }, { title: "asc" }],
-      select: epicSelect,
-    }),
-  ]);
+  const needsJsSort = sort === "severity" || sort === "points";
+  const [pageIds, total, epics, releases, sprints, assignees] =
+    await Promise.all([
+      needsJsSort
+        ? prisma.backlogItem
+            .findMany({
+              where,
+              select: {
+                id: true,
+                rank: true,
+                code: true,
+                severity: true,
+                storyPoints: true,
+                createdAt: true,
+                updatedAt: true,
+              },
+            })
+            .then((rows) =>
+              rows
+                .sort((a, b) => compareBacklogItems(a, b, sort))
+                .slice(skip, skip + PAGE_SIZE)
+                .map((row) => row.id),
+            )
+        : Promise.resolve(null),
+      prisma.backlogItem.count({ where }),
+      prisma.epic.findMany({
+        where: { projectId: project.id },
+        orderBy: [{ status: "asc" }, { title: "asc" }],
+        select: epicSelect,
+      }),
+      prisma.release.findMany({
+        where: { projectId: project.id },
+        orderBy: [{ releaseDate: "asc" }, { name: "asc" }],
+        select: { id: true, name: true, releaseDate: true, status: true },
+      }),
+      prisma.sprint.findMany({
+        where: { projectId: project.id },
+        orderBy: [{ state: "asc" }, { number: "desc" }],
+        select: { id: true, name: true, number: true, state: true },
+      }),
+      prisma.user.findMany({
+        where: { active: true },
+        orderBy: { name: "asc" },
+        select: userSelect,
+      }),
+    ]);
+
+  const items = needsJsSort
+    ? pageIds && pageIds.length > 0
+      ? await prisma.backlogItem.findMany({
+          where: { id: { in: pageIds } },
+          include: backlogListInclude,
+        })
+      : []
+    : await prisma.backlogItem.findMany({
+        where,
+        include: backlogListInclude,
+        orderBy: backlogListOrderBy(sort),
+        take: PAGE_SIZE,
+        skip,
+      });
+
+  const serializedItems = items.map((item) => {
+    const { tasks, ...rest } = item;
+    return {
+      ...serializeBacklogItem(rest),
+      taskStatuses: sprintScopedTaskStatuses(
+        item.sprintId,
+        item.sprintCompletedId,
+        tasks,
+      ),
+      taskCount: countPlannedTasks(tasks),
+    };
+  });
+
+  if (needsJsSort && pageIds) {
+    const orderIndex = new Map(pageIds.map((id, index) => [id, index]));
+    serializedItems.sort(
+      (a, b) =>
+        (orderIndex.get(a.id) ?? Number.MAX_SAFE_INTEGER) -
+        (orderIndex.get(b.id) ?? Number.MAX_SAFE_INTEGER),
+    );
+  }
 
   return {
     project: {
@@ -226,18 +332,14 @@ export async function listProjectBacklog(
       name: project.name,
       status: project.status,
     },
-    items: items.map((item) => {
-      const { tasks, ...rest } = item;
-      return {
-        ...serializeBacklogItem(rest),
-        taskStatuses: sprintScopedTaskStatuses(
-          item.sprintId,
-          item.sprintCompletedId,
-          tasks,
-        ),
-      };
-    }),
+    items: serializedItems,
     epics,
+    releases: releases.map((release) => ({
+      ...release,
+      releaseDate: formatCalendarDateString(release.releaseDate),
+    })),
+    sprints,
+    assignees,
     page,
     pageSize: PAGE_SIZE,
     total,
@@ -317,6 +419,7 @@ export async function getBacklogItem(id: string) {
       item.sprintCompletedId,
       tasks,
     ),
+    taskCount: countPlannedTasks(tasks),
     tasks: tasks.map((task) => ({
       id: task.id,
       code: task.code,

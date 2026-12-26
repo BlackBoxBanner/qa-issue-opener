@@ -48,6 +48,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         const user = await prisma.user.findUnique({
           where: { username: parsed.data.username.toLowerCase() },
+          select: {
+            id: true,
+            name: true,
+            username: true,
+            role: true,
+            active: true,
+            passwordHash: true,
+          },
         });
         if (!user || !user.active) return null;
 
@@ -57,7 +65,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         );
         if (!valid) return null;
 
-        await recordActivity({
+        // Fire-and-forget so login latency is not blocked by an activity INSERT.
+        void recordActivity({
           actorId: user.id,
           action: "login",
           summary: `Signed in as ${user.username}`,

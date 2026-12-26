@@ -2,7 +2,7 @@
 
 import { FormEvent, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { X } from "lucide-react";
+import { UserMinus, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { SeverityBadge } from "@/components/severity-badge";
@@ -25,7 +25,14 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/page-header";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import type { TicketUserOption } from "@/lib/services/ticket-users";
 import { useT } from "@/i18n/locale-provider";
 import { mapApiError } from "@/i18n/labels";
 import {
@@ -35,10 +42,12 @@ import {
   visibleTaskTitle,
 } from "@/lib/create-task";
 import {
+  canAssignTask,
   canClaimTask,
   canDeleteTask,
   canManageTestCases,
   canPullBacklogItem,
+  canReleaseTask,
   canTestTask,
   canUpdateTask,
 } from "@/lib/permissions";
@@ -47,13 +56,17 @@ import { cn } from "@/lib/utils";
 import type { TaskDetail, TaskLinkedTestCase } from "./task-types";
 import { TaskGivenInfo } from "./task-given-info";
 
+const NONE = "__none__";
+
 export function TaskDetailClient({
   task,
+  users = [],
   userId,
   userRole,
   chatSlot,
 }: {
   task: TaskDetail;
+  users?: TicketUserOption[];
   userId: string;
   userRole: AppRole;
   chatSlot?: ReactNode;
@@ -84,6 +97,8 @@ export function TaskDetailClient({
   const canEdit = canUpdateTask(userRole, task.ownerId, userId);
   const canDelete = canDeleteTask(userRole, task.ownerId, userId);
   const canClaim = canClaimTask(userRole, task.kind, task.ownerId);
+  const canRelease = canReleaseTask(userRole, task.ownerId, userId);
+  const canAssign = canAssignTask(userRole, task.ownerId, userId);
   const canLinkCases = canManageTestCases(userRole);
   const isPbiHandoff = canCreateUnassignedQaTask(task.backlogItem.kind);
   const isBugBackToOwner = canSendBackToBugOwner({
@@ -244,6 +259,61 @@ export function TaskDetailClient({
       "toasts.taskClaimed",
       t("errors.updateFailed"),
     );
+  }
+
+  async function onRelease() {
+    setPending(true);
+    setError(null);
+    const res = await fetch(`/api/tasks/${task.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ownerId: null }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setPending(false);
+    if (!res.ok) {
+      setError(
+        mapApiError(
+          typeof data.error === "string"
+            ? data.error
+            : t("errors.updateFailed"),
+          t,
+        ),
+      );
+      return;
+    }
+    toast.success(t("toasts.taskReleased"));
+    router.refresh();
+  }
+
+  async function onAssign(nextOwnerId: string) {
+    if (nextOwnerId === (task.ownerId ?? NONE)) return;
+    if (nextOwnerId === NONE) {
+      await onRelease();
+      return;
+    }
+    setPending(true);
+    setError(null);
+    const res = await fetch(`/api/tasks/${task.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ownerId: nextOwnerId }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setPending(false);
+    if (!res.ok) {
+      setError(
+        mapApiError(
+          typeof data.error === "string"
+            ? data.error
+            : t("errors.updateFailed"),
+          t,
+        ),
+      );
+      return;
+    }
+    toast.success(t("toasts.taskAssigned"));
+    router.refresh();
   }
 
   async function onQaResult(result: "pass" | "fail") {
@@ -449,12 +519,18 @@ export function TaskDetailClient({
               </DetailRow>
             ) : null}
             <DetailRow label={t("tasks.filterSprint")}>
-              <HoverPrefetchLink
-                href={`/sprints/${task.sprint.id}`}
-                className="hover:text-[var(--primary)] hover:underline"
-              >
-                {task.sprint.name}
-              </HoverPrefetchLink>
+              {task.sprint ? (
+                <HoverPrefetchLink
+                  href={`/sprints/${task.sprint.id}`}
+                  className="hover:text-[var(--primary)] hover:underline"
+                >
+                  {task.sprint.name}
+                </HoverPrefetchLink>
+              ) : (
+                <span className="text-[var(--muted)]">
+                  {t("tasks.noSprint")}
+                </span>
+              )}
             </DetailRow>
             <DetailRow label={t("releases.fieldRelease")}>
               {task.release ? (
@@ -474,32 +550,97 @@ export function TaskDetailClient({
               )}
             </DetailRow>
             <DetailRow label={t("tasks.colOwner")}>
-              {task.owner ? (
-                <span className="inline-flex items-center gap-2">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[10px] font-semibold text-[var(--primary)]">
-                    {task.owner.name.slice(0, 1).toUpperCase()}
+              <div className="space-y-2">
+                {canAssign && users.length > 0 ? (
+                  <Select
+                    value={task.ownerId ?? NONE}
+                    onValueChange={(value) => void onAssign(value)}
+                    disabled={pending}
+                  >
+                    <SelectTrigger
+                      aria-label={t("tasks.assignTo")}
+                      className="h-8 w-full min-w-0 justify-between px-2.5 text-[12px]"
+                    >
+                      <span className="flex min-w-0 items-center gap-2 truncate">
+                        {task.owner ? (
+                          <>
+                            <span className="flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[9.5px] font-semibold text-[var(--primary)]">
+                              {task.owner.name.slice(0, 1).toUpperCase()}
+                            </span>
+                            <span className="truncate font-medium text-[var(--ink)]">
+                              {task.owner.name}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-[var(--muted)]">
+                            {t("common.unassigned")}
+                          </span>
+                        )}
+                      </span>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NONE}>
+                        <span className="text-[var(--muted)]">
+                          {t("common.unassigned")}
+                        </span>
+                      </SelectItem>
+                      {users.map((u) => (
+                        <SelectItem key={u.id} value={u.id}>
+                          <span className="inline-flex items-center gap-2">
+                            <span className="flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[9.5px] font-semibold text-[var(--primary)]">
+                              {u.name.slice(0, 1).toUpperCase()}
+                            </span>
+                            <span className="truncate">{u.name}</span>
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : task.owner ? (
+                  <span className="inline-flex min-w-0 items-center gap-2">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[10px] font-semibold text-[var(--primary)]">
+                      {task.owner.name.slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="truncate font-medium">
+                      {task.owner.name}
+                    </span>
                   </span>
-                  <span className="truncate">{task.owner.name}</span>
-                </span>
-              ) : (
-                <span className="inline-flex flex-wrap items-center gap-2">
+                ) : (
                   <span className="text-[var(--muted)]">
                     {t("common.unassigned")}
                   </span>
-                  {canClaim ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className="h-6 px-2 text-[11px]"
-                      disabled={pending}
-                      onClick={() => void onClaim()}
-                    >
-                      {t("tasks.claimTask")}
-                    </Button>
-                  ) : null}
-                </span>
-              )}
+                )}
+                {canClaim || canRelease ? (
+                  <div className="flex items-center gap-1.5">
+                    {canClaim ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        className="h-7 w-full justify-center gap-1.5 bg-[var(--primary-soft)] text-[11.5px] font-medium text-[var(--primary)] hover:bg-[var(--primary-soft)]/80"
+                        disabled={pending}
+                        onClick={() => void onClaim()}
+                      >
+                        <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t("tasks.claimTask")}
+                      </Button>
+                    ) : null}
+                    {canRelease ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="h-6 px-1.5 text-[11.5px] font-medium text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)]"
+                        disabled={pending}
+                        onClick={() => void onRelease()}
+                      >
+                        <UserMinus className="h-3 w-3" aria-hidden="true" />
+                        {t("tasks.releaseTask")}
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
             </DetailRow>
             <DetailRow label={t("tasks.colKind")}>
               <span className="font-mono text-[12px]">{task.kind}</span>
@@ -608,18 +749,20 @@ export function TaskDetailClient({
           </FormCardFooter>
         </form>
       ) : hasCustomDetails || hasLinks ? (
-        <section className="max-w-3xl space-y-2 text-[13px]">
+        <section className="max-w-3xl min-w-0 space-y-2 text-[13px]">
           <h2 className="font-semibold">{t("tasks.colDetails")}</h2>
           {hasCustomDetails ? (
-            <p className="whitespace-pre-wrap">{task.description}</p>
+            <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+              {task.description}
+            </p>
           ) : null}
           {hasLinks ? (
-            <ul className="space-y-1">
+            <ul className="min-w-0 space-y-1">
               {task.relatedLinks.map((href) => (
-                <li key={href}>
+                <li key={href} className="min-w-0">
                   <a
                     href={href}
-                    className="text-[var(--primary)] hover:underline"
+                    className="break-all text-[var(--primary)] hover:underline [overflow-wrap:anywhere]"
                     target="_blank"
                     rel="noreferrer"
                   >
@@ -639,7 +782,7 @@ export function TaskDetailClient({
           <h2 className="text-sm font-semibold">
             {t("tasks.qaFailedNoteTitle")}
           </h2>
-          <p className="mt-1 whitespace-pre-wrap text-[13px] text-[var(--ink)]">
+          <p className="mt-1 whitespace-pre-wrap text-[13px] text-[var(--ink)] [overflow-wrap:anywhere]">
             {task.latestQaFailNote}
           </p>
         </section>
@@ -1012,7 +1155,7 @@ export function TaskDetailClient({
                   </div>
                 </div>
                 {log.note ? (
-                  <p className="whitespace-pre-wrap text-xs text-[var(--muted)]">
+                  <p className="whitespace-pre-wrap text-xs text-[var(--muted)] [overflow-wrap:anywhere]">
                     {log.note}
                   </p>
                 ) : null}

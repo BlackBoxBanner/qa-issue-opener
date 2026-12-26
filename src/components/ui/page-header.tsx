@@ -27,11 +27,11 @@ export function PageHeader({
             {eyebrow}
           </p>
         ) : null}
-        <h1 className="text-[19px] font-semibold leading-tight tracking-[-0.015em] text-[var(--ink)]">
+        <h1 className="text-[19px] font-semibold leading-tight tracking-[-0.015em] text-[var(--ink)] [overflow-wrap:anywhere]">
           {title}
         </h1>
         {description ? (
-          <div className="max-w-2xl text-[13px] leading-snug text-[var(--muted)]">
+          <div className="max-w-2xl text-[13px] leading-snug text-[var(--muted)] [overflow-wrap:anywhere]">
             {description}
           </div>
         ) : null}

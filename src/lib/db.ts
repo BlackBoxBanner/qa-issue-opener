@@ -3,7 +3,7 @@ import { PrismaClient } from "@/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 /** Bump when Prisma schema fields/models change so warm `next dev` clients reload. */
-const PRISMA_CLIENT_REV = 41;
+const PRISMA_CLIENT_REV = 43;
 
 const globalForDb = globalThis as unknown as {
   prisma: PrismaClient | undefined;

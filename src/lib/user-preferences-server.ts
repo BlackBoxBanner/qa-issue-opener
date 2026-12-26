@@ -54,22 +54,7 @@ export async function upsertUserPreferences(
   userId: string,
   data: Partial<UserPreferences>,
 ): Promise<UserPreferences> {
-  const [user, currentState] = await Promise.all([
-    prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true },
-    }),
-    fetchUserPreferenceState(userId),
-  ]);
-  if (!user) {
-    throw new Response(
-      JSON.stringify({
-        error: "Session is out of date. Please sign out and sign in again.",
-      }),
-      { status: 401, headers: { "Content-Type": "application/json" } },
-    );
-  }
-
+  const currentState = await fetchUserPreferenceState(userId);
   const current = currentState.preferences;
   const next = normalizePreferences({
     theme: data.theme ?? current.theme,
@@ -82,11 +67,29 @@ export async function upsertUserPreferences(
       data.mutedNotificationTypes ?? current.mutedNotificationTypes,
   });
 
-  const row = await prisma.userPreference.upsert({
-    where: { userId },
-    create: { userId, ...next },
-    update: { ...next },
-  });
+  let row;
+  try {
+    row = await prisma.userPreference.upsert({
+      where: { userId },
+      create: { userId, ...next },
+      update: { ...next },
+    });
+  } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2003"
+    ) {
+      throw new Response(
+        JSON.stringify({
+          error: "Session is out of date. Please sign out and sign in again.",
+        }),
+        { status: 401, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    throw error;
+  }
 
   revalidateTag(userPrefsTag(userId), "max");
   return normalizePreferences(row);

@@ -94,7 +94,7 @@ function LinkifiedText({ text, mine }: { text: string; mine: boolean }) {
   }
 
   return (
-    <p className="whitespace-pre-wrap break-words">
+    <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
       {nodes.length ? nodes : text}
     </p>
   );
@@ -159,7 +159,7 @@ function LinkEmbed({ url, mine }: { url: string; mine: boolean }) {
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        "mt-2 flex items-start gap-2 rounded-[var(--radius-control)] border px-3 py-2 transition-opacity hover:opacity-95",
+        "mt-2 flex min-w-0 items-start gap-2 rounded-[var(--radius-control)] border px-3 py-2 transition-opacity hover:opacity-95",
         mine
           ? "border-white/20 bg-black/15"
           : "border-[var(--border)] bg-[var(--surface-raised)]",
@@ -169,7 +169,7 @@ function LinkEmbed({ url, mine }: { url: string; mine: boolean }) {
         className="mt-0.5 h-4 w-4 shrink-0 opacity-70"
         aria-hidden="true"
       />
-      <span className="min-w-0">
+      <span className="min-w-0 flex-1">
         <span className="block truncate text-xs font-medium">
           {t("issues.openLink")}
         </span>
@@ -195,7 +195,7 @@ export function ChatMessageBody({
   const urls = extractHttpUrls(body);
 
   return (
-    <div>
+    <div className="min-w-0">
       <LinkifiedText text={body} mine={mine} />
       {urls.map((url) => (
         <LinkEmbed key={url} url={url} mine={mine} />

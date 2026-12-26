@@ -30,6 +30,7 @@ function buildHref(filters: {
   projectId?: string;
   actorId?: string;
   role?: string;
+  page?: number;
 }): string {
   const q = new URLSearchParams();
   if (filters.from) q.set("from", filters.from);
@@ -37,6 +38,7 @@ function buildHref(filters: {
   if (filters.projectId) q.set("project", filters.projectId);
   if (filters.actorId) q.set("actor", filters.actorId);
   if (filters.role) q.set("role", filters.role);
+  if (filters.page && filters.page > 1) q.set("page", String(filters.page));
   const s = q.toString();
   return s ? `/work-log?${s}` : "/work-log";
 }
@@ -421,6 +423,52 @@ export function WorkLogClient({
               </tbody>
             </table>
           </div>
+          {report.totalPages > 1 ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[var(--muted)]">
+              <span>
+                {t("common.showingRangeOf", {
+                  from: (report.page - 1) * report.pageSize + 1,
+                  to: Math.min(
+                    report.page * report.pageSize,
+                    report.totalLogs,
+                  ),
+                  total: report.totalLogs,
+                })}
+              </span>
+              <div className="flex items-center gap-2">
+                {report.page > 1 ? (
+                  <HoverPrefetchLink
+                    href={buildHref({ ...filters, page: report.page - 1 })}
+                    className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--panel)] px-2.5 py-1 text-[var(--ink)] hover:bg-[var(--hover)]"
+                  >
+                    {t("common.previous")}
+                  </HoverPrefetchLink>
+                ) : (
+                  <span className="rounded-[var(--radius-control)] border border-[var(--border)] px-2.5 py-1 opacity-50">
+                    {t("common.previous")}
+                  </span>
+                )}
+                <span className="tabular-nums">
+                  {t("common.pageOf", {
+                    page: report.page,
+                    totalPages: report.totalPages,
+                  })}
+                </span>
+                {report.page < report.totalPages ? (
+                  <HoverPrefetchLink
+                    href={buildHref({ ...filters, page: report.page + 1 })}
+                    className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--panel)] px-2.5 py-1 text-[var(--ink)] hover:bg-[var(--hover)]"
+                  >
+                    {t("common.next")}
+                  </HoverPrefetchLink>
+                ) : (
+                  <span className="rounded-[var(--radius-control)] border border-[var(--border)] px-2.5 py-1 opacity-50">
+                    {t("common.next")}
+                  </span>
+                )}
+              </div>
+            </div>
+          ) : null}
         </section>
       ) : null}
     </div>

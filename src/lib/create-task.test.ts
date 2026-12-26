@@ -1,10 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { canCreateBacklogTask } from "./permissions";
+import {
+  canAssignTask,
+  canClaimTask,
+  canCreateBacklogTask,
+  canReleaseTask,
+} from "./permissions";
 import { PullTaskError } from "./pull-task";
 import type { AppRole } from "./types";
 import {
   assertCanCreateTask,
+  assertCanCreateTaskBase,
   canCreateUnassignedQaTask,
   canSendBackToBugOwner,
   defaultTaskDetails,
@@ -16,6 +22,11 @@ import {
   resolveCreateTaskStatus,
   taskKindForRole,
 } from "./create-task";
+import {
+  taskBatchCreateSchema,
+  taskCreateSchema,
+  taskUpdateSchema,
+} from "./validators";
 import { TASK_STATUS_VALUES } from "./pull-task";
 
 const ALL_ROLES: AppRole[] = ["MANAGEMENT", "QA", "DEVELOPER", "PM", "ADMIN"];
@@ -81,24 +92,32 @@ describe("per-actor create (sprint sheet)", () => {
     );
   });
 
-  it("requires the active sprint", () => {
-    assert.throws(
-      () =>
-        assertCanCreateTask({
-          ...sprintReady,
-          role: "DEVELOPER",
-          itemSprintId: null,
-        }),
-      /not in a sprint/i,
+  it("allows pre-made tasks in planning backlog or planned sprints, but rejects closed sprints", () => {
+    assert.deepEqual(
+      assertCanCreateTask({
+        ...sprintReady,
+        role: "DEVELOPER",
+        itemSprintId: null,
+        sprintState: null,
+      }),
+      { action: "create" },
+    );
+    assert.deepEqual(
+      assertCanCreateTask({
+        ...sprintReady,
+        role: "QA",
+        sprintState: "PLANNED",
+      }),
+      { action: "create" },
     );
     assert.throws(
       () =>
         assertCanCreateTask({
           ...sprintReady,
-          role: "QA",
-          sprintState: "PLANNED",
+          role: "DEVELOPER",
+          sprintState: "CLOSED",
         }),
-      /active sprint/i,
+      /closed sprint/i,
     );
   });
 
@@ -206,5 +225,80 @@ describe("automated task status", () => {
     assert.equal(nextStatusAfterDevComplete("IN_PROGRESS"), "IN_QA");
     assert.throws(() => nextStatusAfterDevComplete("IN_QA"), /in progress/i);
     assert.throws(() => nextStatusAfterDevComplete("DONE"), /in progress/i);
+  });
+
+  it("allows multi-task and unassigned planning checks without actorTask limit", () => {
+    assert.doesNotThrow(() =>
+      assertCanCreateTaskBase({
+        role: "DEVELOPER",
+        projectStatus: "ACTIVE",
+        sprintState: null,
+      }),
+    );
+    assert.throws(
+      () =>
+        assertCanCreateTaskBase({
+          role: "DEVELOPER",
+          projectStatus: "ACTIVE",
+          sprintState: "CLOSED",
+        }),
+      /closed sprint/i,
+    );
+    assert.throws(
+      () =>
+        assertCanCreateTaskBase({
+          role: "MANAGEMENT",
+          projectStatus: "ACTIVE",
+          sprintState: "ACTIVE",
+        }),
+      /QA, developers, PM, and admins/i,
+    );
+  });
+
+  it("validates unassigned, assigned, and batch task creation payloads", () => {
+    const single = taskCreateSchema.safeParse({
+      title: "API endpoint",
+      ownerId: null,
+      allowMultiple: true,
+      status: "TODO",
+    });
+    assert.equal(single.success, true);
+
+    const batch = taskBatchCreateSchema.safeParse({
+      tasks: [
+        { title: "Schema", ownerId: null, status: "TODO" },
+        { title: "UI", ownerId: "user_123", status: "IN_PROGRESS" },
+      ],
+    });
+    assert.equal(batch.success, true);
+
+    const emptyBatch = taskBatchCreateSchema.safeParse({ tasks: [] });
+    assert.equal(emptyBatch.success, false);
+  });
+
+  it("enforces claim, release, and assign permissions by role and owner", () => {
+    assert.equal(canClaimTask("DEVELOPER", "DEV", null), true);
+    assert.equal(canClaimTask("DEVELOPER", "QA", null), false);
+    assert.equal(canClaimTask("QA", "QA", null), true);
+    assert.equal(canClaimTask("PM", "PM", null), true);
+    assert.equal(canClaimTask("ADMIN", "DEV", null), true);
+    assert.equal(canClaimTask("DEVELOPER", "DEV", "u_1"), false);
+    assert.equal(canClaimTask("MANAGEMENT", "DEV", null), false);
+
+    assert.equal(canReleaseTask("DEVELOPER", "u_1", "u_1"), true);
+    assert.equal(canReleaseTask("DEVELOPER", "u_2", "u_1"), false);
+    assert.equal(canReleaseTask("PM", "u_2", "u_1"), true);
+    assert.equal(canReleaseTask("ADMIN", "u_2", "u_1"), true);
+    assert.equal(canReleaseTask("ADMIN", null, "u_1"), false);
+
+    assert.equal(canAssignTask("DEVELOPER", null, "u_1"), true);
+    assert.equal(canAssignTask("DEVELOPER", "u_1", "u_1"), true);
+    assert.equal(canAssignTask("DEVELOPER", "u_2", "u_1"), false);
+    assert.equal(canAssignTask("PM", "u_2", "u_1"), true);
+    assert.equal(canAssignTask("ADMIN", "u_2", "u_1"), true);
+    assert.equal(canAssignTask("MANAGEMENT", null, "u_1"), false);
+
+    assert.equal(taskUpdateSchema.safeParse({ ownerId: null }).success, true);
+    assert.equal(taskUpdateSchema.safeParse({ ownerId: "u_2" }).success, true);
   });
 });

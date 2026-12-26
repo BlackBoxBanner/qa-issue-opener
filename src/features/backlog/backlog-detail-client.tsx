@@ -2,21 +2,37 @@
 
 import { FormEvent, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { ClipboardList, FileText, History, Link2 } from "lucide-react";
+import {
+  ArrowUpRight,
+  ClipboardList,
+  FileText,
+  History,
+  Link2,
+  Pencil,
+  Plus,
+} from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { enUS, th } from "date-fns/locale";
 import { toast } from "sonner";
+import { ProjectContextSync } from "@/components/layout/active-project-context";
 import { MediaUrlsField, cleanMediaUrls } from "@/components/media-urls-field";
 import { PlanningBadge } from "@/components/planning-badge";
 import { SeverityBadge } from "@/components/severity-badge";
 import { StatusBadge } from "@/components/status-badge";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   DetailCard,
   DetailLayout,
   DetailRow,
 } from "@/components/ui/detail-layout";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   FormCardBody,
   FormCardFooter,
@@ -49,7 +65,10 @@ import {
   type AppRole,
 } from "@/lib/types";
 import { STORY_POINT_VALUES } from "@/lib/backlog-rank";
-import { backlogPlanningState } from "@/lib/backlog-progress";
+import {
+  backlogPlanningState,
+  countPlannedTasks,
+} from "@/lib/backlog-progress";
 import type { TicketUserOption } from "@/lib/services/ticket-users";
 import {
   canAssignBug,
@@ -110,7 +129,8 @@ export function BacklogDetailClient({
   const planning = backlogPlanningState({
     sprintId: item.sprintId,
     sprintCompletedId: item.sprintCompletedId,
-    taskStatuses: (item.tasks ?? []).map((task) => task.status),
+    taskStatuses: item.taskStatuses ?? [],
+    totalTaskCount: countPlannedTasks(item.tasks ?? []),
     status: item.status,
   });
 
@@ -155,21 +175,75 @@ export function BacklogDetailClient({
     item.mediaUrls.length > 0 ? item.mediaUrls : [""],
   );
   const canCreateTask =
-    canCreateBacklogTask(userRole) && item.sprint?.state === "ACTIVE";
+    canCreateBacklogTask(userRole) && item.sprint?.state !== "CLOSED";
   const myActiveTask = (item.tasks ?? []).find(
     (task) =>
       task.owner?.id === userId &&
       task.status !== "DONE" &&
       task.status !== "CANCELLED",
   );
-  const [taskTitle, setTaskTitle] = useState("");
-  const [taskDetails, setTaskDetails] = useState(
-    item.description || item.title,
-  );
+  const defaultRoleTaskStatus = defaultTaskStatus(taskKindForRole(userRole));
+  const createInitialDraft = (forPlanning: boolean, key?: string) => ({
+    key: key ?? `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    title: "",
+    description: forPlanning ? "" : item.description || item.title,
+    ownerId: forPlanning ? NONE : userId,
+    status: forPlanning ? ("TODO" as TaskStatus) : defaultRoleTaskStatus,
+  });
+  const [taskDrafts, setTaskDrafts] = useState(() => [
+    createInitialDraft(Boolean(myActiveTask), "initial-draft"),
+  ]);
   const [taskLinks, setTaskLinks] = useState<string[]>([""]);
-  const [taskStatus, setTaskStatus] = useState<TaskStatus>(
-    defaultTaskStatus(taskKindForRole(userRole)),
-  );
+  const [createTaskOpen, setCreateTaskOpen] = useState(false);
+  const [editingRequirement, setEditingRequirement] = useState(false);
+
+  function openCreateTaskDialog() {
+    setError(null);
+    setTaskDrafts([createInitialDraft(Boolean(myActiveTask))]);
+    setTaskLinks([""]);
+    setCreateTaskOpen(true);
+  }
+
+  function updateTaskDraft(
+    key: string,
+    patch: Partial<{
+      title: string;
+      description: string;
+      ownerId: string;
+      status: TaskStatus;
+    }>,
+  ) {
+    setTaskDrafts((prev) =>
+      prev.map((draft) => {
+        if (draft.key !== key) return draft;
+        const next = { ...draft, ...patch };
+        if (patch.ownerId === NONE && patch.status === undefined) {
+          if (draft.status === defaultRoleTaskStatus) {
+            next.status = "TODO";
+          }
+        } else if (
+          patch.ownerId &&
+          patch.ownerId !== NONE &&
+          patch.status === undefined
+        ) {
+          if (draft.status === "TODO" && draft.ownerId === NONE) {
+            next.status = defaultRoleTaskStatus;
+          }
+        }
+        return next;
+      }),
+    );
+  }
+
+  function addTaskDraft() {
+    setTaskDrafts((prev) => [...prev, createInitialDraft(true)]);
+  }
+
+  function removeTaskDraft(key: string) {
+    setTaskDrafts((prev) =>
+      prev.length <= 1 ? prev : prev.filter((draft) => draft.key !== key),
+    );
+  }
 
   async function patch(body: unknown, successKey: string) {
     setPending(true);
@@ -210,7 +284,7 @@ export function BacklogDetailClient({
   async function onSavePbi(e: FormEvent) {
     e.preventDefault();
     const minutes = effortEstimateMinutes.trim();
-    await patch(
+    const ok = await patch(
       {
         title,
         description,
@@ -229,11 +303,12 @@ export function BacklogDetailClient({
       },
       "toasts.backlogUpdated",
     );
+    if (ok) setEditingRequirement(false);
   }
 
   async function onSaveBug(e: FormEvent) {
     e.preventDefault();
-    await patch(
+    const ok = await patch(
       {
         title,
         description,
@@ -253,21 +328,40 @@ export function BacklogDetailClient({
       },
       "toasts.backlogUpdated",
     );
+    if (ok) setEditingRequirement(false);
   }
 
   async function onCreateTask(e: FormEvent) {
     e.preventDefault();
     setPending(true);
     setError(null);
+    const cleanedLinks = cleanMediaUrls(taskLinks);
+    const isBatch = taskDrafts.length > 1;
+    const payload = isBatch
+      ? {
+          tasks: taskDrafts.map((draft) => ({
+            title: draft.title.trim() || undefined,
+            description: draft.description.trim() || undefined,
+            ownerId: draft.ownerId === NONE ? null : draft.ownerId,
+            status: draft.status,
+            allowMultiple: true,
+          })),
+        }
+      : {
+          title: taskDrafts[0]?.title.trim() || undefined,
+          description: taskDrafts[0]?.description.trim() || undefined,
+          relatedLinks: cleanedLinks,
+          ownerId:
+            taskDrafts[0]?.ownerId === NONE
+              ? null
+              : (taskDrafts[0]?.ownerId ?? userId),
+          status: taskDrafts[0]?.status,
+          allowMultiple: true,
+        };
     const res = await fetch(`/api/backlog-items/${item.id}/tasks`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title: taskTitle.trim() || undefined,
-        description: taskDetails.trim() || undefined,
-        relatedLinks: cleanMediaUrls(taskLinks),
-        status: taskStatus,
-      }),
+      body: JSON.stringify(payload),
     });
     const data = await res.json().catch(() => ({}));
     setPending(false);
@@ -282,12 +376,25 @@ export function BacklogDetailClient({
       );
       return;
     }
+    setCreateTaskOpen(false);
+    if (isBatch) {
+      toast.success(
+        t("toasts.tasksCreated", {
+          count: Array.isArray(data.tasks)
+            ? data.tasks.length
+            : taskDrafts.length,
+        }),
+      );
+      router.refresh();
+      return;
+    }
     toast.success(t("toasts.taskPulled"));
+    const createdOwnerId = taskDrafts[0]?.ownerId;
     const taskId =
       typeof data.task === "object" && data.task !== null
         ? (data.task as { id?: string }).id
         : undefined;
-    if (taskId) router.push(`/tasks/${taskId}`);
+    if (taskId && createdOwnerId === userId) router.push(`/tasks/${taskId}`);
     else router.refresh();
   }
 
@@ -295,6 +402,7 @@ export function BacklogDetailClient({
 
   return (
     <div className="space-y-5">
+      <ProjectContextSync projectId={item.project.id} />
       <Breadcrumbs
         items={[
           { href: listHref, label: t("nav.backlog") },
@@ -306,42 +414,21 @@ export function BacklogDetailClient({
         title={item.title}
         description={
           <span className="inline-flex flex-wrap items-center gap-2">
-            <span className="text-[12px] text-[var(--muted)]">
+            <span className="rounded-[var(--radius-chip)] bg-[var(--surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted)]">
               {item.kind === "PBI"
                 ? t("backlog.filterPbi")
                 : t("backlog.filterBug")}
             </span>
             <PlanningBadge state={planning} />
             <StatusBadge status={item.status} kind="issue" />
+            {item.severity ? <SeverityBadge severity={item.severity} /> : null}
             {item.sprint ? (
               <HoverPrefetchLink
                 href={`/sprints/${item.sprint.id}`}
-                className="text-[12px] text-[var(--muted)] hover:underline"
+                className="text-[12px] text-[var(--muted)] hover:text-[var(--primary)] hover:underline"
               >
                 {item.sprint.name}
               </HoverPrefetchLink>
-            ) : null}
-            {item.sprintCompleted ? (
-              <HoverPrefetchLink
-                href={`/sprints/${item.sprintCompleted.id}`}
-                className="text-[12px] text-[var(--muted)] hover:underline"
-              >
-                {t("backlog.sprintCompletedLabel")}: {item.sprintCompleted.name}
-              </HoverPrefetchLink>
-            ) : null}
-            {item.release ? (
-              <HoverPrefetchLink
-                href={`/releases/${item.release.id}`}
-                className="text-[12px] text-[var(--primary)] hover:underline"
-              >
-                {t("backlog.releaseLabel")}: {item.release.name}
-              </HoverPrefetchLink>
-            ) : null}
-            {item.severity ? <SeverityBadge severity={item.severity} /> : null}
-            {item.epic ? (
-              <span className="text-[12px] text-[var(--muted)]">
-                {item.epic.title}
-              </span>
             ) : null}
           </span>
         }
@@ -478,27 +565,67 @@ export function BacklogDetailClient({
         main={
           <>
 
-      <section className="space-y-3 rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] p-5">
-        <div className="flex items-center gap-2 border-b border-[var(--border)] pb-3">
-          <ClipboardList
-            className="h-4 w-4 text-[var(--primary)]"
-            aria-hidden="true"
-          />
-          <div>
-            <h2 className="text-[13px] font-semibold text-[var(--ink)]">
-              {t("backlog.tasksTitle")}
-            </h2>
-            <p className="mt-0.5 text-[12px] text-[var(--muted)]">
-              {t("backlog.tasksHint")}
-            </p>
+      <section className="space-y-4 rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] p-5 shadow-[var(--shadow-xs)]">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] pb-3.5">
+          <div className="flex min-w-0 items-start gap-2.5">
+            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-[var(--primary-soft)] text-[var(--primary)]">
+              <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h2 className="text-[13px] font-semibold text-[var(--ink)]">
+                  {t("backlog.tasksTitle")}
+                </h2>
+                <span className="rounded-full bg-[var(--surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted)] tabular-nums">
+                  {(item.tasks ?? []).length}
+                </span>
+              </div>
+              <p className="mt-0.5 text-[12px] text-[var(--muted)]">
+                {t("backlog.tasksHint")}
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {myActiveTask ? (
+              <HoverPrefetchLink
+                href={`/tasks/${myActiveTask.id}`}
+                className={buttonVariants({ size: "sm", variant: "secondary" })}
+              >
+                {t("backlog.openMyTask", { code: myActiveTask.code })}
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </HoverPrefetchLink>
+            ) : null}
+            {canCreateTask ? (
+              <Button
+                type="button"
+                size="sm"
+                onClick={openCreateTaskDialog}
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                {t("backlog.createTask")}
+              </Button>
+            ) : null}
           </div>
         </div>
         {(item.tasks ?? []).length === 0 ? (
-          <p className="text-[13px] text-[var(--muted)]">
-            {t("backlog.tasksEmpty")}
-          </p>
+          <div className="flex flex-col items-center justify-center gap-2 rounded-[var(--radius-control)] border border-dashed border-[var(--border)] bg-[var(--surface)]/40 px-4 py-8 text-center">
+            <p className="text-[13px] text-[var(--muted)]">
+              {t("backlog.tasksEmpty")}
+            </p>
+            {canCreateTask ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={openCreateTaskDialog}
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                {t("backlog.createTask")}
+              </Button>
+            ) : null}
+          </div>
         ) : (
-          <div className="overflow-x-auto rounded-[var(--radius-panel)] border border-[var(--border)]">
+          <div className="overflow-x-auto rounded-[var(--radius-control)] border border-[var(--border)]">
             <table className="min-w-full text-left text-[12px]">
               <thead className="bg-[var(--surface)] text-[var(--muted)]">
                 <tr>
@@ -530,7 +657,10 @@ export function BacklogDetailClient({
               </thead>
               <tbody>
                 {(item.tasks ?? []).map((task) => (
-                  <tr key={task.id} className="border-t border-[var(--border)]">
+                  <tr
+                    key={task.id}
+                    className="border-t border-[var(--border)] transition-colors hover:bg-[var(--hover)]"
+                  >
                     <td className="px-3 py-2 font-mono">
                       <HoverPrefetchLink
                         href={`/tasks/${task.id}`}
@@ -593,97 +723,206 @@ export function BacklogDetailClient({
           </div>
         )}
 
-        {canCreateTask && !myActiveTask ? (
-          <form onSubmit={onCreateTask} className={formCardClassName("max-w-3xl")}>
-            <FormCardHeader
-              icon={<ClipboardList className="h-3.5 w-3.5" />}
-              title={t("backlog.createTask")}
-              description={t("backlog.createTaskHint")}
-            />
-            <FormCardBody className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="task-title">{t("tasks.colTitle")}</Label>
-                <Input
-                  id="task-title"
-                  value={taskTitle}
-                  onChange={(e) => setTaskTitle(e.target.value)}
-                  maxLength={160}
-                  placeholder={
-                    defaultTaskTitle(taskKindForRole(userRole), userRole) ||
-                    t("backlog.taskTitlePlaceholder")
-                  }
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="task-details">{t("tasks.colDetails")}</Label>
-                <Textarea
-                  id="task-details"
-                  value={taskDetails}
-                  onChange={(e) => setTaskDetails(e.target.value)}
-                  rows={5}
-                />
-              </div>
-              <MediaUrlsField
-                urls={taskLinks}
-                onChange={setTaskLinks}
-                label={t("tasks.colLinks")}
-                showPolicyHints={false}
-              />
-              <div className="max-w-xs space-y-1.5">
-                <Label htmlFor="task-status">
-                  {t("backlog.taskStartStatus")}
-                </Label>
-                <Select
-                  value={taskStatus}
-                  onValueChange={(value) => setTaskStatus(value as TaskStatus)}
-                >
-                  <SelectTrigger id="task-status">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {TASK_STATUS_VALUES.map((status) => (
-                      <SelectItem key={status} value={status}>
-                        {taskStatusLabel(status, t)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </FormCardBody>
-            <FormCardFooter>
-              <Button type="submit" disabled={pending}>
-                {pending ? t("common.saving") : t("backlog.createTask")}
-              </Button>
-            </FormCardFooter>
-          </form>
-        ) : null}
-
-        {myActiveTask ? (
-          <p className="text-[13px]">
-            <HoverPrefetchLink
-              href={`/tasks/${myActiveTask.id}`}
-              className="text-[var(--primary)] hover:underline"
-            >
-              {t("backlog.openMyTask", { code: myActiveTask.code })}
-            </HoverPrefetchLink>
-          </p>
-        ) : null}
-
-        {!item.sprint || item.sprint.state !== "ACTIVE" ? (
+        {item.sprint?.state === "CLOSED" ? (
           <p className="text-[12px] text-[var(--muted)]">
             {t("backlog.taskNeedsSprint")}
           </p>
         ) : null}
+
+        <Dialog open={createTaskOpen} onOpenChange={setCreateTaskOpen}>
+          <DialogContent className="w-[min(42rem,calc(100vw-2rem))] p-0">
+            <form onSubmit={onCreateTask} className="flex max-h-[85vh] flex-col">
+              <div className="border-b border-[var(--border)] px-5 py-4">
+                <DialogTitle>{t("backlog.createTask")}</DialogTitle>
+                <DialogDescription>
+                  {t("backlog.createTaskHint")}
+                </DialogDescription>
+              </div>
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+                {taskDrafts.map((draft, idx) => (
+                  <div
+                    key={draft.key}
+                    className={
+                      taskDrafts.length > 1
+                        ? "space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)]/30 p-3.5"
+                        : "space-y-4"
+                    }
+                  >
+                    {taskDrafts.length > 1 ? (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[12px] font-semibold text-[var(--ink)]">
+                          {t("backlog.taskRowLabel", { index: idx + 1 })}
+                        </span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2 text-[11px] text-[var(--muted)] hover:text-[var(--danger)]"
+                          onClick={() => removeTaskDraft(draft.key)}
+                        >
+                          {t("backlog.removeTaskRow")}
+                        </Button>
+                      </div>
+                    ) : null}
+                    <div className="space-y-1.5">
+                      <Label htmlFor={`task-title-${draft.key}`}>
+                        {t("tasks.colTitle")}
+                      </Label>
+                      <Input
+                        id={`task-title-${draft.key}`}
+                        value={draft.title}
+                        onChange={(e) =>
+                          updateTaskDraft(draft.key, { title: e.target.value })
+                        }
+                        maxLength={160}
+                        placeholder={
+                          defaultTaskTitle(taskKindForRole(userRole), userRole) ||
+                          t("backlog.taskTitlePlaceholder")
+                        }
+                      />
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Label htmlFor={`task-assignee-${draft.key}`}>
+                          {t("backlog.taskAssignee")}
+                        </Label>
+                        <Select
+                          value={draft.ownerId}
+                          onValueChange={(value) =>
+                            updateTaskDraft(draft.key, { ownerId: value })
+                          }
+                        >
+                          <SelectTrigger id={`task-assignee-${draft.key}`}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value={NONE}>
+                              {t("backlog.taskUnassigned")}
+                            </SelectItem>
+                            <SelectItem value={userId}>
+                              {t("backlog.taskAssignMe")}
+                            </SelectItem>
+                            {users
+                              .filter((u) => u.id !== userId)
+                              .map((u) => (
+                                <SelectItem key={u.id} value={u.id}>
+                                  {u.name}
+                                </SelectItem>
+                              ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor={`task-status-${draft.key}`}>
+                          {t("backlog.taskStartStatus")}
+                        </Label>
+                        <Select
+                          value={draft.status}
+                          onValueChange={(value) =>
+                            updateTaskDraft(draft.key, {
+                              status: value as TaskStatus,
+                            })
+                          }
+                        >
+                          <SelectTrigger id={`task-status-${draft.key}`}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {TASK_STATUS_VALUES.filter(
+                              (status) =>
+                                status !== "DONE" && status !== "FAILED_QA",
+                            ).map((status) => (
+                              <SelectItem key={status} value={status}>
+                                {taskStatusLabel(status, t)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor={`task-details-${draft.key}`}>
+                        {t("tasks.colDetails")}
+                      </Label>
+                      <Textarea
+                        id={`task-details-${draft.key}`}
+                        value={draft.description}
+                        onChange={(e) =>
+                          updateTaskDraft(draft.key, {
+                            description: e.target.value,
+                          })
+                        }
+                        rows={taskDrafts.length > 1 ? 2 : 4}
+                      />
+                    </div>
+                  </div>
+                ))}
+
+                {taskDrafts.length === 1 ? (
+                  <MediaUrlsField
+                    urls={taskLinks}
+                    onChange={setTaskLinks}
+                    label={t("tasks.colLinks")}
+                    showPolicyHints={false}
+                  />
+                ) : null}
+
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={addTaskDraft}
+                  disabled={taskDrafts.length >= 20}
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t("backlog.addAnotherTask")}
+                </Button>
+              </div>
+              <div className="flex items-center justify-end gap-2 border-t border-[var(--border)] bg-[var(--surface)]/50 px-5 py-3">
+                <DialogClose asChild>
+                  <Button type="button" variant="secondary" disabled={pending}>
+                    {t("common.cancel")}
+                  </Button>
+                </DialogClose>
+                <Button type="submit" disabled={pending}>
+                  {pending
+                    ? t("common.saving")
+                    : taskDrafts.length > 1
+                      ? t("backlog.createTasksSubmit", {
+                          count: taskDrafts.length,
+                        })
+                      : t("backlog.createTask")}
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
       </section>
 
-      <div className="flex items-center gap-2 pt-1">
-        <FileText className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
-        <h2 className="text-[13px] font-semibold text-[var(--ink)]">
-          {t("backlog.requirementTitle")}
-        </h2>
+      <div className="flex items-center justify-between gap-3 pt-1">
+        <div className="flex items-center gap-2">
+          <FileText
+            className="h-4 w-4 text-[var(--primary)]"
+            aria-hidden="true"
+          />
+          <h2 className="text-[13px] font-semibold text-[var(--ink)]">
+            {t("backlog.requirementTitle")}
+          </h2>
+        </div>
+        {(canPbi || canBug) && !editingRequirement ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={() => setEditingRequirement(true)}
+          >
+            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+            {t("common.edit")}
+          </Button>
+        ) : null}
       </div>
 
-      {canPbi ? (
+      {canPbi && editingRequirement ? (
         <form onSubmit={onSavePbi} className={formCardClassName()}>
           <FormCardHeader
             icon={<FileText className="h-3.5 w-3.5" />}
@@ -909,125 +1148,162 @@ export function BacklogDetailClient({
             </div>
           </FormCardBody>
           <FormCardFooter>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={pending}
+              onClick={() => setEditingRequirement(false)}
+            >
+              {t("common.cancel")}
+            </Button>
             <Button type="submit" disabled={pending}>
               {pending ? t("common.saving") : t("backlog.savePbi")}
             </Button>
           </FormCardFooter>
         </form>
       ) : item.kind === "PBI" ? (
-        <section className="max-w-3xl space-y-4">
-          <div className="space-y-1 rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] p-4">
-            <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[var(--muted)]">
-              {t("backlog.fieldDescription")}
-            </h3>
-            <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)]">
-              {item.description || t("backlog.noDescription")}
-            </p>
+        <section className="space-y-4">
+          <div className="space-y-4 rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] p-5 shadow-[var(--shadow-xs)]">
+            <div className="space-y-1">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                {t("backlog.fieldTitle")}
+              </h3>
+              <p className="text-[14px] font-medium text-[var(--ink)]">
+                {item.title}
+              </p>
+            </div>
+            <div className="space-y-1 border-t border-[var(--border)] pt-4">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                {t("backlog.fieldDescription")}
+              </h3>
+              <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)] [overflow-wrap:anywhere]">
+                {item.description || t("backlog.noDescription")}
+              </p>
+            </div>
+            {item.userStory ? (
+              <div className="space-y-1 border-t border-[var(--border)] pt-4">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                  {t("tickets.userStory")}
+                </h3>
+                <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)] [overflow-wrap:anywhere]">
+                  {item.userStory}
+                </p>
+              </div>
+            ) : null}
+            {item.functionalRequirements ? (
+              <div className="space-y-1 border-t border-[var(--border)] pt-4">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                  {t("tickets.functionalRequirements")}
+                </h3>
+                <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)] [overflow-wrap:anywhere]">
+                  {item.functionalRequirements}
+                </p>
+              </div>
+            ) : null}
+            {item.acceptanceCriteria ? (
+              <div className="space-y-1 border-t border-[var(--border)] pt-4">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                  {t("backlog.acceptanceCriteria")}
+                </h3>
+                <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)] [overflow-wrap:anywhere]">
+                  {item.acceptanceCriteria}
+                </p>
+              </div>
+            ) : null}
+            {item.nonFunctionalRequirements || item.outOfScope ? (
+              <div className="grid gap-4 border-t border-[var(--border)] pt-4 sm:grid-cols-2">
+                {item.nonFunctionalRequirements ? (
+                  <div className="min-w-0 space-y-1">
+                    <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                      {t("backlog.nonFunctionalRequirements")}
+                    </h3>
+                    <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)] [overflow-wrap:anywhere]">
+                      {item.nonFunctionalRequirements}
+                    </p>
+                  </div>
+                ) : null}
+                {item.outOfScope ? (
+                  <div className="min-w-0 space-y-1">
+                    <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                      {t("backlog.outOfScope")}
+                    </h3>
+                    <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)] [overflow-wrap:anywhere]">
+                      {item.outOfScope}
+                    </p>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+            {item.mediaUrls.length > 0 ? (
+              <div className="space-y-1.5 border-t border-[var(--border)] pt-4">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                  {t("backlog.designLinks")}
+                </h3>
+                <ul className="space-y-1 text-[13px]">
+                  {item.mediaUrls.map((url) => (
+                    <li key={url}>
+                      <a
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="break-all text-[var(--primary)] hover:underline"
+                      >
+                        {url}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            <dl className="grid gap-3 border-t border-[var(--border)] pt-4 text-[12px] text-[var(--muted)] sm:grid-cols-2 lg:grid-cols-5">
+              <div>
+                <dt>{t("issues.colScope")}</dt>
+                <dd className="mt-0.5 font-medium text-[var(--ink)]">
+                  {item.scope
+                    ? (localizedIssueScopes(t).find(
+                        (o) => o.value === item.scope,
+                      )?.label ?? item.scope)
+                    : "—"}
+                </dd>
+              </div>
+              <div>
+                <dt>{t("tickets.storyPoints")}</dt>
+                <dd className="mt-0.5 font-medium text-[var(--ink)]">
+                  {item.storyPoints ?? "—"}
+                </dd>
+              </div>
+              <div>
+                <dt>{t("tickets.effortEstimate")}</dt>
+                <dd className="mt-0.5 font-medium text-[var(--ink)]">
+                  {item.effortEstimate != null
+                    ? t("tickets.effortMinutes", {
+                        minutes: item.effortEstimate,
+                      })
+                    : "—"}
+                </dd>
+              </div>
+              <div>
+                <dt>{t("tickets.severity")}</dt>
+                <dd className="mt-0.5 font-medium text-[var(--ink)]">
+                  {item.severity ? (
+                    <SeverityBadge severity={item.severity} />
+                  ) : (
+                    "—"
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>{t("backlog.epic")}</dt>
+                <dd className="mt-0.5 font-medium text-[var(--ink)]">
+                  {item.epic?.title ?? "—"}
+                </dd>
+              </div>
+            </dl>
           </div>
-          {item.userStory ? (
-            <div className="space-y-1 rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] p-4">
-              <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[var(--muted)]">
-                {t("tickets.userStory")}
-              </h3>
-              <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)]">
-                {item.userStory}
-              </p>
-            </div>
-          ) : null}
-          {item.functionalRequirements ? (
-            <div className="space-y-1 rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] p-4">
-              <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[var(--muted)]">
-                {t("tickets.functionalRequirements")}
-              </h3>
-              <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)]">
-                {item.functionalRequirements}
-              </p>
-            </div>
-          ) : null}
-          {item.acceptanceCriteria ? (
-            <div className="space-y-1 rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] p-4">
-              <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[var(--muted)]">
-                {t("backlog.acceptanceCriteria")}
-              </h3>
-              <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)]">
-                {item.acceptanceCriteria}
-              </p>
-            </div>
-          ) : null}
-          {item.nonFunctionalRequirements || item.outOfScope ? (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {item.nonFunctionalRequirements ? (
-                <div className="space-y-1 rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] p-4">
-                  <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[var(--muted)]">
-                    {t("backlog.nonFunctionalRequirements")}
-                  </h3>
-                  <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)]">
-                    {item.nonFunctionalRequirements}
-                  </p>
-                </div>
-              ) : null}
-              {item.outOfScope ? (
-                <div className="space-y-1 rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] p-4">
-                  <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[var(--muted)]">
-                    {t("backlog.outOfScope")}
-                  </h3>
-                  <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)]">
-                    {item.outOfScope}
-                  </p>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-          {item.mediaUrls.length > 0 ? (
-            <div className="space-y-1.5 rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] p-4">
-              <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[var(--muted)]">
-                {t("backlog.designLinks")}
-              </h3>
-              <ul className="space-y-1 text-[13px]">
-                {item.mediaUrls.map((url) => (
-                  <li key={url}>
-                    <a
-                      href={url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="break-all text-[var(--primary)] hover:underline"
-                    >
-                      {url}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-          <dl className="grid gap-3 rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--surface)] p-4 text-[12px] text-[var(--muted)] sm:grid-cols-3">
-            <div>
-              <dt>{t("issues.colScope")}</dt>
-              <dd className="mt-0.5 font-medium text-[var(--ink)]">
-                {item.scope
-                  ? (localizedIssueScopes(t).find((o) => o.value === item.scope)
-                      ?.label ?? item.scope)
-                  : "—"}
-              </dd>
-            </div>
-            <div>
-              <dt>{t("tickets.storyPoints")}</dt>
-              <dd className="mt-0.5 font-medium text-[var(--ink)]">
-                {item.storyPoints ?? "—"}
-              </dd>
-            </div>
-            <div>
-              <dt>{t("tickets.effortEstimate")}</dt>
-              <dd className="mt-0.5 font-medium text-[var(--ink)]">
-                {item.effortEstimate != null
-                  ? t("tickets.effortMinutes", { minutes: item.effortEstimate })
-                  : "—"}
-              </dd>
-            </div>
-          </dl>
         </section>
       ) : null}
 
-      {canBug ? (
+      {canBug && editingRequirement ? (
         <form onSubmit={onSaveBug} className={formCardClassName()}>
           <FormCardHeader
             icon={<FileText className="h-3.5 w-3.5" />}
@@ -1202,30 +1478,144 @@ export function BacklogDetailClient({
             </div>
           </FormCardBody>
           <FormCardFooter>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={pending}
+              onClick={() => setEditingRequirement(false)}
+            >
+              {t("common.cancel")}
+            </Button>
             <Button type="submit" disabled={pending}>
               {pending ? t("common.saving") : t("backlog.saveBug")}
             </Button>
           </FormCardFooter>
         </form>
       ) : item.kind === "BUG" ? (
-        <section className="max-w-3xl space-y-3 text-[13px]">
-          <p className="whitespace-pre-wrap">{item.description}</p>
-          {item.reproductionSteps ? (
-            <div>
-              <h2 className="font-semibold">
-                {t("tickets.reproductionSteps")}
-              </h2>
-              <p className="mt-1 whitespace-pre-wrap">
-                {item.reproductionSteps}
+        <section className="space-y-4">
+          <div className="space-y-4 rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] p-5 shadow-[var(--shadow-xs)]">
+            <div className="space-y-1">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                {t("backlog.fieldTitle")}
+              </h3>
+              <p className="text-[14px] font-medium text-[var(--ink)]">
+                {item.title}
               </p>
             </div>
-          ) : null}
-          {item.findings ? (
-            <div>
-              <h2 className="font-semibold">{t("tickets.findings")}</h2>
-              <p className="mt-1 whitespace-pre-wrap">{item.findings}</p>
+            <div className="space-y-1 border-t border-[var(--border)] pt-4">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                {t("backlog.fieldDescription")}
+              </h3>
+              <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)] [overflow-wrap:anywhere]">
+                {item.description || t("backlog.noDescription")}
+              </p>
             </div>
-          ) : null}
+            {item.reproductionSteps ? (
+              <div className="space-y-1 border-t border-[var(--border)] pt-4">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                  {t("tickets.reproductionSteps")}
+                </h3>
+                <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)] [overflow-wrap:anywhere]">
+                  {item.reproductionSteps}
+                </p>
+              </div>
+            ) : null}
+            {item.expectedResult || item.actualResult ? (
+              <div className="grid gap-4 border-t border-[var(--border)] pt-4 sm:grid-cols-2">
+                {item.expectedResult ? (
+                  <div className="min-w-0 space-y-1">
+                    <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                      {t("tickets.expectedResult")}
+                    </h3>
+                    <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)] [overflow-wrap:anywhere]">
+                      {item.expectedResult}
+                    </p>
+                  </div>
+                ) : null}
+                {item.actualResult ? (
+                  <div className="min-w-0 space-y-1">
+                    <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                      {t("tickets.actualResult")}
+                    </h3>
+                    <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)] [overflow-wrap:anywhere]">
+                      {item.actualResult}
+                    </p>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+            {item.findings ? (
+              <div className="space-y-1 border-t border-[var(--border)] pt-4">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                  {t("tickets.findings")}
+                </h3>
+                <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)] [overflow-wrap:anywhere]">
+                  {item.findings}
+                </p>
+              </div>
+            ) : null}
+            {item.mediaUrls.length > 0 ? (
+              <div className="space-y-1.5 border-t border-[var(--border)] pt-4">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                  {t("backlog.designLinks")}
+                </h3>
+                <ul className="space-y-1 text-[13px]">
+                  {item.mediaUrls.map((url) => (
+                    <li key={url}>
+                      <a
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="break-all text-[var(--primary)] hover:underline"
+                      >
+                        {url}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            <dl className="grid gap-3 border-t border-[var(--border)] pt-4 text-[12px] text-[var(--muted)] sm:grid-cols-2 lg:grid-cols-5">
+              <div>
+                <dt>{t("issues.colScope")}</dt>
+                <dd className="mt-0.5 font-medium text-[var(--ink)]">
+                  {item.scope
+                    ? (localizedIssueScopes(t).find(
+                        (o) => o.value === item.scope,
+                      )?.label ?? item.scope)
+                    : "—"}
+                </dd>
+              </div>
+              <div>
+                <dt>{t("tickets.severity")}</dt>
+                <dd className="mt-0.5 font-medium text-[var(--ink)]">
+                  {item.severity ? (
+                    <SeverityBadge severity={item.severity} />
+                  ) : (
+                    "—"
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>{t("backlog.bugStatus")}</dt>
+                <dd className="mt-0.5 font-medium text-[var(--ink)]">
+                  <StatusBadge status={item.status} kind="issue" />
+                </dd>
+              </div>
+              <div>
+                <dt>{t("backlog.bugAssignee")}</dt>
+                <dd className="mt-0.5 font-medium text-[var(--ink)]">
+                  {item.assignee?.name ?? "—"}
+                </dd>
+              </div>
+              <div>
+                <dt>{t("backlog.epic")}</dt>
+                <dd className="mt-0.5 font-medium text-[var(--ink)]">
+                  {item.epic?.title ?? "—"}
+                </dd>
+              </div>
+            </dl>
+          </div>
         </section>
       ) : null}
 

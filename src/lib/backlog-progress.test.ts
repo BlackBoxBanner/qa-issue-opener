@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   backlogPlanningState,
+  countPlannedTasks,
   isParentWorkDone,
   sprintScopedTaskStatuses,
 } from "./backlog-progress";
@@ -105,6 +106,57 @@ describe("backlog planning state", () => {
       }),
       "unplanned",
     );
+  });
+  it("is ready when not in a sprint but has planned tasks", () => {
+    assert.equal(
+      backlogPlanningState({
+        sprintId: null,
+        sprintCompletedId: null,
+        taskStatuses: [],
+        totalTaskCount: 2,
+      }),
+      "ready",
+    );
+    assert.equal(
+      backlogPlanningState({
+        sprintId: null,
+        sprintCompletedId: null,
+        taskStatuses: [],
+        totalTaskCount: 0,
+      }),
+      "unplanned",
+    );
+    assert.equal(
+      backlogPlanningState({
+        sprintId: "spr_1",
+        sprintCompletedId: null,
+        taskStatuses: [],
+        totalTaskCount: 2,
+      }),
+      "in_sprint",
+    );
+    assert.equal(
+      backlogPlanningState({
+        sprintId: null,
+        sprintCompletedId: null,
+        taskStatuses: [],
+        totalTaskCount: 2,
+        status: "RESOLVED",
+      }),
+      "done",
+    );
+  });
+
+  it("countPlannedTasks ignores CANCELLED tasks", () => {
+    assert.equal(
+      countPlannedTasks([
+        { status: "TODO" },
+        { status: "CANCELLED" },
+        { status: "IN_PROGRESS" },
+      ]),
+      2,
+    );
+    assert.equal(countPlannedTasks([{ status: "CANCELLED" }]), 0);
   });
 });
 

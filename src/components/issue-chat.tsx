@@ -250,7 +250,7 @@ export function IssueChat({
               >
                 <div
                   className={cn(
-                    "max-w-[min(85%,24rem)] px-3.5 py-2.5 text-sm",
+                    "min-w-0 max-w-[min(85%,24rem)] px-3.5 py-2.5 text-sm",
                     mine
                       ? "rounded-[1.5rem] rounded-br-md bg-[var(--primary)] text-[var(--primary-fg)]"
                       : "rounded-[1.5rem] rounded-bl-md bg-[var(--surface)] text-[var(--ink)] ring-1 ring-[var(--border)]",

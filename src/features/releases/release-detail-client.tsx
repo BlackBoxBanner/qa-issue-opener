@@ -687,7 +687,7 @@ function TaskTable({
                 </p>
               </td>
               <td className="hidden px-3 py-2.5 font-mono text-[12px] text-[var(--muted)] sm:table-cell">
-                {task.sprint.name}
+                {task.sprint?.name ?? "—"}
               </td>
               <td className="px-3 py-2.5">
                 <StatusBadge status={task.status} kind="task" />

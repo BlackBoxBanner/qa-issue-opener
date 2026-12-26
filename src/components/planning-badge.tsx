@@ -6,6 +6,7 @@ import type { BacklogPlanningState } from "@/lib/backlog-progress";
 
 const PLANNING_MARK: Record<BacklogPlanningState, string> = {
   unplanned: "var(--mark-open)",
+  ready: "var(--mark-deploy)",
   in_sprint: "var(--mark-progress)",
   done: "var(--mark-resolved)",
 };

@@ -5,6 +5,7 @@ import {
 } from "@/lib/bangkok-calendar";
 import {
   assertCanCreateTask,
+  assertCanCreateTaskBase,
   defaultTaskDetails,
   defaultTaskStatus,
   defaultTaskTitle,
@@ -18,9 +19,12 @@ import { prisma } from "@/lib/db";
 import { parseOptionalCalendarDate } from "@/lib/issue-dates";
 import { createNotification, notifyUsers } from "@/lib/notifications";
 import {
+  canAssignTask,
+  canClaimTask,
   canCreateBacklogTask,
   canDeleteTask,
   canPullBacklogItem,
+  canReleaseTask,
   canTestTask,
   type SessionUser,
 } from "@/lib/permissions";
@@ -31,7 +35,7 @@ import {
   assertProjectAcceptsWrites,
   getProject,
 } from "@/lib/services/projects";
-import { formatTaskCode } from "@/lib/task-code";
+import { formatBacklogTaskCode, formatTaskCode } from "@/lib/task-code";
 import { nextWorkLogRound, summarizeWorkLogs } from "@/lib/task-work-log";
 import {
   ACTIVE_TASK_STATUSES,
@@ -175,7 +179,7 @@ function wrapPull(error: unknown): never {
 
 function revalidateTaskCaches(
   projectId: string,
-  sprintId?: string,
+  sprintId?: string | null,
   taskId?: string,
 ) {
   revalidateIssueCaches();
@@ -314,9 +318,21 @@ export async function findActiveTaskForActor(
 }
 
 async function allocateTaskCode(
-  tx: Pick<typeof prisma, "sprint">,
-  sprintId: string,
+  tx: Pick<typeof prisma, "sprint" | "project">,
+  sprintId: string | null,
+  projectId?: string,
 ): Promise<string> {
+  if (!sprintId) {
+    if (!projectId) {
+      throw new Error("projectId is required to allocate a backlog task code");
+    }
+    const project = await tx.project.update({
+      where: { id: projectId },
+      data: { nextTaskSeq: { increment: 1 } },
+      select: { nextTaskSeq: true },
+    });
+    return formatBacklogTaskCode(project.nextTaskSeq);
+  }
   const sprint = await tx.sprint.update({
     where: { id: sprintId },
     data: { nextTaskSeq: { increment: 1 } },
@@ -373,7 +389,7 @@ async function appendTaskWorkLog(
   input: {
     taskId: string;
     backlogItemId: string;
-    sprintId: string;
+    sprintId: string | null;
     projectId: string;
     actorId: string;
     role: SessionUser["role"];
@@ -644,6 +660,48 @@ export async function getProjectBoard(
   };
 }
 
+async function resolveValidOwnerIds(
+  requestedIds: ReadonlyArray<string>,
+): Promise<Set<string>> {
+  const uniqueIds = [...new Set(requestedIds)];
+  if (uniqueIds.length === 0) return new Set();
+  const rows = await prisma.user.findMany({
+    where: { id: { in: uniqueIds }, active: true },
+    select: { id: true },
+  });
+  return new Set(rows.map((row) => row.id));
+}
+
+function resolveTaskStartAndStatus(
+  kind: TaskKind,
+  ownerId: string | null,
+  input: TaskCreateInput,
+): { startDate: Date; status: TaskStatus } {
+  let startDate = bangkokTodayDate();
+  if (input.startDate) {
+    try {
+      startDate = parseOptionalCalendarDate(input.startDate) ?? startDate;
+    } catch {
+      throw new ServiceError("Invalid calendar date; use YYYY-MM-DD", 400);
+    }
+  }
+  const requestedStatus =
+    input.status ?? (ownerId === null ? "TODO" : undefined);
+  let status: TaskStatus;
+  try {
+    status = resolveCreateTaskStatus(kind, requestedStatus);
+  } catch (error) {
+    wrapPull(error);
+  }
+  if (status === "DONE" || status === "FAILED_QA") {
+    throw new ServiceError(
+      "New tasks cannot start in DONE or FAILED_QA",
+      400,
+    );
+  }
+  return { startDate, status };
+}
+
 export async function createBacklogTask(
   user: SessionUser,
   backlogItemId: string,
@@ -667,22 +725,46 @@ export async function createBacklogTask(
     throw new ServiceError("Backlog item not found", 404);
   }
   assertProjectAcceptsWrites(item.project);
-  const actorTask = await findActiveTaskForActor(
-    item.id,
-    user.id,
-    item.sprintId ?? undefined,
-  );
-  let decision;
+
+  const ownerId =
+    input.ownerId === undefined ? user.id : input.ownerId;
+  if (ownerId !== null && ownerId !== user.id) {
+    const valid = await resolveValidOwnerIds([ownerId]);
+    if (!valid.has(ownerId)) {
+      throw new ServiceError("Assignee not found or inactive", 400);
+    }
+  }
+
+  const bypassActorLimit =
+    input.allowMultiple === true || ownerId === null || ownerId !== user.id;
+
+  const actorTask = bypassActorLimit
+    ? null
+    : await findActiveTaskForActor(
+        item.id,
+        user.id,
+        item.sprintId ?? undefined,
+      );
+  let decision: { action: "create" } | { action: "reopen"; taskId: string };
   try {
-    decision = assertCanCreateTask({
-      role: user.role,
-      projectStatus: item.project.status,
-      itemSprintId: item.sprintId,
-      sprintState: item.sprint?.state ?? null,
-      actorTask: actorTask
-        ? { id: actorTask.id, status: actorTask.status }
-        : null,
-    });
+    if (bypassActorLimit) {
+      assertCanCreateTaskBase({
+        role: user.role,
+        projectStatus: item.project.status,
+        sprintState: item.sprint?.state ?? null,
+      });
+      decision = { action: "create" };
+    } else {
+      decision = assertCanCreateTask({
+        role: user.role,
+        projectStatus: item.project.status,
+        itemSprintId: item.sprintId,
+        sprintState: item.sprint?.state ?? null,
+        actorTask: actorTask
+          ? { id: actorTask.id, status: actorTask.status }
+          : null,
+      });
+    }
   } catch (error) {
     wrapPull(error);
   }
@@ -724,38 +806,22 @@ export async function createBacklogTask(
       return serializeTask(task);
     }
 
-    let startDate = bangkokTodayDate();
-    if (input.startDate) {
-      try {
-        startDate = parseOptionalCalendarDate(input.startDate) ?? startDate;
-      } catch {
-        throw new ServiceError("Invalid calendar date; use YYYY-MM-DD", 400);
-      }
-    }
-
-    let status: TaskStatus;
-    try {
-      status = resolveCreateTaskStatus(kind, input.status);
-    } catch (error) {
-      wrapPull(error);
-    }
-    if (status === "DONE" || status === "FAILED_QA") {
-      throw new ServiceError(
-        "New tasks cannot start in DONE or FAILED_QA",
-        400,
-      );
-    }
+    const { startDate, status } = resolveTaskStartAndStatus(
+      kind,
+      ownerId,
+      input,
+    );
     const now = new Date();
 
     const task = await prisma.$transaction(async (tx) => {
-      const code = await allocateTaskCode(tx, item.sprintId!);
+      const code = await allocateTaskCode(tx, item.sprintId, item.projectId);
       return tx.task.create({
         data: {
           code,
           backlogItemId: item.id,
-          sprintId: item.sprintId!,
+          sprintId: item.sprintId,
           projectId: item.projectId,
-          ownerId: user.id,
+          ownerId,
           kind,
           title: input.title?.trim() || defaultTaskTitle(kind, user.role),
           description:
@@ -793,6 +859,120 @@ export async function createBacklogTask(
   }
 }
 
+export async function createBacklogTasks(
+  user: SessionUser,
+  backlogItemId: string,
+  inputs: TaskCreateInput[],
+) {
+  if (inputs.length === 0) {
+    throw new ServiceError("At least one task is required", 400);
+  }
+  if (!canCreateBacklogTask(user.role)) {
+    throw new ServiceError(
+      "Only QA, developers, PM, and admins can create tasks",
+      403,
+    );
+  }
+  const workspace = await getCurrentWorkspace();
+  const item = await prisma.backlogItem.findFirst({
+    where: { id: backlogItemId, project: { workspaceId: workspace.id } },
+    include: {
+      project: { select: { id: true, status: true } },
+      sprint: { select: { id: true, state: true, name: true, number: true } },
+    },
+  });
+  if (!item) {
+    throw new ServiceError("Backlog item not found", 404);
+  }
+  assertProjectAcceptsWrites(item.project);
+  try {
+    assertCanCreateTaskBase({
+      role: user.role,
+      projectStatus: item.project.status,
+      sprintState: item.sprint?.state ?? null,
+    });
+  } catch (error) {
+    wrapPull(error);
+  }
+
+  const externalOwnerIds = inputs
+    .map((input) => (input.ownerId === undefined ? user.id : input.ownerId))
+    .filter((id): id is string => id !== null && id !== user.id);
+  const validExternalOwners = await resolveValidOwnerIds(externalOwnerIds);
+  for (const id of externalOwnerIds) {
+    if (!validExternalOwners.has(id)) {
+      throw new ServiceError("Assignee not found or inactive", 400);
+    }
+  }
+
+  const prepared = inputs.map((input) => {
+    const ownerId = input.ownerId === undefined ? user.id : input.ownerId;
+    const kind: TaskKind =
+      input.kind && isTaskKind(input.kind) && user.role === "ADMIN"
+        ? input.kind
+        : taskKindForRole(user.role);
+    const { startDate, status } = resolveTaskStartAndStatus(
+      kind,
+      ownerId,
+      input,
+    );
+    return {
+      ownerId,
+      kind,
+      title: input.title?.trim() || defaultTaskTitle(kind, user.role),
+      description: input.description?.trim() || defaultTaskDetails(item),
+      relatedLinks: input.relatedLinks ?? [],
+      status,
+      startDate,
+    };
+  });
+
+  const now = new Date();
+  const created = await prisma.$transaction(async (tx) => {
+    const rows = [];
+    for (const draft of prepared) {
+      const code = await allocateTaskCode(tx, item.sprintId, item.projectId);
+      const task = await tx.task.create({
+        data: {
+          code,
+          backlogItemId: item.id,
+          sprintId: item.sprintId,
+          projectId: item.projectId,
+          ownerId: draft.ownerId,
+          kind: draft.kind,
+          title: draft.title,
+          description: draft.description,
+          relatedLinks: draft.relatedLinks,
+          status: draft.status,
+          startDate: draft.startDate,
+          endDate: null,
+          completedAt: completedAtForStatus(draft.status, now),
+        },
+        include: taskInclude,
+      });
+      rows.push(task);
+    }
+    return rows;
+  });
+
+  const first = created[0];
+  await recordActivity({
+    actorId: user.id,
+    action: "task.pull",
+    targetType: "task",
+    targetId: first.id,
+    summary:
+      created.length === 1
+        ? `Created ${first.code} for ${item.code}`
+        : `Created ${created.length} tasks (${created.map((t) => t.code).join(", ")}) for ${item.code}`,
+  });
+  for (const task of created) {
+    revalidateTaskCaches(item.projectId, item.sprintId ?? undefined, task.id);
+  }
+  revalidatePath(`/backlog/${item.id}`);
+  return created.map(serializeTask);
+}
+
 export async function pullBacklogItem(
   user: SessionUser,
   backlogItemId: string,
@@ -812,14 +992,40 @@ export async function updateTask(
   input: TaskUpdateInput,
 ) {
   const existing = await getTaskRow(id);
-  try {
-    assertCanUpdateTaskFields(user, existing.ownerId, existing.project.status);
-  } catch (error) {
-    wrapPull(error);
-  }
   const keys = Object.entries(input).filter(([, value]) => value !== undefined);
   if (keys.length === 0) {
     throw new ServiceError("Nothing to update", 400);
+  }
+  const hasNonOwnerUpdates = keys.some(([key]) => key !== "ownerId");
+  if (hasNonOwnerUpdates) {
+    try {
+      assertCanUpdateTaskFields(user, existing.ownerId, existing.project.status);
+    } catch (error) {
+      wrapPull(error);
+    }
+  } else {
+    assertProjectAcceptsWrites(existing.project);
+  }
+
+  let nextOwnerId = existing.ownerId;
+  const requestedOwnerId = input.ownerId;
+  const wantsOwnerChange = requestedOwnerId !== undefined;
+  if (requestedOwnerId !== undefined) {
+    if (requestedOwnerId === null) {
+      if (!canReleaseTask(user.role, existing.ownerId, user.id)) {
+        throw new ServiceError("You cannot release this task", 403);
+      }
+      nextOwnerId = null;
+    } else {
+      if (!canAssignTask(user.role, existing.ownerId, user.id)) {
+        throw new ServiceError("You cannot assign this task", 403);
+      }
+      const valid = await resolveValidOwnerIds([requestedOwnerId]);
+      if (!valid.has(requestedOwnerId)) {
+        throw new ServiceError("Assignee not found or inactive", 400);
+      }
+      nextOwnerId = requestedOwnerId;
+    }
   }
 
   let startDate = existing.startDate;
@@ -850,6 +1056,7 @@ export async function updateTask(
         ? { relatedLinks: input.relatedLinks }
         : {}),
       ...(wantsDates ? { startDate, endDate } : {}),
+      ...(wantsOwnerChange ? { ownerId: nextOwnerId } : {}),
       ...(input.effortMinutes !== undefined
         ? effortFieldsForKind(
             existing.kind,
@@ -865,14 +1072,22 @@ export async function updateTask(
     },
     include: taskInclude,
   });
+  let summary = `Updated task for ${task.backlogItem.code}`;
+  if (wantsOwnerChange && !hasNonOwnerUpdates) {
+    summary =
+      nextOwnerId === null
+        ? `Released ${task.code}`
+        : `Assigned ${task.code} to ${task.owner?.name ?? nextOwnerId}`;
+  }
   await recordActivity({
     actorId: user.id,
     action: "task.update",
     targetType: "task",
     targetId: task.id,
-    summary: `Updated task for ${task.backlogItem.code}`,
+    summary,
   });
   revalidateTaskCaches(existing.projectId, existing.sprintId, task.id);
+  revalidatePath(`/backlog/${existing.backlogItemId}`);
   return serializeTask(task);
 }
 
@@ -921,7 +1136,7 @@ export async function changeTaskStatus(
       from: existing.status,
       to: status,
       projectStatus: existing.project.status,
-      sprintState: existing.sprint.state,
+      sprintState: existing.sprint?.state ?? "",
     });
   } catch (error) {
     wrapPull(error);
@@ -1094,7 +1309,7 @@ export async function handoffTaskToQa(
       userId: user.id,
       from: existing.status,
       projectStatus: existing.project.status,
-      sprintState: existing.sprint.state,
+      sprintState: existing.sprint?.state ?? "",
     });
   } catch (error) {
     wrapPull(error);
@@ -1142,7 +1357,7 @@ export async function recordTaskQaResult(
       from: existing.status,
       result: input.result,
       projectStatus: existing.project.status,
-      sprintState: existing.sprint.state,
+      sprintState: existing.sprint?.state ?? "",
     });
   } catch (error) {
     wrapPull(error);
@@ -1259,7 +1474,7 @@ export async function completeDevTask(
   } catch (error) {
     wrapPull(error);
   }
-  if (existing.sprint.state !== "ACTIVE") {
+  if (existing.sprint?.state !== "ACTIVE") {
     throw new ServiceError(
       "Task can only change while the sprint is active",
       400,
@@ -1316,7 +1531,7 @@ export async function sendTaskToQa(
   if (existing.kind === "QA") {
     throw new ServiceError("QA tasks cannot be sent to QA again", 400);
   }
-  if (existing.sprint.state !== "ACTIVE") {
+  if (existing.sprint?.state !== "ACTIVE") {
     throw new ServiceError(
       "Task can only change while the sprint is active",
       400,
@@ -1359,7 +1574,11 @@ export async function sendTaskToQa(
       },
       include: taskInclude,
     });
-    const qaCode = await allocateTaskCode(tx, existing.sprintId);
+    const qaCode = await allocateTaskCode(
+      tx,
+      existing.sprintId,
+      existing.projectId,
+    );
     const defaultTitle = isBugFromQa
       ? `Retest ${backlogMeta.code} (${existing.code})`
       : `QA ${backlogMeta.code} (${existing.code})`;
@@ -1434,11 +1653,8 @@ export async function claimTask(user: SessionUser, id: string) {
   if (existing.ownerId !== null) {
     throw new ServiceError("This task is already assigned", 409);
   }
-  if (existing.kind === "QA" && user.role !== "QA" && user.role !== "ADMIN") {
-    throw new ServiceError("Only QA and admins can claim a QA task", 403);
-  }
-  if (existing.kind !== "QA" && user.role !== "ADMIN") {
-    throw new ServiceError("Only admins can claim this task", 403);
+  if (!canClaimTask(user.role, existing.kind, existing.ownerId)) {
+    throw new ServiceError("You cannot claim this task", 403);
   }
   const task = await prisma.task.update({
     where: { id: existing.id },
@@ -1474,7 +1690,7 @@ export async function resendTaskToDeveloper(
       from: existing.status,
       result: "fail",
       projectStatus: existing.project.status,
-      sprintState: existing.sprint.state,
+      sprintState: existing.sprint?.state ?? "",
     });
   } catch (error) {
     wrapPull(error);

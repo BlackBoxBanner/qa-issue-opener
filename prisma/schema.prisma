@@ -402,6 +402,7 @@ model Notification {
   task        Task?        @relation(fields: [taskId], references: [id], onDelete: Cascade)
   backlogItem BacklogItem? @relation(fields: [backlogItemId], references: [id], onDelete: Cascade)
 
+  @@index([userId, createdAt])
   @@index([userId, read, createdAt])
   @@index([ticketId])
   @@index([taskId])
@@ -438,6 +439,7 @@ model Project {
   sprintCadenceEndDate         DateTime? @db.Date
   sprintCadenceHorizonEndDate  DateTime? @db.Date
   sprintCadenceRepeatEveryDays Int?
+  nextTaskSeq                  Int       @default(0)
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
@@ -667,7 +669,7 @@ model Task {
   id              String     @id @default(cuid())
   code            String
   backlogItemId   String
-  sprintId        String
+  sprintId        String?
   projectId       String
   ownerId         String?
   sourceTaskId    String?
@@ -687,7 +689,7 @@ model Task {
   updatedAt       DateTime   @updatedAt
 
   backlogItem  BacklogItem   @relation(fields: [backlogItemId], references: [id], onDelete: Restrict)
-  sprint       Sprint        @relation(fields: [sprintId], references: [id], onDelete: Restrict)
+  sprint       Sprint?       @relation(fields: [sprintId], references: [id], onDelete: Restrict)
   project      Project       @relation(fields: [projectId], references: [id], onDelete: Restrict)
   owner         User?          @relation("TaskOwner", fields: [ownerId], references: [id], onDelete: SetNull)
   sourceTask    Task?          @relation("TaskFollowUp", fields: [sourceTaskId], references: [id], onDelete: SetNull)
@@ -714,7 +716,7 @@ model TaskWorkLog {
   id            String            @id @default(cuid())
   taskId        String
   backlogItemId String
-  sprintId      String
+  sprintId      String?
   projectId     String
   actorId       String
   role          Role
@@ -726,7 +728,7 @@ model TaskWorkLog {
 
   task        Task        @relation(fields: [taskId], references: [id], onDelete: Cascade)
   backlogItem BacklogItem @relation(fields: [backlogItemId], references: [id], onDelete: Cascade)
-  sprint      Sprint      @relation(fields: [sprintId], references: [id], onDelete: Cascade)
+  sprint      Sprint?     @relation(fields: [sprintId], references: [id], onDelete: Cascade)
   project     Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
   actor       User        @relation(fields: [actorId], references: [id], onDelete: Restrict)
 

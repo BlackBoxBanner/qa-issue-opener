@@ -49,7 +49,7 @@ export const SelectContent = React.forwardRef<
       ref={ref}
       position={position}
       className={cn(
-        "relative z-50 max-h-[min(24rem,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] text-[var(--ink)] shadow-[var(--shadow-overlay)]",
+        "relative z-[90] max-h-[min(24rem,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] text-[var(--ink)] shadow-[var(--shadow-overlay)]",
         "origin-[var(--radix-select-content-transform-origin)] data-[state=open]:animate-[fadeSlide_160ms_ease-out]",
         position === "popper" &&
           "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",

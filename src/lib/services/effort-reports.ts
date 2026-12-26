@@ -338,7 +338,7 @@ export async function listActiveSprintTasksForUser(
     status: task.status,
     updatedAt: task.updatedAt.toISOString(),
     backlogItem: task.backlogItem,
-    sprint: task.sprint,
+    sprint: task.sprint!,
   }));
 }
 
@@ -375,7 +375,7 @@ export async function listQaInboxTasks(limit = 20): Promise<QaInboxTaskRow[]> {
     updatedAt: task.updatedAt.toISOString(),
     projectId: task.projectId,
     backlogItem: task.backlogItem,
-    sprint: task.sprint,
+    sprint: task.sprint!,
     owner: task.owner,
   }));
 }
@@ -413,7 +413,7 @@ export async function listDeveloperMyWorkTasks(
     updatedAt: task.updatedAt.toISOString(),
     projectId: task.projectId,
     backlogItem: task.backlogItem,
-    sprint: task.sprint,
+    sprint: task.sprint!,
   }));
 }
 

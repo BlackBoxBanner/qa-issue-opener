@@ -113,36 +113,7 @@ export function PrefetchRoutes({ hrefs }: { hrefs: readonly string[] }) {
   return null;
 }
 
-/** Nav link with eager prefetch + pending click feedback. */
-export function PendingNavLink({
-  href,
-  children,
-  className,
-  onClick,
-  ...rest
-}: Omit<ComponentProps<typeof Link>, "prefetch"> & { children: ReactNode }) {
-  const { setPendingHref, isPending } = useNavigationPending();
-  const url = hrefToString(href);
-  const pending = url ? isPending(url) : false;
-
-  return (
-    <Link
-      {...rest}
-      href={href}
-      prefetch
-      aria-busy={pending || undefined}
-      className={cn(
-        className,
-        pending && "cursor-wait opacity-70 transition-opacity",
-      )}
-      onClick={(e) => {
-        if (url && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
-          setPendingHref(url);
-        }
-        onClick?.(e);
-      }}
-    >
-      {children}
-    </Link>
-  );
+/** Nav link with hover/focus/touch prefetch + pending click feedback. */
+export function PendingNavLink(props: HoverPrefetchLinkProps) {
+  return <HoverPrefetchLink {...props} />;
 }

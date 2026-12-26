@@ -3,10 +3,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { PageLoading } from "@/components/page-loading";
-import {
-  DEFAULT_USER_PREFERENCES,
-  normalizePreferences,
-} from "@/lib/user-preferences";
+import { getUserPreferenceState } from "@/lib/user-preferences-server";
 import { SettingsClient } from "@/features/settings/settings-client";
 
 export default function SettingsPage() {
@@ -24,7 +21,7 @@ async function SettingsContent() {
   }
   const userId = session.user.id;
 
-  const [user, preference] = await Promise.all([
+  const [user, { preferences }] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
       select: {
@@ -34,7 +31,7 @@ async function SettingsContent() {
         role: true,
       },
     }),
-    prisma.userPreference.findUnique({ where: { userId } }),
+    getUserPreferenceState(userId),
   ]);
 
   // Stale JWT after DB reset/switch — force re-login.
@@ -42,14 +39,5 @@ async function SettingsContent() {
     redirect("/login");
   }
 
-  return (
-    <SettingsClient
-      user={user}
-      preferences={
-        preference
-          ? normalizePreferences(preference)
-          : { ...DEFAULT_USER_PREFERENCES }
-      }
-    />
-  );
+  return <SettingsClient user={user} preferences={preferences} />;
 }

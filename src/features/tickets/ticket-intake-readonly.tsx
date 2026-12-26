@@ -10,7 +10,7 @@ function UrlLink({ href }: { href: string }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="text-[var(--ink)] underline"
+      className="break-all text-[var(--ink)] underline [overflow-wrap:anywhere]"
     >
       {href}
     </a>
@@ -21,9 +21,9 @@ function UrlList({ urls }: { urls: string[] }) {
   const cleaned = urls.filter((url) => url.trim().length > 0);
   if (cleaned.length === 0) return null;
   return (
-    <ul className="list-inside list-disc space-y-1">
+    <ul className="min-w-0 list-inside list-disc space-y-1">
       {cleaned.map((url) => (
-        <li key={url}>
+        <li key={url} className="min-w-0">
           <UrlLink href={url} />
         </li>
       ))}
@@ -34,9 +34,9 @@ function UrlList({ urls }: { urls: string[] }) {
 function IntakeUrlBlock({ label, urls }: { label: string; urls: string[] }) {
   if (urls.every((url) => !url.trim())) return null;
   return (
-    <div className="sm:col-span-2">
+    <div className="min-w-0 sm:col-span-2">
       <dt className="text-[var(--muted)]">{label}</dt>
-      <dd>
+      <dd className="min-w-0">
         <UrlList urls={urls} />
       </dd>
     </div>
@@ -95,11 +95,11 @@ export function TicketIntakeReadonly({ ticket }: { ticket: TicketDetail }) {
         urls={ticket.videoUrls}
       />
       {ticket.issueNotes ? (
-        <div className="sm:col-span-2">
+        <div className="min-w-0 sm:col-span-2">
           <dt className="text-[var(--muted)]">
             {t("tickets.intake.issueNotes")}
           </dt>
-          <dd className="whitespace-pre-wrap text-[var(--ink)]">
+          <dd className="whitespace-pre-wrap text-[var(--ink)] [overflow-wrap:anywhere]">
             {ticket.issueNotes}
           </dd>
         </div>

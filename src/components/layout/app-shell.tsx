@@ -31,12 +31,10 @@ import {
   type ReactNode,
 } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { ActiveProjectProvider } from "@/components/layout/active-project-context";
 import { AppearanceToggles } from "@/components/appearance-toggles";
 import { NotificationBell } from "@/components/notification-bell";
-import {
-  PendingNavLink,
-  PrefetchRoutes,
-} from "@/components/hover-prefetch-link";
+import { PendingNavLink } from "@/components/hover-prefetch-link";
 import { NavigationPendingProvider } from "@/components/navigation-pending";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/locale-provider";
@@ -590,6 +588,7 @@ export function AppShell({
   const t = useT();
   const pathname = usePathname();
   const [queryProjectId, setQueryProjectId] = useState<string | null>(null);
+  const [contextProjectId, setContextProjectId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [backdropReady, setBackdropReady] = useState(false);
   const [menuPath, setMenuPath] = useState(pathname);
@@ -606,7 +605,8 @@ export function AppShell({
     setBackdropReady(false);
   }
 
-  const activeProjectId = projectIdFromPathname(pathname) ?? queryProjectId;
+  const activeProjectId =
+    projectIdFromPathname(pathname) ?? queryProjectId ?? contextProjectId;
   const activeProject = useMemo(
     () =>
       activeProjectId
@@ -658,11 +658,6 @@ export function AppShell({
       ...settingsLink,
     ];
   }, [user.role, activeProject]);
-
-  const warmHrefs = useMemo(
-    () => [...new Set(nav.map((link) => link.href))],
-    [nav],
-  );
 
   const closeDrawer = (restoreFocus = false) => {
     setOpen(false);
@@ -724,7 +719,6 @@ export function AppShell({
         >
           {t("nav.skipToContent")}
         </a>
-        <PrefetchRoutes hrefs={warmHrefs} />
 
         <aside
           className="hidden h-full w-[var(--rail-w)] shrink-0 flex-col overflow-hidden border-r border-[var(--border)] bg-[var(--sidebar)] px-2 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] md:flex"
@@ -786,7 +780,9 @@ export function AppShell({
             className="min-h-0 min-w-0 flex-1 overflow-auto bg-[var(--panel)] outline-none"
           >
             <div className="px-3 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-5 lg:px-6">
-              {children}
+              <ActiveProjectProvider value={setContextProjectId}>
+                {children}
+              </ActiveProjectProvider>
             </div>
           </main>
         </div>

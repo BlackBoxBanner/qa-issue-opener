@@ -9,7 +9,7 @@ import { redirect } from "next/navigation";
 import { canViewProjectSection } from "@/lib/project-access";
 import {
   getProjectAccess,
-  listProjectsForUser,
+  listUserProjectNavs,
 } from "@/lib/services/projects";
 import { getProjectBoard } from "@/lib/services/tasks";
 import type { AppRole } from "@/lib/types";
@@ -79,7 +79,7 @@ async function BoardContent({
         ownerId,
         q,
       }),
-      listProjectsForUser({ id: user.id, role: user.role as AppRole }),
+      listUserProjectNavs({ id: user.id, role: user.role as AppRole }),
     ]);
   } catch (error) {
     if (error instanceof ServiceError && error.status === 404) {

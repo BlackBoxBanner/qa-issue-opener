@@ -399,15 +399,40 @@ export function canHandoffToQa(
   return false;
 }
 
-/** QA and ADMIN can claim an unassigned QA task. */
+/** QA/DEVELOPER/PM can claim unassigned tasks of their kind; ADMIN can claim any unassigned task. */
 export function canClaimTask(
   role: AppRole,
   kind: string,
   ownerId: string | null,
 ): boolean {
   if (ownerId !== null) return false;
-  if (kind === "QA") return role === "QA" || role === "ADMIN";
-  return role === "ADMIN";
+  if (role === "ADMIN") return true;
+  if (kind === "QA") return role === "QA";
+  if (kind === "DEV") return role === "DEVELOPER";
+  if (kind === "PM") return role === "PM";
+  return false;
+}
+
+/** Task owner, PM, or ADMIN can release an assigned task back to unassigned. */
+export function canReleaseTask(
+  role: AppRole,
+  ownerId: string | null,
+  userId: string,
+): boolean {
+  if (ownerId === null) return false;
+  if (role === "ADMIN" || role === "PM") return true;
+  return ownerId === userId;
+}
+
+/** ADMIN/PM can assign any task; other delivery roles can assign unassigned or their own tasks. */
+export function canAssignTask(
+  role: AppRole,
+  ownerId: string | null,
+  userId: string,
+): boolean {
+  if (role === "MANAGEMENT") return false;
+  if (role === "ADMIN" || role === "PM") return true;
+  return ownerId === null || ownerId === userId;
 }
 
 /** QA and ADMIN execute tests after development handoff (PMS-QA-002, PMS-QA-004). */

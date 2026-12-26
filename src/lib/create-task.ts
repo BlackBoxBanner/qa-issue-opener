@@ -63,13 +63,11 @@ export function resolveCreateTaskAction(
   );
 }
 
-export function assertCanCreateTask(input: {
+export function assertCanCreateTaskBase(input: {
   role: AppRole;
   projectStatus: string;
-  itemSprintId: string | null;
   sprintState: string | null;
-  actorTask: ActorTaskRef | null;
-}): CreateTaskAction {
+}): void {
   if (!canCreateBacklogTask(input.role)) {
     throw new PullTaskError(
       "Only QA, developers, PM, and admins can create tasks",
@@ -80,12 +78,19 @@ export function assertCanCreateTask(input: {
       "Archived project does not accept new tickets or task changes",
     );
   }
-  if (!input.itemSprintId) {
-    throw new PullTaskError("Backlog item is not in a sprint");
+  if (input.sprintState === "CLOSED") {
+    throw new PullTaskError("Cannot create tasks in a closed sprint");
   }
-  if (input.sprintState !== "ACTIVE") {
-    throw new PullTaskError("Backlog item must be in the active sprint");
-  }
+}
+
+export function assertCanCreateTask(input: {
+  role: AppRole;
+  projectStatus: string;
+  itemSprintId: string | null;
+  sprintState: string | null;
+  actorTask: ActorTaskRef | null;
+}): CreateTaskAction {
+  assertCanCreateTaskBase(input);
   return resolveCreateTaskAction(input.actorTask);
 }
 

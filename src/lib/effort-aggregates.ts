@@ -20,7 +20,7 @@ export type EffortTicketRow = {
 export type EffortTaskRow = {
   id: string;
   projectId: string;
-  sprintId: string;
+  sprintId: string | null;
   releaseId: string | null;
   ownerRole?: AppRole | null;
   developerEffort: number | null;

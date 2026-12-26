@@ -12,6 +12,7 @@ import {
   resolveTaskThread,
 } from "@/lib/services/chat";
 import { getTask } from "@/lib/services/tasks";
+import { listActiveUsersForTicket } from "@/lib/services/ticket-users";
 import type { AppRole } from "@/lib/types";
 
 export default function TaskPage({
@@ -32,8 +33,12 @@ async function TaskContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
   let task;
+  let users;
   try {
-    task = await getTask(id);
+    [task, users] = await Promise.all([
+      getTask(id),
+      listActiveUsersForTicket(),
+    ]);
   } catch (error) {
     if (error instanceof ServiceError && error.status === 404) {
       notFound();
@@ -44,6 +49,7 @@ async function TaskContent({ params }: { params: Promise<{ id: string }> }) {
   return (
     <TaskDetailClient
       task={task as unknown as TaskDetail}
+      users={users}
       userId={user.id}
       userRole={user.role as AppRole}
       chatSlot={

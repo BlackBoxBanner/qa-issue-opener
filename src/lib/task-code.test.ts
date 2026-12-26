@@ -1,11 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { formatTaskCode, parseTaskCode } from "./task-code";
+import { formatBacklogTaskCode, formatTaskCode, parseTaskCode } from "./task-code";
 
 describe("task codes", () => {
   it("formats sprint sheet IDs as SP{n}-Task-{seq}", () => {
     assert.equal(formatTaskCode(39, 1), "SP39-Task-001");
     assert.equal(formatTaskCode(1, 12), "SP1-Task-012");
+  });
+
+  it("formats backlog pre-made task IDs as BL-Task-{seq}", () => {
+    assert.equal(formatBacklogTaskCode(1), "BL-Task-001");
+    assert.equal(formatBacklogTaskCode(12), "BL-Task-012");
+    assert.throws(() => formatBacklogTaskCode(0), /sequence/i);
   });
 
   it("parses a valid task ID", () => {

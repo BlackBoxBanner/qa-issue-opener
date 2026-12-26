@@ -9,7 +9,7 @@ import { redirect } from "next/navigation";
 import { canViewProjectSection } from "@/lib/project-access";
 import {
   getProjectAccess,
-  listProjectsForUser,
+  listUserProjectNavs,
 } from "@/lib/services/projects";
 import { listProjectSprints } from "@/lib/services/sprints";
 import { isSprintState } from "@/lib/sprint-rules";
@@ -61,7 +61,7 @@ async function SprintsContent({
   try {
     [result, allProjects] = await Promise.all([
       listProjectSprints(id, { state }),
-      listProjectsForUser({ id: user.id, role: user.role as AppRole }),
+      listUserProjectNavs({ id: user.id, role: user.role as AppRole }),
     ]);
   } catch (error) {
     if (error instanceof ServiceError && error.status === 404) {

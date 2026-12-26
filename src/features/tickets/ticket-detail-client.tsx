@@ -17,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ProjectContextSync } from "@/components/layout/active-project-context";
 import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { MediaUrlsField } from "@/components/media-urls-field";
 import { SeverityBadge } from "@/components/severity-badge";
@@ -451,6 +452,7 @@ export function TicketDetailClient({
 
   return (
     <div className="space-y-5">
+      <ProjectContextSync projectId={ticket.project.id} />
       <Breadcrumbs
         items={[
           { href: "/tickets", label: t("nav.tickets") },
@@ -841,7 +843,7 @@ export function TicketDetailClient({
                   <h3 className="text-[12px] font-semibold text-[var(--ink)]">
                     {t("tickets.fieldDescription")}
                   </h3>
-                  <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)]">
+                  <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)] [overflow-wrap:anywhere]">
                     {editDescription}
                   </p>
                 </div>
@@ -872,7 +874,7 @@ export function TicketDetailClient({
           <h2 className="text-[13px] font-semibold text-[var(--ink)]">
             {t("tickets.fieldDescription")}
           </h2>
-          <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)]">
+          <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)] [overflow-wrap:anywhere]">
             {ticket.description}
           </p>
           <h3 className="pt-4 text-[13px] font-semibold text-[var(--ink)]">
@@ -917,7 +919,7 @@ export function TicketDetailClient({
           <h2 className="text-[13px] font-semibold text-[var(--ink)]">
             {t("tickets.infoRequest")}
           </h2>
-          <p className="mt-1 whitespace-pre-wrap text-[13px] text-[var(--ink)]">
+          <p className="mt-1 whitespace-pre-wrap text-[13px] text-[var(--ink)] [overflow-wrap:anywhere]">
             {ticket.infoRequestNote}
           </p>
         </section>
@@ -928,7 +930,7 @@ export function TicketDetailClient({
           <h2 className="text-[13px] font-semibold text-[var(--ink)]">
             {t("tickets.analysisNotes")}
           </h2>
-          <p className="mt-1 whitespace-pre-wrap text-[13px] text-[var(--ink)]">
+          <p className="mt-1 whitespace-pre-wrap text-[13px] text-[var(--ink)] [overflow-wrap:anywhere]">
             {ticket.analysisNotes}
           </p>
         </section>

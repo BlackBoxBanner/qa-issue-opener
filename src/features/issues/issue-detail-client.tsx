@@ -832,7 +832,7 @@ export function IssueDetailClient({
                   <h3 className="text-[12px] font-medium text-[var(--muted)]">
                     {t("issues.description")}
                   </h3>
-                  <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--ink)]">
+                  <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--ink)] [overflow-wrap:anywhere]">
                     {issue.description}
                   </p>
                 </div>
@@ -842,7 +842,7 @@ export function IssueDetailClient({
                   {t("issues.expectedResult")}
                 </h3>
                 {issue.expectedResult.trim() ? (
-                  <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--ink)]">
+                  <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--ink)] [overflow-wrap:anywhere]">
                     {issue.expectedResult}
                   </p>
                 ) : (
@@ -856,7 +856,7 @@ export function IssueDetailClient({
                   {t("issues.actualResult")}
                 </h3>
                 {issue.actualResult.trim() ? (
-                  <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--ink)]">
+                  <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--ink)] [overflow-wrap:anywhere]">
                     {issue.actualResult}
                   </p>
                 ) : (
@@ -870,7 +870,7 @@ export function IssueDetailClient({
                   {t("issues.howToRecreate")}
                 </h3>
                 {issue.reproductionSteps.trim() ? (
-                  <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--ink)]">
+                  <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--ink)] [overflow-wrap:anywhere]">
                     {issue.reproductionSteps}
                   </p>
                 ) : (

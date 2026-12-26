@@ -18,9 +18,11 @@ function FieldBlock({
   children: ReactNode;
 }) {
   return (
-    <div className="space-y-1">
+    <div className="min-w-0 space-y-1">
       <h3 className="text-[12px] font-semibold text-[var(--ink)]">{label}</h3>
-      <div className="text-[13px] text-[var(--ink)]">{children}</div>
+      <div className="min-w-0 text-[13px] text-[var(--ink)] [overflow-wrap:anywhere]">
+        {children}
+      </div>
     </div>
   );
 }
@@ -99,14 +101,14 @@ export function TaskGivenInfo({ task }: { task: TaskDetail }) {
           ) : null}
           {item.mediaUrls && item.mediaUrls.length > 0 ? (
             <FieldBlock label={t("issues.mediaUrls")}>
-              <ul className="list-inside list-disc space-y-1">
+              <ul className="min-w-0 list-inside list-disc space-y-1">
                 {item.mediaUrls.map((url) => (
-                  <li key={url}>
+                  <li key={url} className="min-w-0">
                     <a
                       href={url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="underline"
+                      className="break-all underline [overflow-wrap:anywhere]"
                     >
                       {url}
                     </a>

@@ -226,7 +226,8 @@ export async function listProjectsWithCounts(
   });
 }
 
-export async function getProject(id: string) {
+/** Per-request memoized project lookup so access, summary, and member queries share one fetch. */
+export const getProject = cache(async function getProject(id: string) {
   const workspace = await getCurrentWorkspace();
   const project = await prisma.project.findFirst({
     where: { id, workspaceId: workspace.id },
@@ -235,40 +236,54 @@ export async function getProject(id: string) {
     throw new ServiceError("Project not found", 404);
   }
   return project;
-}
+});
 
 export async function getProjectSummary(id: string) {
-  const project = await getProject(id);
-  const [tickets, openTickets, backlogItems, sprints, releases, activeSprint] =
-    await Promise.all([
-      prisma.ticket.count({ where: { projectId: project.id } }),
-      prisma.ticket.count({
-        where: {
-          projectId: project.id,
-          status: { notIn: ["SENT_TO_BACKLOG", "CANCELLED"] },
+  const workspace = await getCurrentWorkspace();
+  const [project, openTickets] = await Promise.all([
+    prisma.project.findFirst({
+      where: { id, workspaceId: workspace.id },
+      include: {
+        _count: {
+          select: {
+            tickets: true,
+            backlogItems: true,
+            sprints: true,
+            releases: true,
+          },
         },
-      }),
-      prisma.backlogItem.count({ where: { projectId: project.id } }),
-      prisma.sprint.count({ where: { projectId: project.id } }),
-      prisma.release.count({ where: { projectId: project.id } }),
-      prisma.sprint.findFirst({
-        where: { projectId: project.id, state: "ACTIVE" },
-        select: { id: true, name: true },
-      }),
-    ]);
+        sprints: {
+          where: { state: "ACTIVE" },
+          take: 1,
+          select: { id: true, name: true },
+        },
+      },
+    }),
+    prisma.ticket.count({
+      where: {
+        projectId: id,
+        project: { workspaceId: workspace.id },
+        status: { notIn: ["SENT_TO_BACKLOG", "CANCELLED"] },
+      },
+    }),
+  ]);
+  if (!project) {
+    throw new ServiceError("Project not found", 404);
+  }
 
+  const { _count, sprints, ...rest } = project;
   return {
-    ...project,
+    ...rest,
     createdAt: project.createdAt.toISOString(),
     updatedAt: project.updatedAt.toISOString(),
     counts: {
-      tickets,
+      tickets: _count.tickets,
       openTickets,
-      backlogItems,
-      sprints,
-      releases,
+      backlogItems: _count.backlogItems,
+      sprints: _count.sprints,
+      releases: _count.releases,
     },
-    activeSprint: activeSprint ?? null,
+    activeSprint: sprints[0] ?? null,
   };
 }
 
@@ -398,8 +413,9 @@ export async function archiveProject(user: SessionUser, projectId: string) {
   return updated;
 }
 
-export async function getProjectAccess(
-  user: Pick<SessionUser, "id" | "role">,
+const getProjectAccessCached = cache(async function getProjectAccessCached(
+  userId: string,
+  userRole: SessionUser["role"],
   projectId: string,
 ): Promise<ProjectAccess> {
   const project = await getProject(projectId);
@@ -407,7 +423,7 @@ export async function getProjectAccess(
     where: {
       projectId_userId: {
         projectId: project.id,
-        userId: user.id,
+        userId,
       },
     },
     select: {
@@ -417,7 +433,7 @@ export async function getProjectAccess(
     },
   });
   const access = resolveProjectAccessFromMembership({
-    userRole: user.role,
+    userRole,
     projectId: project.id,
     membership,
   });
@@ -425,6 +441,13 @@ export async function getProjectAccess(
     throw new ServiceError("You are not a member of this project", 403);
   }
   return access;
+});
+
+export async function getProjectAccess(
+  user: Pick<SessionUser, "id" | "role">,
+  projectId: string,
+): Promise<ProjectAccess> {
+  return getProjectAccessCached(user.id, user.role, projectId);
 }
 
 export type ProjectMemberView = {

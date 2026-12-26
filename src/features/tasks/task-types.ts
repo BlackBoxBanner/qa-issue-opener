@@ -58,7 +58,7 @@ export type BoardTask = {
   kind: "DEV" | "QA" | "PM";
   title: string;
   backlogItemId: string;
-  sprintId: string;
+  sprintId: string | null;
   projectId: string;
   ownerId: string | null;
   sourceTaskId?: string | null;
@@ -171,7 +171,7 @@ export type TaskDetail = BoardTask & {
   description: string;
   title: string;
   relatedLinks: string[];
-  sprint: BoardSprintRef;
+  sprint: BoardSprintRef | null;
   project: BoardProject;
   release: TaskReleaseRef | null;
   testCases: TaskLinkedTestCase[];

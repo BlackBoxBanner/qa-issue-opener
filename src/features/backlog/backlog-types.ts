@@ -31,6 +31,7 @@ export type BacklogListItem = {
   sprintCompletedId: string | null;
   epicId: string | null;
   taskStatuses: string[];
+  taskCount?: number;
   sprint: { id: string; name: string; number: number; state: string } | null;
   release?: {
     id: string;
@@ -77,7 +78,7 @@ export type BacklogTaskRow = {
   owner: BacklogPerson | null;
   sourceTask?: { id: string; code: string; kind: string } | null;
   followUpTasks?: Array<{ id: string; code: string; kind: string; status: string }>;
-  sprint: { id: string; name: string; number: number; state: string };
+  sprint: { id: string; name: string; number: number; state: string } | null;
 };
 
 export type BacklogDetail = BacklogListItem & {

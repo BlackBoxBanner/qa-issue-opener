@@ -10,6 +10,13 @@ export function formatTaskCode(sprintNumber: number, seq: number): string {
   return `SP${sprintNumber}-Task-${String(seq).padStart(3, "0")}`;
 }
 
+export function formatBacklogTaskCode(seq: number): string {
+  if (!Number.isInteger(seq) || seq < 1) {
+    throw new Error("Task sequence must be a positive integer");
+  }
+  return `BL-Task-${String(seq).padStart(3, "0")}`;
+}
+
 export function parseTaskCode(
   code: string,
 ): { sprintNumber: number; seq: number } | null {

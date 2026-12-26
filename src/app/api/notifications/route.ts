@@ -23,11 +23,14 @@ export async function GET(req: Request) {
           where: { userId: user.id, read: false },
         }),
       ]);
-      return NextResponse.json({
-        unreadCount,
-        latestId: latest?.id ?? null,
-        latestCreatedAt: latest?.createdAt.toISOString() ?? null,
-      });
+      return NextResponse.json(
+        {
+          unreadCount,
+          latestId: latest?.id ?? null,
+          latestCreatedAt: latest?.createdAt.toISOString() ?? null,
+        },
+        { headers: { "Cache-Control": "private, no-store" } },
+      );
     }
 
     const [notifications, unreadCount] = await Promise.all([

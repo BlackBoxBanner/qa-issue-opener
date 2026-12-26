@@ -4,45 +4,18 @@ import { FormEvent, useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AppearanceToggles } from "@/components/appearance-toggles";
-import {
-  DENSITY_STORAGE_KEY,
-  THEME_STORAGE_KEY,
-} from "@/components/theme-sync";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { LOCALE_STORAGE_KEY } from "@/i18n/locales";
 import { useT } from "@/i18n/locale-provider";
-
-async function persistGuestAppearance() {
-  try {
-    const preferences: Record<string, string> = {};
-    const locale = localStorage.getItem(LOCALE_STORAGE_KEY);
-    const theme = localStorage.getItem(THEME_STORAGE_KEY);
-    const density = localStorage.getItem(DENSITY_STORAGE_KEY);
-    if (locale === "en" || locale === "th") preferences.locale = locale;
-    if (theme === "light" || theme === "dark" || theme === "system") {
-      preferences.theme = theme;
-    }
-    if (density === "compact" || density === "comfortable") {
-      preferences.density = density;
-    }
-    if (Object.keys(preferences).length === 0) return;
-    await fetch("/api/me", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ preferences }),
-    });
-  } catch {
-    /* best-effort; LocaleSync may still apply DB defaults */
-  }
-}
+import { homePathForRole } from "@/lib/home-path";
 
 function safeCallbackUrl(raw: string | null): string {
-  if (!raw) return "/";
+  const fallback = homePathForRole("");
+  if (!raw) return fallback;
   return raw.startsWith("/") && !raw.startsWith("//") && !raw.includes("\\")
     ? raw
-    : "/";
+    : fallback;
 }
 
 export default function LoginPage() {
@@ -74,10 +47,7 @@ export default function LoginPage() {
         setError(t("login.invalidCredentials"));
         return;
       }
-      await persistGuestAppearance();
-      setLoading(false);
       router.replace(destination);
-      router.refresh();
     } catch {
       setLoading(false);
       setError(t("login.invalidCredentials"));

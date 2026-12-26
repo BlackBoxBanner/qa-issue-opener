@@ -89,7 +89,7 @@ function FieldBlock({ label, value }: { label: string; value: string }) {
       <p className="text-[12px] font-medium text-[var(--muted)]">
         {label}
       </p>
-      <p className="whitespace-pre-wrap text-sm text-[var(--ink)]">
+      <p className="whitespace-pre-wrap text-sm text-[var(--ink)] [overflow-wrap:anywhere]">
         {value.trim() ? value : "—"}
       </p>
     </div>

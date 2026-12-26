@@ -800,10 +800,16 @@ export async function assignBacklogItems(
       );
     }
   }
-  await prisma.backlogItem.updateMany({
-    where: { id: { in: uniqueIds } },
-    data: { sprintId: sprint.id },
-  });
+  await prisma.$transaction([
+    prisma.backlogItem.updateMany({
+      where: { id: { in: uniqueIds } },
+      data: { sprintId: sprint.id },
+    }),
+    prisma.task.updateMany({
+      where: { backlogItemId: { in: uniqueIds }, sprintId: null },
+      data: { sprintId: sprint.id },
+    }),
+  ]);
   await Promise.all(
     items.map(async (item) => {
       if (item.sprintId === sprint.id) return;
@@ -853,11 +859,30 @@ export async function unassignBacklogItems(
     throw new ServiceError("Cannot remove items from a closed sprint", 400);
   }
   const uniqueIds = [...new Set(itemIds)];
-  const result = await prisma.backlogItem.updateMany({
-    where: { id: { in: uniqueIds }, sprintId: sprint.id },
-    data: { sprintId: null },
+  const removedCount = await prisma.$transaction(async (tx) => {
+    const matchingItems = await tx.backlogItem.findMany({
+      where: { id: { in: uniqueIds }, sprintId: sprint.id },
+      select: { id: true },
+    });
+    if (matchingItems.length === 0) {
+      return 0;
+    }
+    const matchingIds = matchingItems.map((item) => item.id);
+    await tx.backlogItem.updateMany({
+      where: { id: { in: matchingIds }, sprintId: sprint.id },
+      data: { sprintId: null },
+    });
+    await tx.task.updateMany({
+      where: {
+        backlogItemId: { in: matchingIds },
+        sprintId: sprint.id,
+        status: { not: "DONE" },
+      },
+      data: { sprintId: null },
+    });
+    return matchingIds.length;
   });
-  if (result.count === 0) {
+  if (removedCount === 0) {
     throw new ServiceError("No matching sprint items to remove", 400);
   }
   await recordActivity({
@@ -865,7 +890,7 @@ export async function unassignBacklogItems(
     action: "sprint.unassign",
     targetType: "sprint",
     targetId: sprint.id,
-    summary: `Removed ${result.count} item(s) from “${sprint.name}”`,
+    summary: `Removed ${removedCount} item(s) from “${sprint.name}”`,
   });
   revalidateSprintCaches(sprint.projectId, sprint.id);
   for (const id of uniqueIds) {

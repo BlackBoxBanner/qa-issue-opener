@@ -37,9 +37,9 @@ export type ReleaseAssignedTask = {
   code: string;
   title: string;
   backlogItemId: string;
-  sprintId: string;
+  sprintId: string | null;
   projectId: string;
-  ownerId: string;
+  ownerId: string | null;
   status: TaskStatus;
   completedAt: string | null;
   releaseId: string | null;
@@ -54,7 +54,7 @@ export type ReleaseAssignedTask = {
     sprintCompletedId: string | null;
     releaseId: string | null;
   };
-  sprint: ReleaseSprintRef;
+  sprint: ReleaseSprintRef | null;
 };
 
 export type ReleaseAssignedItem = {

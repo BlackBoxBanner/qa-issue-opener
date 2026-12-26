@@ -77,4 +77,65 @@ describe("backlog list filters", () => {
       },
     );
   });
+
+  it("supports planning filter, multi-select facets, and combined OR clauses", () => {
+    assert.deepEqual(
+      backlogListWhere({ projectId: "prj_1", planning: "all" }),
+      { projectId: "prj_1" },
+    );
+    assert.deepEqual(
+      backlogListWhere({ projectId: "prj_1", planning: "in_sprint" }),
+      { projectId: "prj_1", sprintId: { not: null } },
+    );
+    assert.deepEqual(
+      backlogListWhere({
+        projectId: "prj_1",
+        planning: "all",
+        severities: ["unset", "HIGH"],
+        assigneeIds: ["unassigned", "usr_1"],
+        epicIds: ["none", "ep_1"],
+        releaseIds: ["none"],
+        scopes: ["none", "BACKEND"],
+        q: "pay",
+      }),
+      {
+        projectId: "prj_1",
+        releaseId: null,
+        AND: [
+          { OR: [{ severity: null }, { severity: { in: ["HIGH"] } }] },
+          { OR: [{ assigneeId: null }, { assigneeId: { in: ["usr_1"] } }] },
+          { OR: [{ scope: null }, { scope: { in: ["BACKEND"] } }] },
+          { OR: [{ epicId: null }, { epicId: { in: ["ep_1"] } }] },
+          {
+            OR: [
+              { title: { contains: "pay", mode: "insensitive" } },
+              { code: { contains: "pay", mode: "insensitive" } },
+            ],
+          },
+        ],
+      },
+    );
+  });
+
+  it("omits default view/sort/groupBy/laneBy from serialized search strings", () => {
+    assert.equal(
+      backlogListSearchString({
+        view: "table",
+        sort: "rank",
+        groupBy: "none",
+        laneBy: "sprint",
+      }),
+      "",
+    );
+    assert.equal(
+      backlogListSearchString({
+        view: "board",
+        groupBy: "severity",
+        sort: "points",
+        planning: "all",
+        severity: "BLOCKER,unset",
+      }),
+      "?planning=all&severity=BLOCKER%2Cunset&sort=points&groupBy=severity&view=board",
+    );
+  });
 });
