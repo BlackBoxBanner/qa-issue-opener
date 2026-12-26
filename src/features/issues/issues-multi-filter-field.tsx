@@ -37,6 +37,7 @@ type IssuesMultiFilterFieldProps = {
   options: MultiFilterOption[];
   pushFilters: (overrides: Record<string, string | undefined>) => void;
   searchable?: boolean;
+  compact?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
@@ -49,6 +50,7 @@ export function IssuesMultiFilterField({
   options,
   pushFilters,
   searchable = false,
+  compact = false,
   open,
   onOpenChange,
 }: IssuesMultiFilterFieldProps) {
@@ -160,85 +162,145 @@ export function IssuesMultiFilterField({
         if (!next && searchable) setAssigneeQuery("");
       }}
     >
-      <div
-        className={cn(
-          "flex w-full min-h-[var(--control-h)] min-w-0 items-center gap-1 rounded-[var(--radius-control)] border bg-[var(--surface-raised)] px-1.5 py-1 sm:max-w-[20rem]",
-          hasSelection
-            ? "border-[var(--primary)]"
-            : "border-[var(--border-strong)]",
-        )}
-        title={hasSelection ? allLabels : undefined}
-      >
-        <span className="sr-only">{fieldLabel}</span>
-        {hasSelection ? (
-          <>
+      {compact ? (
+        hasSelection ? (
+          <div
+            className="inline-flex h-7 max-w-[16rem] shrink-0 items-center gap-1 rounded-[var(--radius-control)] border border-[var(--primary)]/50 bg-[var(--primary-soft)] pl-2 pr-1 text-[12px] text-[var(--ink)] transition-colors"
+            title={allLabels}
+          >
+            <Popover.Trigger asChild>
+              <button
+                ref={editButtonRef}
+                type="button"
+                id={fieldId}
+                aria-expanded={open}
+                aria-controls={listId}
+                aria-label={t("issues.filterEditField", { field: fieldLabel })}
+                className="inline-flex min-w-0 items-center gap-1 rounded-[var(--radius-chip)] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]/25"
+              >
+                <span className="shrink-0 text-[var(--primary)]">
+                  {fieldLabel}:
+                </span>
+                <span className="truncate font-semibold text-[var(--ink)]">
+                  {selectedOptions.length === 1
+                    ? selectedOptions[0]?.label
+                    : selectedOptions.length}
+                </span>
+                <ChevronDown
+                  className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]"
+                  aria-hidden
+                />
+              </button>
+            </Popover.Trigger>
+            <button
+              type="button"
+              onClick={clearField}
+              aria-label={t("issues.filterClearField", { field: fieldLabel })}
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[var(--radius-chip)] text-[var(--primary)] transition-colors hover:bg-[var(--primary)]/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]/25"
+            >
+              <X className="h-3 w-3" aria-hidden />
+            </button>
+          </div>
+        ) : (
+          <Popover.Trigger asChild>
+            <button
+              ref={editButtonRef}
+              type="button"
+              id={fieldId}
+              aria-expanded={open}
+              aria-controls={listId}
+              aria-label={t("issues.filterFieldSummary", {
+                field: fieldLabel,
+                values: t("issues.filterAny"),
+              })}
+              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--panel)] px-2.5 text-[12px] font-medium text-[var(--muted)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--hover)] hover:text-[var(--ink)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]/25 [@media(pointer:coarse)]:h-10"
+            >
+              <span className="whitespace-nowrap">{fieldLabel}</span>
+              <ChevronDown className="h-3 w-3 shrink-0 opacity-70" aria-hidden />
+            </button>
+          </Popover.Trigger>
+        )
+      ) : (
+        <div
+          className={cn(
+            "flex w-full min-h-[var(--control-h)] min-w-0 items-center gap-1 rounded-[var(--radius-control)] border bg-[var(--surface-raised)] px-1.5 py-1 sm:max-w-[20rem]",
+            hasSelection
+              ? "border-[var(--primary)]"
+              : "border-[var(--border-strong)]",
+          )}
+          title={hasSelection ? allLabels : undefined}
+        >
+          <span className="sr-only">{fieldLabel}</span>
+          {hasSelection ? (
+            <>
+              <span
+                aria-hidden
+                className="shrink-0 pl-0.5 text-[12px] font-medium text-[var(--ink)]"
+              >
+                {fieldLabel}:
+              </span>
+              <ul className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+                {visibleTokens.map((opt) => (
+                  <li key={opt.value}>
+                    <span className="inline-flex max-w-full items-center gap-0.5 rounded-[var(--radius-chip)] bg-[var(--selected)] py-0.5 pl-1.5 pr-0.5 text-[12px] font-medium text-[var(--ink)]">
+                      <span className="truncate">{opt.label}</span>
+                      <button
+                        type="button"
+                        className="flex h-6 min-h-6 min-w-6 shrink-0 items-center justify-center rounded-[var(--radius-chip)] text-[var(--muted)] transition-colors hover:bg-[var(--hover)] hover:text-[var(--ink)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]/25 [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:min-h-10 [@media(pointer:coarse)]:min-w-10"
+                        aria-label={t("issues.filterRemoveValue", {
+                          field: fieldLabel,
+                          value: opt.label,
+                        })}
+                        onClick={() =>
+                          setParam(removeFilterToken(value, opt.value))
+                        }
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden />
+                      </button>
+                    </span>
+                  </li>
+                ))}
+                {hiddenCount > 0 ? (
+                  <li
+                    className="text-[12px] font-medium text-[var(--ink)]"
+                    aria-hidden
+                  >
+                    {t("issues.filterMoreSelected", { count: hiddenCount })}
+                  </li>
+                ) : null}
+              </ul>
+            </>
+          ) : (
             <span
               aria-hidden
-              className="shrink-0 pl-0.5 text-[12px] font-medium text-[var(--ink)]"
+              className="min-w-0 flex-1 truncate pl-0.5 text-[13px] text-[var(--muted)]"
             >
-              {fieldLabel}:
+              {fieldLabel}: {t("issues.filterAny")}
             </span>
-            <ul className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
-              {visibleTokens.map((opt) => (
-                <li key={opt.value}>
-                  <span className="inline-flex max-w-full items-center gap-0.5 rounded-[var(--radius-chip)] bg-[var(--selected)] py-0.5 pl-1.5 pr-0.5 text-[12px] font-medium text-[var(--ink)]">
-                    <span className="truncate">{opt.label}</span>
-                    <button
-                      type="button"
-                      className="flex h-6 min-h-6 min-w-6 shrink-0 items-center justify-center rounded-[var(--radius-chip)] text-[var(--muted)] transition-colors hover:bg-[var(--hover)] hover:text-[var(--ink)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]/25 [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:min-h-10 [@media(pointer:coarse)]:min-w-10"
-                      aria-label={t("issues.filterRemoveValue", {
-                        field: fieldLabel,
-                        value: opt.label,
-                      })}
-                      onClick={() =>
-                        setParam(removeFilterToken(value, opt.value))
-                      }
-                    >
-                      <X className="h-3.5 w-3.5" aria-hidden />
-                    </button>
-                  </span>
-                </li>
-              ))}
-              {hiddenCount > 0 ? (
-                <li
-                  className="text-[12px] font-medium text-[var(--ink)]"
-                  aria-hidden
-                >
-                  {t("issues.filterMoreSelected", { count: hiddenCount })}
-                </li>
-              ) : null}
-            </ul>
-          </>
-        ) : (
-          <span
-            aria-hidden
-            className="min-w-0 flex-1 truncate pl-0.5 text-[13px] text-[var(--muted)]"
-          >
-            {fieldLabel}: {t("issues.filterAny")}
-          </span>
-        )}
+          )}
 
-        <Popover.Trigger asChild>
-          <button
-            ref={editButtonRef}
-            type="button"
-            id={fieldId}
-            className="flex h-7 min-h-7 min-w-7 shrink-0 items-center justify-center rounded-[var(--radius-control)] text-[var(--muted)] transition-colors hover:bg-[var(--hover)] hover:text-[var(--ink)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]/25 [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:min-h-10 [@media(pointer:coarse)]:min-w-10"
-            aria-expanded={open}
-            aria-controls={listId}
-            aria-label={
-              hasSelection
-                ? t("issues.filterEditField", { field: fieldLabel })
-                : t("issues.filterFieldSummary", {
-                    field: fieldLabel,
-                    values: t("issues.filterAny"),
-                  })
-            }
-          >
-            <ChevronDown className="h-4 w-4" aria-hidden />
-          </button>
-        </Popover.Trigger>
-      </div>
+          <Popover.Trigger asChild>
+            <button
+              ref={editButtonRef}
+              type="button"
+              id={fieldId}
+              className="flex h-7 min-h-7 min-w-7 shrink-0 items-center justify-center rounded-[var(--radius-control)] text-[var(--muted)] transition-colors hover:bg-[var(--hover)] hover:text-[var(--ink)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]/25 [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:min-h-10 [@media(pointer:coarse)]:min-w-10"
+              aria-expanded={open}
+              aria-controls={listId}
+              aria-label={
+                hasSelection
+                  ? t("issues.filterEditField", { field: fieldLabel })
+                  : t("issues.filterFieldSummary", {
+                      field: fieldLabel,
+                      values: t("issues.filterAny"),
+                    })
+              }
+            >
+              <ChevronDown className="h-4 w-4" aria-hidden />
+            </button>
+          </Popover.Trigger>
+        </div>
+      )}
 
       <Popover.Portal>
         <Popover.Content

@@ -750,41 +750,52 @@ export function BacklogListClient({
 
       <ProjectSubNav projectId={project.id} active="backlog" />
 
-      {/* Compact summary strip */}
-      <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <div className="rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] px-3.5 py-2.5">
-          <dt className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted)]">
-            {t("backlog.summaryTotal")}
-          </dt>
-          <dd className="mt-0.5 text-[18px] font-semibold tabular-nums text-[var(--ink)]">
-            {total}
-          </dd>
-        </div>
-        <div className="rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] px-3.5 py-2.5">
-          <dt className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted)]">
-            {t("backlog.summaryNeedsAction")}
-          </dt>
-          <dd className="mt-0.5 text-[18px] font-semibold tabular-nums text-[var(--primary)]">
-            {summary.needsActionCount}
-          </dd>
-        </div>
-        <div className="rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] px-3.5 py-2.5">
-          <dt className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted)]">
-            {t("backlog.summaryDone")}
-          </dt>
-          <dd className="mt-0.5 text-[18px] font-semibold tabular-nums text-[var(--mark-resolved)]">
-            {summary.doneCount}
-          </dd>
-        </div>
-        <div className="rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)] px-3.5 py-2.5">
-          <dt className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted)]">
-            {t("backlog.summaryPoints")}
-          </dt>
-          <dd className="mt-0.5 text-[18px] font-semibold tabular-nums text-[var(--ink)]">
-            {summary.pointsSum}
-          </dd>
-        </div>
-      </dl>
+      {/* Compact view tabs + inline summary strip */}
+      <div className="flex flex-col gap-1 border-b border-[var(--border)] sm:flex-row sm:items-end sm:justify-between">
+        <BacklogViewSwitcher
+          activeView={view}
+          buildHref={(nextView) =>
+            buildHref({
+              view: nextView === "table" ? undefined : nextView,
+              ...(nextView === "board" &&
+              groupBy !== "status" &&
+              groupBy !== "planning" &&
+              groupBy !== "severity"
+                ? { groupBy: "status" }
+                : {}),
+            })
+          }
+        />
+
+        <dl className="flex flex-wrap items-center gap-x-4 gap-y-1 pb-2 text-[12px] tabular-nums">
+          <div className="flex items-baseline gap-1.5">
+            <dt className="text-[var(--muted)]">{t("backlog.summaryTotal")}</dt>
+            <dd className="font-semibold text-[var(--ink)]">{total}</dd>
+          </div>
+          <div className="flex items-baseline gap-1.5">
+            <dt className="text-[var(--muted)]">
+              {t("backlog.summaryNeedsAction")}
+            </dt>
+            <dd className="font-semibold text-[var(--primary)]">
+              {summary.needsActionCount}
+            </dd>
+          </div>
+          <div className="flex items-baseline gap-1.5">
+            <dt className="text-[var(--muted)]">{t("backlog.summaryDone")}</dt>
+            <dd className="font-semibold text-[var(--mark-resolved)]">
+              {summary.doneCount}
+            </dd>
+          </div>
+          <div className="flex items-baseline gap-1.5">
+            <dt className="text-[var(--muted)]">
+              {t("backlog.summaryPoints")}
+            </dt>
+            <dd className="font-semibold text-[var(--ink)]">
+              {summary.pointsSum}
+            </dd>
+          </div>
+        </dl>
+      </div>
 
       {/* Collapsible Epics management panel */}
       {canEpics && showManageEpics ? (
@@ -916,55 +927,12 @@ export function BacklogListClient({
         </section>
       ) : null}
 
-      {/* Unified two-row toolbar: views + quick tabs + multi-select filters */}
-      <div className="space-y-2.5 rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--surface)] p-3">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
+      {/* Streamlined two-row toolbar: planning/kind/search + compact filter chips */}
+      <div className="space-y-2 border-b border-[var(--border)] pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <BacklogViewSwitcher
-              activeView={view}
-              buildHref={(nextView) =>
-                buildHref({
-                  view: nextView === "table" ? undefined : nextView,
-                  ...(nextView === "board" &&
-                  groupBy !== "status" &&
-                  groupBy !== "planning" &&
-                  groupBy !== "severity"
-                    ? { groupBy: "status" }
-                    : {}),
-                })
-              }
-            />
-
             <div
-              className="inline-flex items-center gap-0.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--panel)] p-0.5"
-              role="tablist"
-              aria-label={t("backlog.colKind")}
-            >
-              {filters.map((item) => {
-                const active = kindFilter === item.key;
-                return (
-                  <HoverPrefetchLink
-                    key={item.key}
-                    role="tab"
-                    aria-selected={active}
-                    href={buildHref({
-                      kind: item.key === "all" ? undefined : item.key,
-                    })}
-                    className={cn(
-                      "rounded-[calc(var(--radius-control)-2px)] px-2.5 py-1 text-[12px] font-medium transition-colors",
-                      active
-                        ? "bg-[var(--primary-soft)] text-[var(--primary)]"
-                        : "text-[var(--muted)] hover:text-[var(--ink)]",
-                    )}
-                  >
-                    {item.label}
-                  </HoverPrefetchLink>
-                );
-              })}
-            </div>
-
-            <div
-              className="inline-flex items-center gap-0.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--panel)] p-0.5"
+              className="inline-flex items-center gap-0.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] p-0.5"
               role="tablist"
               aria-label={t("backlog.colPlanning")}
             >
@@ -981,7 +949,7 @@ export function BacklogListClient({
                     className={cn(
                       "rounded-[calc(var(--radius-control)-2px)] px-2.5 py-1 text-[12px] font-medium whitespace-nowrap transition-colors",
                       active
-                        ? "bg-[var(--primary-soft)] text-[var(--primary)]"
+                        ? "bg-[var(--panel)] text-[var(--ink)] shadow-xs"
                         : "text-[var(--muted)] hover:text-[var(--ink)]",
                     )}
                   >
@@ -990,30 +958,70 @@ export function BacklogListClient({
                 );
               })}
             </div>
+
+            <div
+              className="inline-flex items-center gap-0.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] p-0.5"
+              role="tablist"
+              aria-label={t("backlog.colKind")}
+            >
+              {filters.map((item) => {
+                const active = kindFilter === item.key;
+                return (
+                  <HoverPrefetchLink
+                    key={item.key}
+                    role="tab"
+                    aria-selected={active}
+                    href={buildHref({
+                      kind: item.key === "all" ? undefined : item.key,
+                    })}
+                    className={cn(
+                      "rounded-[calc(var(--radius-control)-2px)] px-2 py-1 text-[12px] font-medium transition-colors",
+                      active
+                        ? "bg-[var(--panel)] text-[var(--ink)] shadow-xs"
+                        : "text-[var(--muted)] hover:text-[var(--ink)]",
+                    )}
+                  >
+                    {item.label}
+                  </HoverPrefetchLink>
+                );
+              })}
+            </div>
           </div>
 
-          <form onSubmit={onSearchSubmit} className="flex items-center gap-1.5">
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]"
-                aria-hidden="true"
-              />
-              <Input
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                placeholder={t("backlog.searchPlaceholder")}
-                aria-label={t("backlog.searchPlaceholder")}
-                className="h-8 w-[190px] bg-[var(--panel)] pl-8 text-[13px]"
-              />
-            </div>
-            <Button type="submit" variant="secondary" size="sm">
-              {t("common.search")}
-            </Button>
+          <form
+            onSubmit={onSearchSubmit}
+            className="relative w-full sm:w-[220px]"
+          >
+            <Search
+              className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]"
+              aria-hidden="true"
+            />
+            <Input
+              type="search"
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              placeholder={t("backlog.searchPlaceholder")}
+              aria-label={t("backlog.searchPlaceholder")}
+              className="h-8 bg-[var(--panel)] pl-8 pr-7 text-[12px]"
+            />
+            {searchText.trim() ? (
+              <button
+                type="button"
+                className="absolute top-1/2 right-1.5 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-[var(--radius-chip)] text-[var(--muted)] transition-colors hover:bg-[var(--hover)] hover:text-[var(--ink)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]/25"
+                aria-label={t("issues.clearSearch")}
+                onClick={() => {
+                  setSearchText("");
+                  if (query) pushFilters({ q: undefined });
+                }}
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            ) : null}
           </form>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)]/70 pt-2.5">
-          <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <IssuesMultiFilterField
               fieldId="backlog-filter-status"
               fieldLabel={t("backlog.statusFilter")}
@@ -1021,6 +1029,7 @@ export function BacklogListClient({
               value={statusFilter || undefined}
               options={statusOptions}
               pushFilters={pushFilters}
+              compact
               open={openFilter === "status"}
               onOpenChange={(open) => setOpenFilter(open ? "status" : null)}
             />
@@ -1031,6 +1040,7 @@ export function BacklogListClient({
               value={severityFilter || undefined}
               options={severityOptions}
               pushFilters={pushFilters}
+              compact
               open={openFilter === "severity"}
               onOpenChange={(open) => setOpenFilter(open ? "severity" : null)}
             />
@@ -1042,6 +1052,7 @@ export function BacklogListClient({
               options={assigneeOptions}
               pushFilters={pushFilters}
               searchable
+              compact
               open={openFilter === "assignee"}
               onOpenChange={(open) => setOpenFilter(open ? "assignee" : null)}
             />
@@ -1052,6 +1063,7 @@ export function BacklogListClient({
               value={scopeFilter || undefined}
               options={scopeOptions}
               pushFilters={pushFilters}
+              compact
               open={openFilter === "scope"}
               onOpenChange={(open) => setOpenFilter(open ? "scope" : null)}
             />
@@ -1063,6 +1075,7 @@ export function BacklogListClient({
               options={epicOptions}
               pushFilters={pushFilters}
               searchable={epicOptions.length > 8}
+              compact
               open={openFilter === "epic"}
               onOpenChange={(open) => setOpenFilter(open ? "epic" : null)}
             />
@@ -1074,13 +1087,26 @@ export function BacklogListClient({
                 value={releaseFilter || undefined}
                 options={releaseOptions}
                 pushFilters={pushFilters}
+                compact
                 open={openFilter === "release"}
                 onOpenChange={(open) => setOpenFilter(open ? "release" : null)}
               />
             ) : null}
+            {activeFilterCount > 0 ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-[12px] text-[var(--muted)] hover:text-[var(--ink)]"
+                onClick={clearAllFilters}
+              >
+                <X className="h-3 w-3" aria-hidden="true" />
+                {t("backlog.clearAllFilters")} ({activeFilterCount})
+              </Button>
+            ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {view === "table" || view === "cards" ? (
               <Select
                 value={groupBy}
@@ -1092,7 +1118,7 @@ export function BacklogListClient({
               >
                 <SelectTrigger
                   aria-label={t("backlog.groupBy")}
-                  className="h-8 w-[165px] bg-[var(--panel)] text-[13px]"
+                  className="h-7 w-auto min-w-[125px] gap-1.5 border-[var(--border)] bg-[var(--panel)] px-2.5 text-[12px]"
                 >
                   <SelectValue />
                 </SelectTrigger>
@@ -1124,7 +1150,7 @@ export function BacklogListClient({
             >
               <SelectTrigger
                 aria-label={t("backlog.sortBy")}
-                className="h-8 w-[180px] bg-[var(--panel)] text-[13px]"
+                className="h-7 w-auto min-w-[130px] gap-1.5 border-[var(--border)] bg-[var(--panel)] px-2.5 text-[12px]"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -1154,6 +1180,7 @@ export function BacklogListClient({
                 type="button"
                 variant="ghost"
                 size="sm"
+                className="h-7 px-2 text-[12px]"
                 onClick={() =>
                   setCollapsedGroups(
                     allGroupsCollapsed
@@ -1165,18 +1192,6 @@ export function BacklogListClient({
                 {allGroupsCollapsed
                   ? t("backlog.expandAll")
                   : t("backlog.collapseAll")}
-              </Button>
-            ) : null}
-
-            {activeFilterCount > 0 ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={clearAllFilters}
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-                {t("backlog.clearAllFilters")} ({activeFilterCount})
               </Button>
             ) : null}
           </div>

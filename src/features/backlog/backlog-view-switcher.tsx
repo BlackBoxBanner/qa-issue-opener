@@ -35,7 +35,7 @@ export function BacklogViewSwitcher({
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-0.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--panel)] p-0.5",
+        "flex items-center gap-1 overflow-x-auto",
         className,
       )}
       role="tablist"
@@ -50,14 +50,20 @@ export function BacklogViewSwitcher({
             aria-selected={active}
             href={buildHref(id)}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-[calc(var(--radius-control)-2px)] px-2.5 py-1 text-[12px] font-medium whitespace-nowrap transition-colors",
+              "inline-flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-[13px] font-medium whitespace-nowrap transition-colors",
               "focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]/25",
               active
-                ? "bg-[var(--primary-soft)] text-[var(--primary)]"
-                : "text-[var(--muted)] hover:text-[var(--ink)]",
+                ? "border-[var(--primary)] text-[var(--ink)]"
+                : "border-transparent text-[var(--muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]",
             )}
           >
-            <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <Icon
+              className={cn(
+                "h-3.5 w-3.5 shrink-0",
+                active ? "text-[var(--primary)]" : "text-[var(--muted)]",
+              )}
+              aria-hidden="true"
+            />
             <span>{t(labelKey)}</span>
           </HoverPrefetchLink>
         );
