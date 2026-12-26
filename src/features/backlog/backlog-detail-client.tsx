@@ -824,27 +824,26 @@ export function BacklogDetailClient({
                   </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label>{t("tickets.storyPoints")}</Label>
-                  <Select
-                    value={storyPoints || NONE}
-                    onValueChange={(value) =>
-                      setStoryPoints(value === NONE ? "" : value)
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder={t("tickets.noStoryPoints")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NONE}>
-                        {t("tickets.noStoryPoints")}
-                      </SelectItem>
-                      {STORY_POINT_VALUES.map((value) => (
-                        <SelectItem key={value} value={String(value)}>
-                          {value}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Label htmlFor="backlogStoryPoints">
+                    {t("tickets.storyPoints")}
+                  </Label>
+                  <Input
+                    id="backlogStoryPoints"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={55}
+                    step={1}
+                    list="backlogStoryPointSuggestions"
+                    value={storyPoints}
+                    onChange={(e) => setStoryPoints(e.target.value)}
+                    placeholder="1–55"
+                  />
+                  <datalist id="backlogStoryPointSuggestions">
+                    {STORY_POINT_VALUES.map((value) => (
+                      <option key={value} value={value} />
+                    ))}
+                  </datalist>
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="effort">{t("tickets.effortEstimate")}</Label>

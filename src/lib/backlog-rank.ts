@@ -1,6 +1,7 @@
 /** Rank, reorder, and PBI story-point helpers (PMS-BL-003, PMS-BL-004, PMS-BL-009). */
 
-export const STORY_POINT_VALUES = [1, 2, 3, 5, 8, 13] as const;
+export const MAX_STORY_POINTS = 55;
+export const STORY_POINT_VALUES = [1, 2, 3, 5, 8, 13, 21, 34, 55] as const;
 export type StoryPointValue = (typeof STORY_POINT_VALUES)[number];
 
 export class BacklogRankError extends Error {
@@ -14,9 +15,12 @@ export type RankedItem = { id: string; rank: number };
 
 export function isStoryPointValue(
   value: number | null | undefined,
-): value is StoryPointValue {
+): value is number {
   return (
-    value != null && (STORY_POINT_VALUES as readonly number[]).includes(value)
+    value != null &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= MAX_STORY_POINTS
   );
 }
 

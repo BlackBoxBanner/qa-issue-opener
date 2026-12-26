@@ -28,7 +28,24 @@ export async function importTestCases(
     throw new ServiceError("CSV content is required", 400);
   }
 
-  const { rows, errors } = parseHomeStoreCsv(text);
+  let parsed;
+  try {
+    parsed = parseHomeStoreCsv(text);
+  } catch (error) {
+    return {
+      created: 0,
+      skipped: 0,
+      failed: 1,
+      errors: [
+        {
+          row: 0,
+          message:
+            error instanceof Error ? error.message : "Failed to parse CSV",
+        },
+      ],
+    };
+  }
+  const { rows, errors } = parsed;
   let created = 0;
   let skipped = 0;
   let failed = errors.length;

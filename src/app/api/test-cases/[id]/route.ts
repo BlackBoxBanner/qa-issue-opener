@@ -39,7 +39,10 @@ export async function PATCH(req: Request, { params }: Params) {
   try {
     const user = await requireSession();
     const { id } = await params;
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (body === null) {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
     const parsed = testCaseUpdateSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(

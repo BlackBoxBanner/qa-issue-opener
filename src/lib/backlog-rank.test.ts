@@ -33,19 +33,23 @@ const ALL_ROLES: AppRole[] = [
 ];
 
 describe("story points (PMS-BL-004)", () => {
-  it("allows Fibonacci 1,2,3,5,8,13", () => {
-    assert.deepEqual([...STORY_POINT_VALUES], [1, 2, 3, 5, 8, 13]);
-    for (const value of STORY_POINT_VALUES) {
+  it("keeps Fibonacci presets 1..55 and accepts any integer 1..55", () => {
+    assert.deepEqual(
+      [...STORY_POINT_VALUES],
+      [1, 2, 3, 5, 8, 13, 21, 34, 55],
+    );
+    for (const value of [1, 2, 3, 4, 5, 8, 10, 13, 21, 34, 55]) {
       assert.equal(isStoryPointValue(value), true);
     }
   });
 
-  it("rejects empty, zero, and non-Fibonacci numbers", () => {
+  it("rejects empty, zero, decimals, and out-of-range numbers", () => {
     assert.equal(isStoryPointValue(null), false);
     assert.equal(isStoryPointValue(undefined), false);
     assert.equal(isStoryPointValue(0), false);
-    assert.equal(isStoryPointValue(4), false);
-    assert.equal(isStoryPointValue(21), false);
+    assert.equal(isStoryPointValue(-3), false);
+    assert.equal(isStoryPointValue(2.5), false);
+    assert.equal(isStoryPointValue(56), false);
   });
 });
 

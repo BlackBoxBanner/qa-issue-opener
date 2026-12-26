@@ -52,7 +52,7 @@ Requirements use stable IDs (`PMS-*`) for traceability in implementation, tests,
 | PMS-BL-001 | Backlog item kind **must** be `PBI` or `BUG`, derived from ticket type at triage.                                                                             | Must     |
 | PMS-BL-002 | Every backlog item **must** belong to one `projectId` and optionally `epicId`.                                                                                | Must     |
 | PMS-BL-003 | Master backlog **must** list items with `sprintId` null, ordered by `rank` per project.                                                                       | Must     |
-| PMS-BL-004 | **PBI** **must** support: functional requirements (text), user story (text), story points (Fibonacci 1,2,3,5,8,13 or empty), effort **estimate** (numeric).   | Must     |
+| PMS-BL-004 | **PBI** **must** support: functional requirements (text), user story (text), story points (integer 1–55 or empty; Fibonacci presets 1,2,3,5,8,13,21,34,55), effort **estimate** (numeric).   | Must     |
 | PMS-BL-005 | **PBI** enrichment (functional requirements, user story, points) **must** be editable by `PM` and `ADMIN`; acknowledger **may** set initial values at triage. | Must     |
 | PMS-BL-006 | **BUG** **must** support incident fields: reproduction, expected/actual, media URLs, scope, severity, optional knowledge/findings text.                       | Must     |
 | PMS-BL-007 | **BUG** **may** retain dev/QA verification statuses aligned with current issue workflow for production incidents.                                             | Must     |

@@ -58,18 +58,23 @@ type TicketUpdateInput = z.infer<typeof ticketUpdateSchema>;
 type TicketRequestInfoInput = z.infer<typeof ticketRequestInfoSchema>;
 type TicketTriageInput = z.infer<typeof ticketTriageSchema>;
 
-function intakeFieldsFromUpdate(input: TicketUpdateInput) {
+function intakeFieldsFromUpdate(
+  input: TicketUpdateInput,
+  currentAffectedAudience: string,
+) {
   const data: Record<string, string | string[]> = {};
   if (input.requestById !== undefined) data.requestById = input.requestById;
   if (input.recordById !== undefined) data.recordById = input.recordById;
   if (input.affectedAudience !== undefined) {
     data.affectedAudience = input.affectedAudience;
   }
+  const effectiveAudience =
+    input.affectedAudience !== undefined
+      ? input.affectedAudience
+      : currentAffectedAudience;
   if (input.affectedAudienceOther !== undefined) {
     data.affectedAudienceOther =
-      input.affectedAudience === "OTHER" || input.affectedAudience === undefined
-        ? input.affectedAudienceOther
-        : "";
+      effectiveAudience === "OTHER" ? input.affectedAudienceOther : "";
   } else if (
     input.affectedAudience !== undefined &&
     input.affectedAudience !== "OTHER"
@@ -432,7 +437,7 @@ export async function updateTicket(
         ...(input.analysisNotes !== undefined
           ? { analysisNotes: input.analysisNotes }
           : {}),
-        ...intakeFieldsFromUpdate(input),
+        ...intakeFieldsFromUpdate(input, existing.affectedAudience),
       },
       include: ticketInclude,
     });

@@ -337,16 +337,7 @@ export const ticketTriageSchema = z.object({
   analysisNotes: z.string().trim().max(10_000).default(""),
   userStory: z.string().trim().max(10_000).optional(),
   functionalRequirements: z.string().trim().max(10_000).optional(),
-  storyPoints: z
-    .union([
-      z.literal(1),
-      z.literal(2),
-      z.literal(3),
-      z.literal(5),
-      z.literal(8),
-      z.literal(13),
-    ])
-    .optional(),
+  storyPoints: z.number().int().min(1).max(55).optional(),
   effortEstimateHours: z.number().positive().max(168).optional(),
   reproductionSteps: z.string().trim().max(10_000).optional(),
   expectedResult: z.string().trim().max(10_000).optional(),
@@ -363,15 +354,7 @@ export const ticketTriageSchema = z.object({
 });
 
 const storyPointsField = z
-  .union([
-    z.literal(1),
-    z.literal(2),
-    z.literal(3),
-    z.literal(5),
-    z.literal(8),
-    z.literal(13),
-    z.null(),
-  ])
+  .union([z.number().int().min(1).max(55), z.null()])
   .optional();
 
 export const backlogItemCreateSchema = z.object({

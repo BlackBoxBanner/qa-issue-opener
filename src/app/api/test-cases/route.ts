@@ -49,7 +49,10 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const user = await requireSession();
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (body === null) {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
     const parsed = testCaseCreateSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(

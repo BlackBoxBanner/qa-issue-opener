@@ -456,16 +456,7 @@ const mcpHandler = createMcpHandler(
           title: z.string().min(3).max(160).optional(),
           userStory: z.string().optional(),
           functionalRequirements: z.string().optional(),
-          storyPoints: z
-            .union([
-              z.literal(1),
-              z.literal(2),
-              z.literal(3),
-              z.literal(5),
-              z.literal(8),
-              z.literal(13),
-            ])
-            .optional(),
+          storyPoints: z.number().int().min(1).max(55).optional(),
           effortEstimateHours: z.number().positive().max(168).optional(),
         }),
       },

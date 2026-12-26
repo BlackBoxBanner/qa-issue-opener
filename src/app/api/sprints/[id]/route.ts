@@ -28,7 +28,10 @@ export async function PATCH(req: Request, ctx: Ctx) {
   try {
     const user = await requireSession();
     const { id } = await ctx.params;
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (body === null) {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
     const parsed = sprintUpdateSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(

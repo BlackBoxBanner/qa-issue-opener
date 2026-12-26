@@ -8,7 +8,10 @@ import { passwordChangeSchema } from "@/lib/validators";
 export async function POST(req: Request) {
   try {
     const sessionUser = await requireSession();
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (body === null) {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
     const parsed = passwordChangeSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });

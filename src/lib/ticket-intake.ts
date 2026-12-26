@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { WorkSeverity } from "./severity";
 
 export const TICKET_AFFECTED_AUDIENCE_VALUES = [
   "SYSTEM_ADMIN",
@@ -63,4 +64,40 @@ export function refineTicketAudienceOther(
       path: ["affectedAudienceOther"],
     });
   }
+}
+
+const REACH_SCORE: Record<TicketAffectedReach, number> = {
+  ONE_PERSON_OR_STORE: 0,
+  SMALL_GROUP: 1,
+  LARGE_GROUP: 2,
+  WIDE_OR_SYSTEM: 3,
+};
+
+const EMOTION_SCORE: Record<TicketAffectedEmotion, number> = {
+  CALM: 0,
+  MILD_UPSET: 1,
+  ANGRY: 2,
+  CRITICAL: 3,
+};
+
+/** Suggest an editable default WorkSeverity from impact intake signals. */
+export function suggestSeverityFromIntake(intake: {
+  affectedAudience?: TicketAffectedAudience | "" | null;
+  affectedReach?: TicketAffectedReach | "" | null;
+  affectedEmotion?: TicketAffectedEmotion | "" | null;
+}): WorkSeverity | "" {
+  const reach = intake.affectedReach || "";
+  const emotion = intake.affectedEmotion || "";
+  if (!reach && !emotion) return "";
+
+  if (emotion === "CRITICAL") return "BLOCKER";
+  const score =
+    (reach ? REACH_SCORE[reach] : 0) +
+    (emotion ? EMOTION_SCORE[emotion] : 0) +
+    (intake.affectedAudience === "SYSTEM_ADMIN" ? 1 : 0);
+
+  if (score >= 5) return "BLOCKER";
+  if (score >= 4) return "HIGH";
+  if (score >= 2) return "MEDIUM";
+  return "LOW";
 }

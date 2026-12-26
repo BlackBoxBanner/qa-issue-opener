@@ -1198,26 +1198,23 @@ export function BacklogListClient({
                       <Label htmlFor="pbi-points">
                         {t("tickets.storyPoints")}
                       </Label>
-                      <Select
-                        value={pbiPoints || NONE}
-                        onValueChange={(v) =>
-                          setPbiPoints(v === NONE ? "" : v)
-                        }
-                      >
-                        <SelectTrigger id="pbi-points">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value={NONE}>
-                            {t("tickets.noStoryPoints")}
-                          </SelectItem>
-                          {STORY_POINT_VALUES.map((pts) => (
-                            <SelectItem key={pts} value={String(pts)}>
-                              {pts}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <Input
+                        id="pbi-points"
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={55}
+                        step={1}
+                        list="pbiStoryPointSuggestions"
+                        value={pbiPoints}
+                        onChange={(e) => setPbiPoints(e.target.value)}
+                        placeholder="1–55"
+                      />
+                      <datalist id="pbiStoryPointSuggestions">
+                        {STORY_POINT_VALUES.map((pts) => (
+                          <option key={pts} value={pts} />
+                        ))}
+                      </datalist>
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="pbi-effort">

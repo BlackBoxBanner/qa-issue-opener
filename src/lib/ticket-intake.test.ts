@@ -1,6 +1,9 @@
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
-import { ticketIntakeMediaUrls } from "./ticket-intake";
+import {
+  suggestSeverityFromIntake,
+  ticketIntakeMediaUrls,
+} from "./ticket-intake";
 import { ticketCreateSchema } from "./validators";
 
 const baseIntake = {
@@ -53,5 +56,49 @@ describe("ticket intake", () => {
       affectedAudienceOther: "Partner API consumers",
     });
     assert.equal(ok.success, true);
+  });
+
+  it("suggests severity from impact intake signals", () => {
+    assert.equal(suggestSeverityFromIntake({}), "");
+    assert.equal(
+      suggestSeverityFromIntake({
+        affectedAudience: "STORE_STAFF",
+        affectedReach: "ONE_PERSON_OR_STORE",
+        affectedEmotion: "CALM",
+      }),
+      "LOW",
+    );
+    assert.equal(
+      suggestSeverityFromIntake({
+        affectedAudience: "STORE_STAFF",
+        affectedReach: "SMALL_GROUP",
+        affectedEmotion: "MILD_UPSET",
+      }),
+      "MEDIUM",
+    );
+    assert.equal(
+      suggestSeverityFromIntake({
+        affectedAudience: "STORE_OWNER",
+        affectedReach: "LARGE_GROUP",
+        affectedEmotion: "ANGRY",
+      }),
+      "HIGH",
+    );
+    assert.equal(
+      suggestSeverityFromIntake({
+        affectedAudience: "STORE_OWNER",
+        affectedReach: "ONE_PERSON_OR_STORE",
+        affectedEmotion: "CRITICAL",
+      }),
+      "BLOCKER",
+    );
+    assert.equal(
+      suggestSeverityFromIntake({
+        affectedAudience: "SYSTEM_ADMIN",
+        affectedReach: "WIDE_OR_SYSTEM",
+        affectedEmotion: "ANGRY",
+      }),
+      "BLOCKER",
+    );
   });
 });

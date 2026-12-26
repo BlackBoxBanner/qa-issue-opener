@@ -84,7 +84,7 @@ export function mapCsvPriority(raw: string): AppTestCasePriority {
   return PRIORITY_MAP[key] ?? "MEDIUM";
 }
 
-/** Parse d/m/yyyy or dd/mm/yyyy into YYYY-MM-DD. */
+/** Parse d/m/yyyy or dd/mm/yyyy into YYYY-MM-DD, rejecting impossible calendar dates. */
 export function mapCsvTestedAt(raw: string): string | null {
   const value = raw.trim();
   if (!value) return null;
@@ -94,6 +94,14 @@ export function mapCsvTestedAt(raw: string): string | null {
   const month = Number.parseInt(match[2], 10);
   const year = Number.parseInt(match[3], 10);
   if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 

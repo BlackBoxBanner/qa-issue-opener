@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@/generated/prisma/client";
 import { recordActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/db";
 import { revalidateSettingsCaches } from "@/lib/revalidate-issues";
@@ -19,7 +20,10 @@ export async function GET() {
 export async function PUT(req: Request) {
   try {
     const admin = await requireRole(["ADMIN"]);
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (body === null) {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
     const parsed = settingSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
@@ -65,8 +69,14 @@ export async function DELETE(req: Request) {
 
     try {
       await prisma.appSetting.delete({ where: { key } });
-    } catch {
-      return NextResponse.json({ error: "Setting not found" }, { status: 404 });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2025"
+      ) {
+        return NextResponse.json({ error: "Setting not found" }, { status: 404 });
+      }
+      throw error;
     }
 
     revalidateSettingsCaches();

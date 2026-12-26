@@ -6,10 +6,14 @@ import {
   AlertCircle,
   ChevronDown,
   Clock,
+  Copy,
   FileText,
   HelpCircle,
   ImageIcon,
   Layers,
+  Pencil,
+  Plus,
+  Trash2,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -55,7 +59,9 @@ import {
   isTicketAcknowledgingClaimant,
 } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
-import { WORK_SEVERITY_VALUES } from "@/lib/severity";
+import { STORY_POINT_VALUES } from "@/lib/backlog-rank";
+import { WORK_SEVERITY_VALUES, type WorkSeverity } from "@/lib/severity";
+import { suggestSeverityFromIntake } from "@/lib/ticket-intake";
 import type { TicketType } from "@/lib/ticket-workflow";
 import type { AppRole } from "@/lib/types";
 import type { TicketUserOption } from "@/lib/services/ticket-users";
@@ -70,7 +76,33 @@ import {
 import { TicketIntakeReadonly } from "./ticket-intake-readonly";
 import type { TicketDetail } from "./ticket-types";
 
-const STORY_POINTS = [1, 2, 3, 5, 8, 13] as const;
+const LAST_INCIDENT_SCOPE_KEY = "relay:lastIncidentScope";
+const INCIDENT_SCOPES = [
+  "BACKEND",
+  "STOREFRONT",
+  "VENDOR",
+  "ADMIN",
+  "OTHER",
+] as const;
+
+function readLastIncidentScope(): string {
+  if (typeof window === "undefined") return "OTHER";
+  try {
+    const saved = window.localStorage.getItem(LAST_INCIDENT_SCOPE_KEY);
+    if (saved && (INCIDENT_SCOPES as readonly string[]).includes(saved)) {
+      return saved;
+    }
+  } catch {
+    // Ignore storage errors.
+  }
+  return "OTHER";
+}
+
+function sameStringArray(a: string[], b: string[]): boolean {
+  const cleanA = a.map((s) => s.trim()).filter(Boolean);
+  const cleanB = b.map((s) => s.trim()).filter(Boolean);
+  return cleanA.length === cleanB.length && cleanA.every((v, i) => v === cleanB[i]);
+}
 
 function formatElapsedSince(iso: string | null): string {
   if (!iso) return "—";
@@ -125,9 +157,17 @@ export function TicketDetailClient({
   const [ticketType, setTicketType] = useState<TicketType | "">(
     ticket.ticketType ?? "",
   );
-  const [severity, setSeverity] = useState(ticket.severity ?? "");
+  const suggestedSeverity = !ticket.severity
+    ? suggestSeverityFromIntake(ticket)
+    : "";
+  const [severity, setSeverity] = useState(
+    ticket.severity ?? suggestedSeverity,
+  );
+  const [severitySuggested, setSeveritySuggested] = useState(
+    Boolean(!ticket.severity && suggestedSeverity),
+  );
   const [analysisNotes, setAnalysisNotes] = useState(ticket.analysisNotes);
-  const [userStory, setUserStory] = useState("");
+  const [userStories, setUserStories] = useState<string[]>([""]);
   const [functionalRequirements, setFunctionalRequirements] = useState("");
   const [storyPoints, setStoryPoints] = useState("");
   const [effortEstimateMinutes, setEffortEstimateMinutes] = useState("");
@@ -136,10 +176,12 @@ export function TicketDetailClient({
   const [actualResult, setActualResult] = useState("");
   const [findings, setFindings] = useState("");
   const [incidentScope, setIncidentScope] = useState("OTHER");
+  const [incidentScopeTouched, setIncidentScopeTouched] = useState(false);
   const [incidentMediaUrls, setIncidentMediaUrls] = useState<string[]>([""]);
   const [intake, setIntake] = useState<TicketIntakeFormState>(() =>
     intakeStateFromTicket(ticket),
   );
+  const [editDetailsOpen, setEditDetailsOpen] = useState(false);
   const attachedMediaCount =
     ticket.screenshotUrls.filter((u) => u.trim()).length +
     ticket.wireframeUrls.filter((u) => u.trim()).length +
@@ -151,6 +193,20 @@ export function TicketDetailClient({
     intake.screenshotUrls.filter((u) => u.trim()).length +
     intake.wireframeUrls.filter((u) => u.trim()).length +
     intake.videoUrls.filter((u) => u.trim()).length;
+  const [extraMediaOpen, setExtraMediaOpen] = useState(false);
+  const hasDetailsEdits =
+    editTitle !== ticket.title ||
+    editDescription !== ticket.description ||
+    intake.requestById !== ticket.requestById ||
+    intake.recordById !== ticket.recordById ||
+    intake.affectedAudience !== ticket.affectedAudience ||
+    intake.affectedAudienceOther !== ticket.affectedAudienceOther ||
+    intake.affectedReach !== ticket.affectedReach ||
+    intake.affectedEmotion !== ticket.affectedEmotion ||
+    intake.issueNotes !== ticket.issueNotes ||
+    !sameStringArray(intake.screenshotUrls, ticket.screenshotUrls) ||
+    !sameStringArray(intake.wireframeUrls, ticket.wireframeUrls) ||
+    !sameStringArray(intake.videoUrls, ticket.videoUrls);
 
   const canTriage = canTriageTicket(userRole);
   const canRequest = canRequestTicketInfo(userRole);
@@ -192,6 +248,20 @@ export function TicketDetailClient({
     const id = window.setInterval(() => setTick((n) => n + 1), 30_000);
     return () => window.clearInterval(id);
   }, [ticket.status, isClaimant]);
+
+  function onIncidentScopeChange(nextScope: string) {
+    setIncidentScopeTouched(true);
+    setIncidentScope(nextScope);
+    try {
+      window.localStorage.setItem(LAST_INCIDENT_SCOPE_KEY, nextScope);
+    } catch {
+      // Ignore storage errors.
+    }
+  }
+
+  function appendInfoPreset(text: string) {
+    setInfoMessage((prev) => (prev.trim() ? `${prev.trim()}\n${text}` : text));
+  }
 
   async function postJson(
     url: string,
@@ -284,7 +354,7 @@ export function TicketDetailClient({
       setError(t("errors.chooseWorkSeverity"));
       return;
     }
-    if (showAcknowledgingClaimant) {
+    if (showAcknowledgingClaimant && hasDetailsEdits) {
       setPending(true);
       setError(null);
       const ok = await patchAcknowledgingEdits();
@@ -301,7 +371,10 @@ export function TicketDetailClient({
         analysisNotes,
         ...(ticketType === "REQUEST"
           ? {
-              userStory,
+              userStory: userStories
+                .map((s) => s.trim())
+                .filter(Boolean)
+                .join("\n"),
               functionalRequirements,
               storyPoints: storyPoints ? Number(storyPoints) : undefined,
               effortEstimateHours: effortEstimateMinutes
@@ -621,146 +694,178 @@ export function TicketDetailClient({
             </Button>
           </section>
 
-          <form
-            onSubmit={(e) => e.preventDefault()}
-            className="overflow-hidden rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)]"
-          >
-            <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-5 py-3.5">
+          <section className="overflow-hidden rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--panel)]">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-5 py-3.5">
               <div className="space-y-0.5">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center rounded-[var(--radius-chip)] bg-[var(--primary-soft)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--primary)]">
                     {t("tickets.acknowledgingStepLabel", { step: "1" })}
                   </span>
                   <h2 className="text-[13px] font-semibold text-[var(--ink)]">
                     {t("tickets.acknowledgingReviewTitle")}
                   </h2>
+                  {hasDetailsEdits ? (
+                    <span className="rounded-[var(--radius-chip)] border border-[var(--primary)] bg-[var(--primary-soft)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--primary)]">
+                      {t("tickets.editedUnsavedBadge")}
+                    </span>
+                  ) : null}
                 </div>
                 <p className="text-[12px] text-[var(--muted)]">
                   {t("tickets.acknowledgingReviewHint")}
                 </p>
               </div>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setEditDetailsOpen((open) => !open)}
+              >
+                <Pencil className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                {editDetailsOpen
+                  ? t("tickets.doneEditingDetails")
+                  : t("tickets.editDetails")}
+              </Button>
             </div>
 
-            <div className="space-y-5 p-5">
-              <div className="space-y-4">
-                <div className="flex items-center gap-2 text-[12px] font-semibold text-[var(--ink)]">
-                  <FileText
-                    className="h-3.5 w-3.5 text-[var(--primary)]"
-                    aria-hidden="true"
-                  />
-                  <span>{t("tickets.fieldDescription")}</span>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="editTitle" required>
-                    {t("tickets.fieldTitle")}
-                  </Label>
-                  <Input
-                    id="editTitle"
-                    value={editTitle}
-                    onChange={(e) => setEditTitle(e.target.value)}
-                    required
-                    minLength={3}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="editDescription" required>
-                    {t("tickets.fieldDescription")}
-                  </Label>
-                  <Textarea
-                    id="editDescription"
-                    value={editDescription}
-                    onChange={(e) => setEditDescription(e.target.value)}
-                    rows={6}
-                    required
-                    minLength={10}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="claimAnalysis">
-                    {t("tickets.analysisNotes")}
-                  </Label>
-                  <Textarea
-                    id="claimAnalysis"
-                    value={analysisNotes}
-                    onChange={(e) => setAnalysisNotes(e.target.value)}
-                    rows={3}
-                    placeholder={t("tickets.analysisPlaceholder")}
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-4 border-t border-[var(--border)] pt-5">
-                <div className="flex items-center gap-2 text-[12px] font-semibold text-[var(--ink)]">
-                  <Users
-                    className="h-3.5 w-3.5 text-[var(--primary)]"
-                    aria-hidden="true"
-                  />
-                  <span>{t("tickets.intake.sectionTitle")}</span>
-                </div>
-                <TicketIntakeUserPickers
-                  users={users}
-                  idPrefix="claim-"
-                  requestById={intake.requestById}
-                  recordById={intake.recordById}
-                  onRequestByIdChange={(id) =>
-                    setIntake((prev) => ({ ...prev, requestById: id }))
-                  }
-                  onRecordByIdChange={(id) =>
-                    setIntake((prev) => ({ ...prev, recordById: id }))
-                  }
-                />
-                <TicketIntakeImpactFields
-                  idPrefix="claim-"
-                  state={intake}
-                  onChange={(patch) =>
-                    setIntake((prev) => ({ ...prev, ...patch }))
-                  }
-                />
-              </div>
-
-              <div className="border-t border-[var(--border)] pt-4">
-                <button
-                  type="button"
-                  onClick={() => setMediaOpen((open) => !open)}
-                  aria-expanded={mediaOpen}
-                  className="flex w-full items-center justify-between gap-2 rounded-[var(--radius-control)] py-1 text-left text-[12px] font-semibold text-[var(--ink)] transition-colors hover:text-[var(--primary)]"
-                >
-                  <span className="inline-flex items-center gap-2">
-                    <ImageIcon
+            {editDetailsOpen ? (
+              <form onSubmit={(e) => e.preventDefault()} className="space-y-5 p-5">
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 text-[12px] font-semibold text-[var(--ink)]">
+                    <FileText
                       className="h-3.5 w-3.5 text-[var(--primary)]"
                       aria-hidden="true"
                     />
-                    <span>{t("tickets.acknowledgingMediaToggle")}</span>
-                    {currentMediaCount > 0 ? (
-                      <span className="rounded-[var(--radius-chip)] border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-[11px] font-normal text-[var(--muted)]">
-                        {t("tickets.acknowledgingMediaCount", {
-                          count: currentMediaCount,
-                        })}
-                      </span>
-                    ) : null}
-                  </span>
-                  <ChevronDown
-                    className={cn(
-                      "h-4 w-4 text-[var(--muted)] transition-transform duration-150",
-                      mediaOpen && "rotate-180",
-                    )}
-                    aria-hidden="true"
-                  />
-                </button>
-                {mediaOpen ? (
-                  <div className="space-y-4 pt-4">
-                    <TicketIntakeMediaFields
-                      idPrefix="claim-"
-                      state={intake}
-                      onChange={(patch) =>
-                        setIntake((prev) => ({ ...prev, ...patch }))
-                      }
+                    <span>{t("tickets.fieldDescription")}</span>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="editTitle" required>
+                      {t("tickets.fieldTitle")}
+                    </Label>
+                    <Input
+                      id="editTitle"
+                      value={editTitle}
+                      onChange={(e) => setEditTitle(e.target.value)}
+                      required
+                      minLength={3}
                     />
                   </div>
-                ) : null}
+                  <div className="space-y-1.5">
+                    <Label htmlFor="editDescription" required>
+                      {t("tickets.fieldDescription")}
+                    </Label>
+                    <Textarea
+                      id="editDescription"
+                      value={editDescription}
+                      onChange={(e) => setEditDescription(e.target.value)}
+                      rows={5}
+                      required
+                      minLength={10}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-4 border-t border-[var(--border)] pt-5">
+                  <div className="flex items-center gap-2 text-[12px] font-semibold text-[var(--ink)]">
+                    <Users
+                      className="h-3.5 w-3.5 text-[var(--primary)]"
+                      aria-hidden="true"
+                    />
+                    <span>{t("tickets.intake.sectionTitle")}</span>
+                  </div>
+                  <TicketIntakeUserPickers
+                    users={users}
+                    idPrefix="claim-"
+                    requestById={intake.requestById}
+                    recordById={intake.recordById}
+                    onRequestByIdChange={(id) =>
+                      setIntake((prev) => ({ ...prev, requestById: id }))
+                    }
+                    onRecordByIdChange={(id) =>
+                      setIntake((prev) => ({ ...prev, recordById: id }))
+                    }
+                  />
+                  <TicketIntakeImpactFields
+                    idPrefix="claim-"
+                    state={intake}
+                    onChange={(patch) =>
+                      setIntake((prev) => ({ ...prev, ...patch }))
+                    }
+                  />
+                </div>
+
+                <div className="border-t border-[var(--border)] pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setMediaOpen((open) => !open)}
+                    aria-expanded={mediaOpen}
+                    className="flex w-full items-center justify-between gap-2 rounded-[var(--radius-control)] py-1 text-left text-[12px] font-semibold text-[var(--ink)] transition-colors hover:text-[var(--primary)]"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <ImageIcon
+                        className="h-3.5 w-3.5 text-[var(--primary)]"
+                        aria-hidden="true"
+                      />
+                      <span>{t("tickets.acknowledgingMediaToggle")}</span>
+                      {currentMediaCount > 0 ? (
+                        <span className="rounded-[var(--radius-chip)] border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-[11px] font-normal text-[var(--muted)]">
+                          {t("tickets.acknowledgingMediaCount", {
+                            count: currentMediaCount,
+                          })}
+                        </span>
+                      ) : null}
+                    </span>
+                    <ChevronDown
+                      className={cn(
+                        "h-4 w-4 text-[var(--muted)] transition-transform duration-150",
+                        mediaOpen && "rotate-180",
+                      )}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  {mediaOpen ? (
+                    <div className="space-y-4 pt-4">
+                      <TicketIntakeMediaFields
+                        idPrefix="claim-"
+                        state={intake}
+                        onChange={(patch) =>
+                          setIntake((prev) => ({ ...prev, ...patch }))
+                        }
+                      />
+                    </div>
+                  ) : null}
+                </div>
+              </form>
+            ) : (
+              <div className="space-y-4 p-5">
+                <div className="space-y-1.5">
+                  <h3 className="text-[12px] font-semibold text-[var(--ink)]">
+                    {t("tickets.fieldDescription")}
+                  </h3>
+                  <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)]">
+                    {editDescription}
+                  </p>
+                </div>
+                <div className="border-t border-[var(--border)] pt-4">
+                  <TicketIntakeReadonly
+                    ticket={{
+                      ...ticket,
+                      screenshotUrls: intake.screenshotUrls,
+                      wireframeUrls: intake.wireframeUrls,
+                      videoUrls: intake.videoUrls,
+                      issueNotes: intake.issueNotes,
+                      affectedAudience:
+                        intake.affectedAudience || ticket.affectedAudience,
+                      affectedAudienceOther: intake.affectedAudienceOther,
+                      affectedReach:
+                        intake.affectedReach || ticket.affectedReach,
+                      affectedEmotion:
+                        intake.affectedEmotion || ticket.affectedEmotion,
+                    }}
+                  />
+                </div>
               </div>
-            </div>
-          </form>
+            )}
+          </section>
         </div>
       ) : (
         <section className="max-w-3xl space-y-2">
@@ -917,7 +1022,14 @@ export function TicketDetailClient({
               </p>
               <ChoiceTileGroup
                 value={ticketType}
-                onValueChange={(value) => setTicketType(value as TicketType)}
+                onValueChange={(value) => {
+                  const next = value as TicketType;
+                  setTicketType(next);
+                  if (next === "INCIDENT" && !incidentScopeTouched) {
+                    const saved = readLastIncidentScope();
+                    if (saved !== "OTHER") setIncidentScope(saved);
+                  }
+                }}
                 aria-label={t("tickets.ticketType")}
               >
                 <ChoiceTile
@@ -937,9 +1049,17 @@ export function TicketDetailClient({
               <legend className="text-sm font-medium text-[var(--ink)]">
                 {t("tickets.severity")}
               </legend>
+              {severitySuggested ? (
+                <p className="text-xs text-[var(--muted)]">
+                  {t("tickets.severitySuggestedHint")}
+                </p>
+              ) : null}
               <ChoiceTileGroup
                 value={severity}
-                onValueChange={setSeverity}
+                onValueChange={(value) => {
+                  setSeverity(value as WorkSeverity);
+                  setSeveritySuggested(false);
+                }}
                 aria-label={t("tickets.severity")}
                 className="lg:grid-cols-5"
               >
@@ -954,31 +1074,91 @@ export function TicketDetailClient({
               </ChoiceTileGroup>
             </fieldset>
 
-            {!showAcknowledgingClaimant ? (
-              <div className="space-y-1.5">
-                <Label htmlFor="analysisNotes">
-                  {t("tickets.analysisNotes")}
-                </Label>
-                <Textarea
-                  id="analysisNotes"
-                  value={analysisNotes}
-                  onChange={(e) => setAnalysisNotes(e.target.value)}
-                  rows={3}
-                  placeholder={t("tickets.analysisPlaceholder")}
-                />
-              </div>
-            ) : null}
+            <div className="space-y-1.5">
+              <Label htmlFor="analysisNotes">
+                {t("tickets.analysisNotes")}
+              </Label>
+              <Textarea
+                id="analysisNotes"
+                value={analysisNotes}
+                onChange={(e) => setAnalysisNotes(e.target.value)}
+                rows={3}
+                placeholder={t("tickets.analysisPlaceholder")}
+              />
+            </div>
 
             {ticketType === "REQUEST" ? (
               <div className="space-y-4 border-t border-[var(--border)] pt-5">
-                <div className="space-y-1.5">
-                  <Label htmlFor="userStory">{t("tickets.userStory")}</Label>
-                  <Textarea
-                    id="userStory"
-                    value={userStory}
-                    onChange={(e) => setUserStory(e.target.value)}
-                    rows={3}
-                  />
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Label htmlFor="userStory-0">{t("tickets.userStory")}</Label>
+                    <div className="flex items-center gap-1.5">
+                      {!userStories[0]?.trim() && editDescription.trim() ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2 text-[12px] text-[var(--muted)] hover:text-[var(--ink)]"
+                          onClick={() =>
+                            setUserStories((prev) => [
+                              editDescription.trim(),
+                              ...prev.slice(1),
+                            ])
+                          }
+                        >
+                          <Copy className="mr-1 h-3 w-3" aria-hidden="true" />
+                          {t("tickets.copyFromDescription")}
+                        </Button>
+                      ) : null}
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        className="h-7 px-2.5 text-[12px]"
+                        onClick={() =>
+                          setUserStories((prev) => [...prev, ""])
+                        }
+                      >
+                        <Plus className="mr-1 h-3 w-3" aria-hidden="true" />
+                        {t("tickets.addUserStory")}
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    {userStories.map((story, idx) => (
+                      <div key={idx} className="flex items-start gap-2">
+                        <Textarea
+                          id={`userStory-${idx}`}
+                          value={story}
+                          onChange={(e) =>
+                            setUserStories((prev) =>
+                              prev.map((item, i) =>
+                                i === idx ? e.target.value : item,
+                              ),
+                            )
+                          }
+                          rows={2}
+                          placeholder={t("tickets.userStoryPlaceholder")}
+                        />
+                        {userStories.length > 1 ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            aria-label={t("tickets.removeUserStory")}
+                            className="mt-0.5 h-8 w-8 shrink-0 p-0 text-[var(--muted)] hover:text-[var(--danger)]"
+                            onClick={() =>
+                              setUserStories((prev) =>
+                                prev.filter((_, i) => i !== idx),
+                              )
+                            }
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Button>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="functionalRequirements">
@@ -996,26 +1176,23 @@ export function TicketDetailClient({
                     <Label htmlFor="storyPoints">
                       {t("tickets.storyPoints")}
                     </Label>
-                    <Select
-                      value={storyPoints || "__none__"}
-                      onValueChange={(value) =>
-                        setStoryPoints(value === "__none__" ? "" : value)
-                      }
-                    >
-                      <SelectTrigger id="storyPoints">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="__none__">
-                          {t("tickets.noStoryPoints")}
-                        </SelectItem>
-                        {STORY_POINTS.map((points) => (
-                          <SelectItem key={points} value={String(points)}>
-                            {points}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Input
+                      id="storyPoints"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={55}
+                      step={1}
+                      list="storyPointSuggestions"
+                      value={storyPoints}
+                      onChange={(e) => setStoryPoints(e.target.value)}
+                      placeholder="1–55"
+                    />
+                    <datalist id="storyPointSuggestions">
+                      {STORY_POINT_VALUES.map((pts) => (
+                        <option key={pts} value={pts} />
+                      ))}
+                    </datalist>
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="effortEstimate">
@@ -1038,9 +1215,25 @@ export function TicketDetailClient({
             {ticketType === "INCIDENT" ? (
               <div className="space-y-4 border-t border-[var(--border)] pt-5">
                 <div className="space-y-1.5">
-                  <Label htmlFor="reproductionSteps">
-                    {t("tickets.reproductionSteps")}
-                  </Label>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Label htmlFor="reproductionSteps">
+                      {t("tickets.reproductionSteps")}
+                    </Label>
+                    {!reproductionSteps.trim() && editDescription.trim() ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-[12px] text-[var(--muted)] hover:text-[var(--ink)]"
+                        onClick={() =>
+                          setReproductionSteps(editDescription.trim())
+                        }
+                      >
+                        <Copy className="mr-1 h-3 w-3" aria-hidden="true" />
+                        {t("tickets.copyFromDescription")}
+                      </Button>
+                    ) : null}
+                  </div>
                   <Textarea
                     id="reproductionSteps"
                     value={reproductionSteps}
@@ -1083,21 +1276,13 @@ export function TicketDetailClient({
                   <Label htmlFor="incidentScope">{t("issues.colScope")}</Label>
                   <Select
                     value={incidentScope}
-                    onValueChange={setIncidentScope}
+                    onValueChange={onIncidentScopeChange}
                   >
                     <SelectTrigger id="incidentScope">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {(
-                        [
-                          "BACKEND",
-                          "STOREFRONT",
-                          "VENDOR",
-                          "ADMIN",
-                          "OTHER",
-                        ] as const
-                      ).map((s) => (
+                      {INCIDENT_SCOPES.map((s) => (
                         <SelectItem key={s} value={s}>
                           {t(`scope.${s}_label`)}
                         </SelectItem>
@@ -1105,12 +1290,49 @@ export function TicketDetailClient({
                     </SelectContent>
                   </Select>
                 </div>
-                <MediaUrlsField
-                  urls={incidentMediaUrls}
-                  onChange={setIncidentMediaUrls}
-                  required={requireMedia}
-                  hint={mediaHint || undefined}
-                />
+                {currentMediaCount > 0 ? (
+                  <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                      <span className="inline-flex items-center gap-1.5 text-[var(--muted)]">
+                        <ImageIcon
+                          className="h-3.5 w-3.5 text-[var(--primary)]"
+                          aria-hidden="true"
+                        />
+                        {t("tickets.intakeMediaCarriedOver", {
+                          count: currentMediaCount,
+                        })}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-[12px]"
+                        onClick={() => setExtraMediaOpen((open) => !open)}
+                      >
+                        <Plus className="mr-1 h-3 w-3" aria-hidden="true" />
+                        {t("tickets.addMoreMediaLinks")}
+                      </Button>
+                    </div>
+                    {extraMediaOpen ? (
+                      <div className="pt-2">
+                        <MediaUrlsField
+                          label={t("tickets.additionalMediaLinks")}
+                          urls={incidentMediaUrls}
+                          onChange={setIncidentMediaUrls}
+                          required={false}
+                          hint={mediaHint || undefined}
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+                ) : (
+                  <MediaUrlsField
+                    urls={incidentMediaUrls}
+                    onChange={setIncidentMediaUrls}
+                    required={requireMedia}
+                    hint={mediaHint || undefined}
+                  />
+                )}
               </div>
             ) : null}
           </div>
@@ -1146,6 +1368,24 @@ export function TicketDetailClient({
             <p className="text-[12px] text-[var(--muted)]">
               {t("tickets.requestInfoHint")}
             </p>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                t("tickets.infoPresetScreenshot"),
+                t("tickets.infoPresetSteps"),
+                t("tickets.infoPresetContext"),
+              ] as const
+            ).map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => appendInfoPreset(preset)}
+                className="rounded-[var(--radius-chip)] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[11px] text-[var(--ink)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
+              >
+                + {preset}
+              </button>
+            ))}
           </div>
           <Textarea
             id="infoMessage"
